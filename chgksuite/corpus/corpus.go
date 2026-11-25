@@ -1,10 +1,10 @@
-// Package corpus reads chgksuite's test corpus for the parity tests: the
-// packages in ~/chgksuite/chgksuite/tests (or $XY_CHGKSUITE_TESTS) and the
-// .canon files chgksuite writes from them.
+// Package corpus holds chgksuite's test corpus for the parity tests: the
+// packages in testdata, copied from the Python tool's tests, and the .canon
+// files it wrote from them.
 //
 // Some packages are stored XOR-encrypted with the SHA-256 of a password kept
-// in tests_password.txt next to them, which is not in git. Read decrypts them,
-// and a test that needs one is skipped when the password is absent.
+// in testdata/tests_password.txt, which is not in git. Read decrypts them, and
+// a test that needs one is skipped when the password is absent.
 package corpus
 
 import (
@@ -12,23 +12,17 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
 
 const encryptedExt = ".encrypted"
 
-// Dir is the corpus directory; the test is skipped when it does not exist.
-func Dir(t testing.TB) string {
-	t.Helper()
-	dir := os.Getenv("XY_CHGKSUITE_TESTS")
-	if dir == "" {
-		dir = filepath.Join(os.Getenv("HOME"), "chgksuite", "chgksuite", "tests")
-	}
-	if _, err := os.Stat(dir); err != nil {
-		t.Skipf("chgksuite tests dir not found (%s)", dir)
-	}
-	return dir
+// Dir is the corpus directory.
+func Dir() string {
+	_, file, _, _ := runtime.Caller(0)
+	return filepath.Join(filepath.Dir(file), "testdata")
 }
 
 // Name is a fixture's file name without the ".encrypted" suffix, the name
@@ -39,7 +33,7 @@ func Name(file string) string { return strings.TrimSuffix(file, encryptedExt) }
 // (".encrypted", or ".encrypted.canon" for its canon).
 func Read(t testing.TB, file string) []byte {
 	t.Helper()
-	dir := Dir(t)
+	dir := Dir()
 	data, err := os.ReadFile(filepath.Join(dir, file))
 	if err != nil {
 		t.Fatal(err)
@@ -68,7 +62,7 @@ func Canon(t testing.TB, file string) string {
 // a canon except the SI and troika ones, which settings.json gives a game of
 // their own, and db.chgk.info's export, which has its own parser.
 func Chgk(t testing.TB) []string {
-	dir := Dir(t)
+	dir := Dir()
 	raw, err := os.ReadFile(filepath.Join(dir, "settings.json"))
 	if err != nil {
 		t.Fatal(err)

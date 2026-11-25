@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"code.pecheny.me/pecheny/dopesuite/chgksuite/chgkimport"
+	"code.pecheny.me/pecheny/dopesuite/chgksuite/corpus"
 	"code.pecheny.me/pecheny/dopesuite/chgksuite/docread/doctest"
 	"code.pecheny.me/pecheny/dopesuite/chgksuite/fsource"
 )
@@ -443,13 +444,9 @@ func TestNaturalLess(t *testing.T) {
 // Over chgksuite's real packets: no question field but the author appears in
 // any credits paragraph.
 func TestNoQuestionFieldInCredits(t *testing.T) {
-	dir := os.Getenv("XY_CHGKSUITE_TESTS")
-	if dir == "" {
-		dir = filepath.Join(os.Getenv("HOME"), "chgksuite", "chgksuite", "tests")
-	}
-	docs, _ := filepath.Glob(filepath.Join(dir, "*.docx"))
+	docs, _ := filepath.Glob(filepath.Join(corpus.Dir(), "*.docx"))
 	if len(docs) == 0 {
-		t.Skipf("chgksuite tests dir not found (%s)", dir)
+		t.Fatal("no docx in the corpus")
 	}
 	for _, p := range docs {
 		data, err := os.ReadFile(p)

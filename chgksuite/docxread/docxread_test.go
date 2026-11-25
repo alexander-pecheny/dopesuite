@@ -6,22 +6,13 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"code.pecheny.me/pecheny/dopesuite/chgksuite/corpus"
 )
 
-// chgksuiteTests is where chgksuite's own fixtures live; oracleDir holds the
-// text (NAME.dtxt) and images chgksuite's docx_to_text produced for each of
-// them. Both are outside the repo, so the parity tests skip when they are gone.
-var (
-	chgksuiteTests = envOr("XY_CHGKSUITE_TESTS", "/home/pecheny/chgksuite/chgksuite/tests")
-	oracleDir      = envOr("XY_DOCXREAD_ORACLE", "/tmp/claude-1000/-home-pecheny-xy/459d9a4a-2779-4fa6-b052-588f6164496d/scratchpad/oracle")
-)
-
-func envOr(key, deflt string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
-	}
-	return deflt
-}
+// oracleDir holds the text (NAME.dtxt) and images chgksuite's docx_to_text
+// produced for each fixture.
+var oracleDir = filepath.Join(corpus.Dir(), "docxread")
 
 // The chgk-relevant docx fixtures. octo2021 is the only one chgksuite parses
 // with preserve_formatting on.
@@ -45,15 +36,9 @@ var fixtures = []struct {
 }
 
 func TestToTextParity(t *testing.T) {
-	if _, err := os.Stat(chgksuiteTests); err != nil {
-		t.Skipf("chgksuite fixtures not available (%v)", err)
-	}
-	if _, err := os.Stat(oracleDir); err != nil {
-		t.Skipf("oracle dumps not available (%v)", err)
-	}
 	for _, fx := range fixtures {
 		t.Run(fx.name, func(t *testing.T) {
-			docx, err := os.ReadFile(filepath.Join(chgksuiteTests, fx.name))
+			docx, err := os.ReadFile(filepath.Join(corpus.Dir(), fx.name))
 			if err != nil {
 				t.Fatal(err)
 			}

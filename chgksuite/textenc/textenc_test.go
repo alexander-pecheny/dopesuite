@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"code.pecheny.me/pecheny/dopesuite/chgksuite/corpus"
 	"golang.org/x/text/encoding/charmap"
 	"golang.org/x/text/transform"
 )
@@ -60,13 +61,9 @@ func TestFixesDoubledLineEndings(t *testing.T) {
 
 // TestKOI8Fixture is the real thing: chgksuite's corpus has one KOI8-R package.
 func TestKOI8Fixture(t *testing.T) {
-	dir := os.Getenv("XY_CHGKSUITE_TESTS")
-	if dir == "" {
-		dir = filepath.Join(os.Getenv("HOME"), "chgksuite", "chgksuite", "tests")
-	}
-	raw, err := os.ReadFile(filepath.Join(dir, "balt09-1.txt"))
+	raw, err := os.ReadFile(filepath.Join(corpus.Dir(), "balt09-1.txt"))
 	if err != nil {
-		t.Skipf("no chgksuite corpus: %v", err)
+		t.Fatal(err)
 	}
 	text, err := Decode(raw, "")
 	if err != nil {

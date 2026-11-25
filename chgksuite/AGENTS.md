@@ -42,11 +42,11 @@ container image instead.
   stale. Several testdata corpora are also read by xy's jstest suite:
   `fsource/testdata/parity.json`, `listexport/testdata/cases.json`,
   `typoedit/testdata/pass_cases.json` and `xyenvelope/testdata/envelope.json`.
-- **Parity tests read the Python tool.** Many tests compare the output with
-  `.canon` files from a checkout of chgksuite at `~/chgksuite` (or
-  `XY_CHGKSUITE_TESTS`). When they fail on lines you did not touch, pull that
-  checkout first. The oracle scripts in `scripts/` regenerate the fixtures from
-  the Python tool.
+- **Parity tests hold the Python tool's output.** Many tests compare the
+  output with the `.canon` files in `corpus/testdata`, which were copied from
+  the Python chgksuite's tests together with their packages. The Python tool
+  is no longer maintained, so these files are now the reference. The oracle
+  scripts in `scripts/` regenerate fixtures from the Python tool.
 - **Strings** live in this module's own Catalog, `i18nstrings/` (root
   `docs/adr/0006`). The rules are the ones in the root `AGENTS.md`. Some ids
   are also in xy's Catalog, because xy's TypeScript shows the same words.
