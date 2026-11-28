@@ -83,15 +83,15 @@ tiebreak = "П"
 # The share of points taken.
 points_share = "% очков"
 # The share of questions taken.
-taken_share = "% взятых"
+taken_share = "% верных"
 # Points taken without penalties.
-taken_base = "Взятые б/п"
+taken_base = "Верные б/ш"
 # The rating points.
 points = "Очки"
 # The rating metric.
 rating = "Р"
 # The questions taken.
-taken = "Взятые"
+taken = "Верные"
 # The bouts played.
 bouts = "Боёв"
 # Эрудит-секстет's stage score: Σ + 200 − 50 × место, summed over the games.
@@ -150,7 +150,7 @@ add = "Добавить"
 # The cross beside a player.
 remove = 'Убрать: {{.player}}'
 # Beside a player who already has results in this game and cannot be removed.
-locked = "Уже играл в этой игре, поэтому убрать нельзя"
+locked = "Есть результаты в этой игре, убрать нельзя"
 save = "Сохранить"
 cancel = "Отмена"
 # Gives the team back its fest roster, and asks first.
@@ -159,9 +159,9 @@ reset_confirm = 'Вернуть команде «{{.team}}» состав из �
 # The errors a save or a reset can meet.
 wrong_format = "В этой игре составы команд не меняются."
 team_not_in_game = "Этой команды нет в игре."
-empty = "В составе должен быть хотя бы один игрок."
+empty = "Добавьте в состав хотя бы одного игрока."
 player_twice = '{{.player}} уже есть в составе.'
-player_has_results = '{{.player}} уже играл в этой игре, поэтому из состава его не убрать.'
+player_has_results = '{{.player}}: уже есть результаты в этой игре, поэтому из состава не убрать.'
 failed = "Не удалось сохранить состав."
 
 [team_edit]
@@ -180,11 +180,11 @@ venue_number_taken = 'Номер {{.n}} уже у другой команды п
 # Without a network the rating site cannot be searched.
 offline_hint = "Нет сети, поэтому поиск по турнирному сайту не работает. Добавьте игроков кнопкой «Добавить игрока без ID», организатор найдёт их потом."
 # What the dialog says about a rating team's edits and an import.
-hint_rating = "Правки сохранятся при повторном импорте из rating.chgk.info."
+hint_rating = "Правки сохранятся при повторном импорте с турнирного сайта."
 hint_hand = "Эта команда добавлена вручную, импорт её не трогает."
 name = "Название"
 # Under the name: a team may play this fest under a one-off name.
-name_hint = "Можно указать разовое название — оно будет только в этом фесте."
+name_hint = "Название действует только в этом фесте."
 city = "Город"
 # The team's Divisions: a box for each one the fest's teams carry, and a field
 # for the others, typed by short name.
@@ -194,7 +194,7 @@ divisions_hint = "Короткие названия через запятую, �
 # A new team: the rating site's team it is, found by name as the host types.
 rating_team = "Команда с турнирного сайта"
 rating_team_placeholder = "Начните вводить название"
-rating_team_hint = "Необязательно. Если команды нет на турнирном сайте, просто заполните название ниже."
+rating_team_hint = "Если команды нет на турнирном сайте, впишите название ниже."
 # The picked rating team, and the button that unpicks it.
 rating_team_picked = '{{.team}}, ID {{.id}}'
 rating_team_unpick = "Не с турнирного сайта"
@@ -203,7 +203,7 @@ rating_team_of = 'ID на турнирном сайте: {{.id}}'
 
 # Adds the team's base roster from the rating site to the list.
 base_roster = "Добавить БС"
-base_roster_failed = "Не удалось получить базовый состав с rating.chgk.info."
+base_roster_failed = "Не удалось получить базовый состав с турнирного сайта. Попробуйте ещё раз."
 # Beside a suggested rating player: how many games the site counts, and the id.
 games = '{{.n}} {{plural .n "игра" "игры" "игр"}}'
 rating_id = 'ID {{.id}}'

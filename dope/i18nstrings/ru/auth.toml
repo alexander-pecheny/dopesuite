@@ -9,34 +9,34 @@ code_missing = "нет кода"
 # The instance runs no login bot, so there is no way in by Telegram here.
 tg_not_configured = "вход через Telegram на этом сервере не настроен"
 # The claim's username fails the username rules.
-username_invalid = "Логин можно набрать только латинскими буквами и цифрами, ещё допустимы точка, дефис и подчёркивание. Длина от 2 до 32 знаков."
+username_invalid = "Логин может состоять из латинских букв, цифр, точки, дефиса и подчёркивания, от 2 до 32 знаков."
 # The code is unknown or has already been used.
 code_not_found = "код не найден"
 # The password does not match the one the code was minted with.
 password_wrong = "неверный пароль"
 # This Telegram account is already tied to another user.
-telegram_linked = "этот телеграм уже привязан"
+telegram_linked = "этот телеграм уже привязан к другому пользователю"
 # The password login arrived with a field missing.
 credentials_missing = "введите имя пользователя и пароль"
 # No such user, or the password is wrong — one line for both, so neither
 # tells an outsider which usernames exist.
 credentials_invalid = "неверное имя пользователя или пароль"
 # A system account (the bot's own user) tried to log in.
-system_user = "системная учётная запись не входит"
+system_user = "под системной учётной записью войти нельзя"
 
 [username]
 # The username is already set and cannot be changed again.
 already_set = "имя пользователя уже задано"
 # The requested username fails the username rules.
-invalid = "недопустимое имя пользователя"
+invalid = "такой логин не подходит: только латинские буквы, цифры, точка, дефис и подчёркивание"
 # Someone else holds it.
 taken = "имя пользователя занято"
 
 [password]
 # The new password is shorter than the minimum.
-too_short = 'пароль короче {{.n}} символов'
+too_short = 'пароль должен быть не короче {{.n}} символов'
 # The new password is longer than the maximum.
-too_long = 'пароль длиннее {{.n}} символов'
+too_long = 'пароль должен быть не длиннее {{.n}} символов'
 # Changing a password proves the current one first, and this one was wrong.
 current_wrong = "текущий пароль неверен"
 

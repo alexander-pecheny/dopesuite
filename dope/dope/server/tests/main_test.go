@@ -918,7 +918,7 @@ func TestHostFestNumbersPage(t *testing.T) {
 		t.Fatalf("GET numbers status = %d body=%s", page.Code, page.Body.String())
 	}
 	body := page.Body.String()
-	if !strings.Contains(body, "Номера команд") || !strings.Contains(body, "Проставить автоматически") {
+	if !strings.Contains(body, "Номера команд") || !strings.Contains(body, "Пронумеровать по алфавиту") {
 		t.Fatalf("numbers page missing expected text: %s", body)
 	}
 

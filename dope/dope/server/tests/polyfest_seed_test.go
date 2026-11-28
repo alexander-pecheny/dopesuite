@@ -194,7 +194,7 @@ func TestPolyfestSiSeedsOnTheQualifierSheet(t *testing.T) {
 		srv.HandleScopedAPI(resp, req)
 		return resp
 	}
-	if resp := upload([]string{"Игрок Номер1", "Кто-то Другой"}); resp.Code == http.StatusOK || !strings.Contains(resp.Body.String(), `игрок "Кто-то Другой" не найден`) {
+	if resp := upload([]string{"Игрок Номер1", "Кто-то Другой"}); resp.Code == http.StatusOK || !strings.Contains(resp.Body.String(), `в фесте нет игрока «Кто-то Другой»`) {
 		t.Fatalf("an unknown name: %d %s, want it refused as a player", resp.Code, resp.Body.String())
 	}
 	var names []string
@@ -292,7 +292,7 @@ func TestAnOdSeedBreaksTiesByRating(t *testing.T) {
 		t.Fatalf("seeded %v, want 1, then 3 over 2, 4 and 5 on рейтинг", listed)
 	}
 	// Each entrant says what it was sorted by, so the order needs no asking.
-	if terms[0] != "взятых за 1–2 тура: 3 · рейтинг: 57" || terms[1] != "взятых за 1–2 тура: 1 · рейтинг: 20" {
+	if terms[0] != "верных за 1–2 тура: 3 · рейтинг: 57" || terms[1] != "верных за 1–2 тура: 1 · рейтинг: 20" {
 		t.Fatalf("terms %q, want the questions taken over tours 1–2, then рейтинг", terms[:2])
 	}
 }

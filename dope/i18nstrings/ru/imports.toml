@@ -30,7 +30,7 @@ before_rulings_od = 'посев по игре {{.game}} до решений по
 # Importing the seed when the fest has no КСИ game to rank.
 ksi_missing = "в фесте нет игры КСИ"
 # The game's scheme declares no [init] seed at all.
-scheme_missing = "схема игры не объявляет посев ([init] seed)"
+scheme_missing = "в схеме игры не указан посев ([init] seed)"
 # The scheme declares seed: xlsx, which only an uploaded sheet provides.
 scheme_xlsx = "посев из xlsx: загрузите файл на вкладке посева"
 # parseSeedXLSX: the uploaded seeding sheet (column A team, column B basket).
@@ -38,9 +38,9 @@ xlsx_open = 'не удалось открыть xlsx: {{.err}}'
 xlsx_no_sheets = "в xlsx нет листов"
 # A sheet row naming a team the fest roster does not have; {{.n}} is the
 # 1-based sheet row, {{.name}} the cell's text.
-xlsx_team_unknown = 'строка {{.n}}: команда "{{.name}}" не найдена в фесте'
+xlsx_team_unknown = 'строка {{.n}}: в фесте нет команды «{{.name}}»'
 # The same in a Game that seats players (личная СИ): a name no fest player has.
-xlsx_player_unknown = 'строка {{.n}}: игрок "{{.name}}" не найден в фесте'
+xlsx_player_unknown = 'строка {{.n}}: в фесте нет игрока «{{.name}}»'
 # A row's basket column that is not a number.
 xlsx_basket_not_number = 'строка {{.n}}: корзина "{{.basket}}" — не число'
 xlsx_no_teams = "в xlsx нет команд"
@@ -61,7 +61,7 @@ no_troikas = "В фесте нет троек в этом зачёте."
 game_missing = 'в фесте нет игры с кодом {{.code}}'
 # A source game with no, or more than one, ranked table to seed from.
 no_standings = 'у игры {{.code}} ещё нет таблицы'
-multiple_standings = 'у игры {{.code}} {{.n}} {{plural .n "таблиц" "таблиц" "таблиц"}} — посев можно загрузить только из игры с одной таблицей'
+multiple_standings = 'у игры {{.code}} {{.n}} {{plural .n "таблица" "таблицы" "таблиц"}}, а посев можно загрузить только из игры с одной таблицей'
 source_no_teams = "в игре-источнике нет команд"
 # The [init] sorting naming a metric the source game's table does not carry.
 metric_unknown = 'sorting: {{.metric}} — игра {{.code}} такой метрики не считает'
@@ -77,8 +77,8 @@ rank = "место"
 rating = "рейтинг"
 # An OD's questions taken, over all its tours, or over the tours the import
 # read ({{.tours}} is «1–2» or «1, 3»; {{.n}} is the last of them).
-taken = "взятых"
-taken_tours = 'взятых за {{.tours}} {{plural .n "тур" "тура" "туров"}}'
+taken = "верных"
+taken_tours = 'верных за {{.tours}} {{plural .n "тур" "тура" "туров"}}'
 # The questions taken in one tour of an OD.
 tour = 'в {{.n}}-м туре'
 
@@ -89,7 +89,7 @@ no_games = "посев по игрокам: схема не называет и�
 no_sorting = "посев по игрокам: схема не говорит, чем сортировать ([init] sorting)"
 # The [init] sorting naming a metric the seed rules never compute; {{.known}}
 # lists the ones they do.
-metric_unknown = 'sorting: {{.metric}} не считается — есть {{.known}}'
+metric_unknown = 'sorting: {{.metric}}: такой метрики нет. Есть: {{.known}}'
 no_rosters = "посев по игрокам: у команд этой игры нет составов"
 
 # A seed.<metric> rule aggregating a player metric no rule defines; {{.over}}
@@ -120,7 +120,7 @@ no_teams = "турнирный сайт не вернул команды"
 conflict_error = 'Импорт остановлен: из списка уходят команды, у которых уже есть результаты ({{.n}}).'
 # A merge the import cannot honour: the answered form no longer matches the
 # roster the site returns.
-merge_stale = "Список команд изменился, пока вы отвечали. Запустите импорт ещё раз."
+merge_stale = "Список команд изменился, пока вы выбирали. Запустите импорт ещё раз."
 
 [ek_restore]
 # The one-shot `dope import-ek-results` CLI prints the standings after the
@@ -133,12 +133,12 @@ match_header = '-- Бой {{.code}} [{{.status}}]'
 # A team saved without a name.
 name_missing = "У команды нет названия."
 # The same person twice in one team's list.
-player_twice = '{{.name}} записан в команду дважды.'
+player_twice = '{{.name}}: игрок записан в команду дважды.'
 # Another team on the roster already has this name and city.
 name_taken = 'Команда «{{.name}}» уже есть в составах феста.'
 # A new team picked from the rating site that the fest already has.
 rating_team_taken = "Эта команда с турнирного сайта уже есть в составах феста."
-rating_team_fixed = "У команды из импорта ID задаёт турнирный сайт."
+rating_team_fixed = "ID этой команды меняется только на турнирном сайте."
 # The team is not on the fest roster (removed, or of another fest).
 team_unknown = "Такой команды нет в составах феста."
 # A team made with a number its venue already gives another team: a host made
@@ -149,7 +149,7 @@ venue_number_range = 'Номер команды должен быть от 1 д�
 # Removing a team that already has results.
 team_scored = 'Команду «{{.team}}» нельзя убрать: у неё есть результаты в играх {{.games}}.'
 # The rating site did not answer for a team's base roster.
-base_roster_failed = "Не удалось получить базовый состав с rating.chgk.info."
+base_roster_failed = "Не удалось получить базовый состав с турнирного сайта. Попробуйте ещё раз."
 # «Отменить импорт» with no import saved to go back to.
 nothing_to_undo = "Отменять нечего: импортов с сохранённым составом не было."
 

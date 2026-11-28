@@ -10,4 +10,4 @@ other_round = 'Бои {{.a}} и {{.b}} из разных кругов: пере�
 # A бой that has begun or is finished keeps its slot.
 begun = 'Бой {{.name}} уже начат: его не переставить'
 # The move would seat someone twice in one заход.
-twice = '{{.player}} уже играет в заходе бой {{.other}}: бой {{.name}} туда не переставить'
+twice = '{{.player}} уже играет в этом заходе (бой {{.other}}), поэтому бой {{.name}} туда не переставить'

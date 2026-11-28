@@ -142,7 +142,7 @@ values(null, null, ?, 0, ?, ?)`, "profile_user", now, now)
 	if profileResp.Code != http.StatusOK {
 		t.Fatalf("profile: status %d, body %s", profileResp.Code, profileResp.Body.String())
 	}
-	if body := profileResp.Body.String(); !strings.Contains(body, `action="/profile/logout"`) || !strings.Contains(body, "Разлогиниться") {
+	if body := profileResp.Body.String(); !strings.Contains(body, `action="/profile/logout"`) || !strings.Contains(body, "Выйти") {
 		t.Fatalf("profile page missing logout form: %s", body)
 	}
 
@@ -271,10 +271,10 @@ func TestHostDashboardDeleteButtonsAndGameDelete(t *testing.T) {
 	if !strings.Contains(body, fmt.Sprintf(`/host/fest/%s/game/%d/delete`, festSlug, gameID)) {
 		t.Fatalf("dashboard missing game delete form: %s", body)
 	}
-	if !strings.Contains(body, "Удалить игру?") {
+	if !strings.Contains(body, "Удалить игру вместе с результатами?") {
 		t.Fatalf("dashboard missing game delete confirmation: %s", body)
 	}
-	if !strings.Contains(body, "Удалить турнир?") {
+	if !strings.Contains(body, "Удалить фест?") {
 		t.Fatalf("dashboard missing fest delete confirmation: %s", body)
 	}
 
@@ -401,7 +401,7 @@ func TestHostDashboardAccessAndRoleRoutes(t *testing.T) {
 	if creatorDashboardResp.Code != http.StatusOK {
 		t.Fatalf("creator dashboard status = %d, body %s", creatorDashboardResp.Code, creatorDashboardResp.Body.String())
 	}
-	if body := creatorDashboardResp.Body.String(); !strings.Contains(body, "Доступ") || !strings.Contains(body, "creator") || !strings.Contains(body, "Массовое действие") {
+	if body := creatorDashboardResp.Body.String(); !strings.Contains(body, "Доступ") || !strings.Contains(body, "creator") || !strings.Contains(body, "Доступ списком") {
 		t.Fatalf("creator dashboard missing access section: %s", body)
 	}
 
@@ -486,7 +486,7 @@ func TestHostDashboardAccessAndRoleRoutes(t *testing.T) {
 	if bulkAccessResp.Code != http.StatusOK {
 		t.Fatalf("bulk access status = %d, body %s", bulkAccessResp.Code, bulkAccessResp.Body.String())
 	}
-	if body := bulkAccessResp.Body.String(); !strings.Contains(body, "Массовое действие выполнено") {
+	if body := bulkAccessResp.Body.String(); !strings.Contains(body, "Готово, применено строк") {
 		t.Fatalf("bulk access response missing notice: %s", body)
 	}
 	for _, tc := range []struct {
