@@ -3084,6 +3084,14 @@ body:not(.embedded-match) .grid-match {
    name, and the head's «№» and «Команда» buttons that order the rows. */
 .match-table.multi-table {
   --multi-number-col: calc(3ch + var(--space-1) + var(--space-0-5));
+  /* The team column is as wide as an ОД's «Подробно»: its number and a name. */
+  --team-col: calc(var(--multi-number-col) + var(--od-detailed-name-base-col) + var(--od-detailed-name-extra-col));
+}
+
+@media (max-width: 760px) {
+  .match-table.multi-table {
+    --team-col: calc(var(--multi-number-col) + var(--od-detailed-name-base-col-compact) + var(--od-detailed-name-extra-col));
+  }
 }
 
 .match-table.multi-table .ek-team-cell .od-detailed-team-layout,
