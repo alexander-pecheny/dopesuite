@@ -58,10 +58,11 @@ const (
 	// epochBytes is the random length of the per-process epoch tag.
 	epochBytes    = 8
 	stateFileMode = 0o644
-	// viewerEventBuffer and hostEventBuffer are how many events queue for a
-	// slow SSE client before the oldest one is dropped.
+	// viewerEventBuffer and editorEventBuffer are how many events queue for a
+	// slow SSE client before the oldest one is dropped. An editor's stream
+	// carries the hosts' cursors as well (realtime.PresenceWindow).
 	viewerEventBuffer    = 8
-	hostEventBuffer      = 16
+	editorEventBuffer    = 16
 	sseKeepaliveInterval = 15 * time.Second
 	// sseKeepalive is what pumpSSE writes every sseKeepaliveInterval.
 	sseKeepalive = "event: ping\ndata:\n\n"
@@ -234,7 +235,6 @@ func Main() {
 	srv.authRoutes(srv.api())
 	mux.Handle("/api/auth/", srv.api().Mux)
 	mux.HandleFunc("/events", srv.handleEvents)
-	mux.HandleFunc("/host-events", srv.handleHostEvents)
 	mux.HandleFunc("/favicon.ico", srv.assets.ServeRoot("favicon.ico", "image/x-icon"))
 	mux.HandleFunc("/manifest.webmanifest", srv.assets.ServeRoot("manifest.webmanifest", "application/manifest+json; charset=utf-8"))
 	// The worker sits at the root so its scope is the whole site; browsers check
@@ -398,9 +398,9 @@ func (s *server) handleEvents(w http.ResponseWriter, r *http.Request) {
 	// live so organizers can still run the event. The editor check only runs for
 	// cookie-bearing requests, so the anonymous flood is rejected without a DB
 	// session lookup.
-	editor := false
+	editor, userID := false, int64(0)
 	if session.HasCookie(r) {
-		editor = s.isFestEditor(r, festID)
+		userID, editor = s.festEditor(r, festID)
 	}
 	if s.eng.StaticMode.Load() && !editor {
 		http.Error(w, "static mode", http.StatusServiceUnavailable)
@@ -411,14 +411,27 @@ func (s *server) handleEvents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ch := make(chan realtime.Event, viewerEventBuffer)
+	buffer := viewerEventBuffer
+	if editor {
+		buffer = editorEventBuffer
+	}
+	ch := make(chan realtime.Event, buffer)
 	s.eng.RT.AddSubscriber(festID, ch, editor, gameID)
 	s.eng.SseConns.Add(1)
 	s.eng.RT.ScheduleViewerCount(festID)
+	// A host is on a game's sheet for as long as one of their streams on it is
+	// open: the stream is the heartbeat (realtime/presence.go).
+	present := editor && gameID > 0
+	if present {
+		s.eng.RT.JoinPresence(festID, gameID, userID)
+	}
 	defer func() {
 		s.eng.RT.RemoveSubscriber(festID, ch)
 		s.eng.SseConns.Add(-1)
 		s.eng.RT.ScheduleViewerCount(festID)
+		if present {
+			s.eng.RT.LeavePresence(festID, gameID, userID)
+		}
 	}()
 
 	// A write deadline turns a dead or wedged client into a prompt error instead
@@ -520,43 +533,20 @@ func sseWriter(w http.ResponseWriter) func(payload string) bool {
 	}
 }
 
-func (s *server) handleHostEvents(w http.ResponseWriter, r *http.Request) {
-	festID := s.sseFestID(w, r)
-	if festID == 0 {
-		return
-	}
-	if _, ok := s.api().Admit(w, r, route.Editor, festID, 0); !ok {
-		return
-	}
-
-	if !openSSE(w) {
-		return
-	}
-
-	ch := make(chan realtime.HostPresenceEvent, hostEventBuffer)
-	s.eng.RT.AddHostSubscriber(festID, ch)
-	defer s.eng.RT.RemoveHostSubscriber(festID, ch)
-
-	// Bound each write so a dead/stuck host connection is reaped promptly instead
-	// of lingering in the presence set (mirrors handleEvents).
-	pumpSSE(r.Context(), w, ch, func(ev realtime.HostPresenceEvent) (string, bool) {
-		return formatSSE("presence", 0, ev.Data), true
-	})
-}
-
-// isFestEditor reports whether the /events request comes from a fest organizer
-// (table editor or higher). Best-effort: any lookup failure means "not an
-// editor", so the connection just receives the coalesced viewer stream.
-func (s *server) isFestEditor(r *http.Request, festID int64) bool {
+// festEditor reports whether the /events request comes from a fest organizer
+// (table editor or higher), and which user. Best-effort: any lookup failure
+// means "not an editor", so the connection just receives the coalesced viewer
+// stream.
+func (s *server) festEditor(r *http.Request, festID int64) (int64, bool) {
 	user, ok := s.eng.LookupSession(r)
 	if !ok {
-		return false
+		return 0, false
 	}
 	role, err := festaccess.FestUserRoleFromQuery(r.Context(), s.eng.DB, festID, user.UserID)
 	if err != nil {
-		return false
+		return 0, false
 	}
-	return roles.CanEditGameTables(role)
+	return user.UserID, roles.CanEditGameTables(role)
 }
 
 // applyLegacyUpdate edits the single in-memory match of the DB-less demo mode.

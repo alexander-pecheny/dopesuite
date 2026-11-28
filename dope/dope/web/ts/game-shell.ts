@@ -76,7 +76,7 @@ export interface GameShell {
   renderChrome(): void;
   // Re-point the menu's jump link after an in-page navigation.
   refreshLinks(): void;
-  presence: {connect(): void; refresh(): void; publish(): void; fromElement(element: Element | EventTarget | null): void};
+  presence: {connect(): void; apply(message: unknown): void; refresh(): void; publish(): void; fromElement(element: Element | EventTarget | null): void};
 }
 
 export function mountGamePage(spec: GameShellSpec): GameShell {
@@ -166,11 +166,10 @@ export function mountGamePage(spec: GameShellSpec): GameShell {
 
   let presence: HostPresence | null = null;
   function connectPresence(): void {
-    if (presence || viewer || embedded || !spec.festID) return;
+    if (presence || viewer || embedded || !spec.festID || !spec.gameID) return;
     presence = createHostPresence({
       root: spec.root,
-      eventsURL: `/host-events?fest_id=${encodeURIComponent(spec.festID)}`,
-      presenceURL: `/api/fest/${spec.festID}/presence`,
+      presenceURL: `/api/fest/${encodeURIComponent(spec.festID)}/games/${encodeURIComponent(spec.gameID!)}/presence`,
       cursorFromElement,
       getCursor: () => cursorFromElement(document.activeElement) || cursorFromElement(spec.activeCursorElement?.() || null),
       findTarget,
@@ -190,6 +189,7 @@ export function mountGamePage(spec: GameShellSpec): GameShell {
     refreshLinks: () => jumpLink?.refresh(),
     presence: {
       connect: connectPresence,
+      apply: (message) => presence?.apply(message),
       refresh: () => presence?.refresh(),
       publish: () => presence?.publishCurrent(),
       fromElement: (element) => presence?.publishFromElement(element),
@@ -329,6 +329,7 @@ export function mountGameDocument(spec: GameDocumentSpec): GameDocument {
       }] : [])],
       indicator: shell.indicator,
       onViewers: (count) => shell.viewerCounter.setCount(count),
+      onPresence: (message) => shell.presence.apply(message),
       onLockdown: scheduleStaticReload,
       staticMode: () => shell.staticMode,
       recorder: () => shell.recorder,

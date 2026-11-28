@@ -594,6 +594,7 @@ export function mountBoutPage<V extends BoutView, S>(spec: BoutPageSpec<V, S>): 
     }],
     indicator,
     onViewers: (count) => shell.viewerCounter.setCount(count),
+    onPresence: (message) => shell.presence.apply(message),
     onLockdown: scheduleStaticReload,
     reload: fetchMatches,
     onRecoverError: (error) => {

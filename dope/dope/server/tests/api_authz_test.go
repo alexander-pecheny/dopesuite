@@ -483,8 +483,8 @@ func TestScopedGameStateRejectsRatingRosterEdits(t *testing.T) {
 func TestHostPresenceRequiresFestOrganizer(t *testing.T) {
 	t.Parallel()
 	srv := newAuthTestServer(t)
-	festID, _ := scopedAPITestIDs(t, srv)
-	path := fmt.Sprintf("/api/fest/%d/presence", festID)
+	festID, gameID := scopedAPITestIDs(t, srv)
+	path := fmt.Sprintf("/api/fest/%d/games/%d/presence", festID, gameID)
 	payload := map[string]any{
 		"active": true,
 		"cursor": map[string]any{
@@ -509,7 +509,7 @@ func TestHostPresenceRequiresFestOrganizer(t *testing.T) {
 	organizerID, organizerToken := createAPITestSession(t, srv, "presence-organizer")
 	addAPITestOrganizer(t, srv, festID, organizerID)
 	organizer := scopedAPIRequest(t, srv, http.MethodPost, path, payload, organizerToken)
-	if organizer.Code != http.StatusOK {
+	if organizer.Code != http.StatusNoContent {
 		t.Fatalf("organizer presence status = %d, body %s", organizer.Code, organizer.Body.String())
 	}
 }

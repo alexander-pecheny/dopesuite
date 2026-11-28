@@ -31,7 +31,7 @@ function fakeShell() {
     viewerCounter: {setCount: (n) => calls.viewers.push(n)},
     recorder: null,
     renderChrome() {}, refreshLinks() {},
-    presence: {connect: () => calls.presence++, refresh() {}, publish() {}, fromElement() {}},
+    presence: {connect: () => calls.presence++, apply() {}, refresh() {}, publish() {}, fromElement() {}},
   };
 }
 

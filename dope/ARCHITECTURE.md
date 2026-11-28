@@ -276,11 +276,17 @@ game-state PUT; journal revert and undo; game rosters; fest numbering;
 creating and deleting a game; and roster, reseed and rating import. The periodic
 journal archiver bounds its background pass in the same way.
 
-**Reaping dead connections.** Every SSE write, on `/events` and `/host-events`,
+**Reaping dead connections.** Every SSE write on `/events`
 has a deadline of its own, set with `http.ResponseController` and
 `sseWriteTimeout`. A client that has died or stopped consuming therefore errors
 and is removed within one keepalive, instead of hanging around and inflating the
 viewer count for that game.
+
+**Host presence** (ADR-0039) rides the same stream. `realtime/presence.go`
+keeps each game's hosts: a host is there while one of their editor streams on
+the game is open, a cursor move only records where they are, and once per
+`PresenceWindow` (150 ms) the game's editors get the whole set as one
+`presence` event.
 
 **Write paths still on the old pattern, at lower priority.** A few paths still
 take their connection while holding `s.mu`. They should be moved to

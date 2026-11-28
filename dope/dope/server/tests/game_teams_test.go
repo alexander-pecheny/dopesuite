@@ -404,3 +404,40 @@ func TestAGameFollowsAnotherWithOverrides(t *testing.T) {
 		}
 	}
 }
+
+// An empty team list goes out as [], not null: the Участники tab reads its
+// length, and a null drew nothing at all.
+func TestAnEmptyTeamListIsAnArray(t *testing.T) {
+	t.Parallel()
+	srv := newAuthTestServer(t)
+	db := srv.Eng().DB
+	token := createTestSession(t, srv, systemUserID(t, db))
+	festID := newFest(t, db, "empty-teams", "Фест", systemUserID(t, db))
+	api := func(method, path string, body any) (int, string) {
+		t.Helper()
+		resp := scopedAPIRequest(t, srv, method, fmt.Sprintf("/api/fest/%d%s", festID, path), body, token)
+		return resp.Code, resp.Body.String()
+	}
+	code, body := api(http.MethodPost, "/games", map[string]any{"game_type": "od", "od_tours": 1, "od_questions": 3})
+	var game struct {
+		ID int64 `json:"id"`
+	}
+	if code != http.StatusOK || json.Unmarshal([]byte(body), &game) != nil {
+		t.Fatalf("create: %d %s", code, body)
+	}
+	for _, step := range []struct {
+		method, path string
+		body         any
+	}{
+		{http.MethodGet, "", nil},
+		{http.MethodPut, "", map[string]any{"own": true}},
+		{http.MethodPut, "/list", map[string]any{"teams": []any{}}},
+		{http.MethodGet, "", nil},
+	} {
+		code, out := api(step.method, fmt.Sprintf("/games/%d/teams%s", game.ID, step.path), step.body)
+		var raw map[string]json.RawMessage
+		if code != http.StatusOK || json.Unmarshal([]byte(out), &raw) != nil || string(raw["teams"]) != "[]" {
+			t.Fatalf("%s teams%s: %d %s", step.method, step.path, code, out)
+		}
+	}
+}

@@ -90,15 +90,6 @@ type hostPresenceRequest struct {
 	Cursor json.RawMessage `json:"cursor,omitempty"`
 }
 
-type hostPresenceMessage struct {
-	UserID    int64           `json:"userID"`
-	Username  string          `json:"username"`
-	Color     string          `json:"color"`
-	Active    bool            `json:"active"`
-	Cursor    json.RawMessage `json:"cursor,omitempty"`
-	UpdatedAt string          `json:"updatedAt"`
-}
-
 func hostPresenceColor(userID int64) string {
 	// sloplint: ignore[hardcoded-color] this is the palette
 	palette := [...]string{

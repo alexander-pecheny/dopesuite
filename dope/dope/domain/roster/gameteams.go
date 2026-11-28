@@ -200,6 +200,9 @@ func LoadGameTeams(ctx context.Context, q store.Queryer, festID, gameID int64) (
 		if overrides == nil {
 			overrides = []Override{}
 		}
+		if teams == nil {
+			teams = []OwnTeam{}
+		}
 		return GameTeamsView{From: src.from, Sources: sources, Teams: teams, Overrides: overrides, Bout: true}, err
 	}
 	plan, overrides, err := gamePlan(ctx, q, festID, doc, ResultsTeams)
@@ -213,6 +216,10 @@ func LoadGameTeams(ctx context.Context, q store.Queryer, festID, gameID int64) (
 	view := GameTeamsView{Own: src.own, From: src.from, Sources: sources, Teams: plan.teams, Overrides: overrides, Conflict: plan.conflict}
 	if view.Overrides == nil {
 		view.Overrides = []Override{}
+	}
+	// A list with nobody on it is [], not null: the tab reads its length.
+	if view.Teams == nil {
+		view.Teams = []OwnTeam{}
 	}
 	for i := range view.Teams {
 		view.Teams[i].Entered = entered[view.Teams[i].Number]

@@ -24,7 +24,6 @@ import (
 	"dope/dope/export/gameexport"
 	"dope/dope/platform/metrics"
 	"dope/dope/platform/realtime"
-	"dope/dope/platform/util"
 	"dope/dope/storage/store"
 	"dope/dope/web/editbatch"
 	"dope/dope/web/route"
@@ -65,7 +64,7 @@ func (s *server) apiRoutes() *route.Table {
 	t.Handle("DELETE /api/auth/rating-token", route.Session, s.apiRatingTokenForget)
 	const fest, game = "/api/fest/{fest}", "/api/fest/{fest}/games/{game}"
 	t.Handle("GET "+fest, route.Read, s.scopedFest)
-	t.Handle("POST "+fest+"/presence", route.Editor, s.hostPresence)
+	t.Handle("POST "+game+"/presence", route.Editor, s.hostPresence)
 	t.Handle("GET "+fest+"/rooms", route.Read, s.scopedRooms)
 	t.Handle("POST "+fest+"/rooms", route.Editor, s.scopedRoomCreate)
 	t.Handle("PUT "+fest+"/rooms/{room}", route.Editor, s.scopedRoomPut)
@@ -177,35 +176,29 @@ func (s *server) scopedFestRoster(w http.ResponseWriter, r *http.Request, sc rou
 	return route.JSON(w, map[string]any{"teams": teams})
 }
 
+// hostPresence records where a host's cursor is on a game's sheet, or that
+// their page is hidden ({"active": false}). The game's other hosts hear it on
+// their /events stream with the next presence batch (realtime/presence.go).
 func (s *server) hostPresence(w http.ResponseWriter, r *http.Request, sc route.Scope) error {
 	var req hostPresenceRequest
 	if err := route.DecodeJSON(r, &req); err != nil {
 		return err
 	}
-	active := true
-	if req.Active != nil {
-		active = *req.Active
-	}
-	if active {
+	if req.Active == nil || *req.Active {
 		if len(req.Cursor) == 0 || !json.Valid(req.Cursor) {
 			return route.BadRequest("bad cursor")
 		}
 	} else {
 		req.Cursor = nil
 	}
-	data, err := json.Marshal(hostPresenceMessage{
-		UserID:    sc.User.UserID,
-		Username:  presenceName(sc.User),
-		Color:     hostPresenceColor(sc.User.UserID),
-		Active:    active,
-		Cursor:    req.Cursor,
-		UpdatedAt: util.UtcNow(),
+	s.eng.RT.SetPresence(sc.FestID, sc.GameID, realtime.PresenceHost{
+		UserID:   sc.User.UserID,
+		Username: presenceName(sc.User),
+		Color:    hostPresenceColor(sc.User.UserID),
+		Cursor:   req.Cursor,
 	})
-	if err != nil {
-		return err
-	}
-	s.eng.RT.BroadcastHostPresence(realtime.HostPresenceEvent{FestID: sc.FestID, Data: data})
-	return route.JSONBytes(w, data)
+	w.WriteHeader(http.StatusNoContent)
+	return nil
 }
 
 // presenceName is the name other hosts see beside a user's cursor.

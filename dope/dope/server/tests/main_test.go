@@ -21,7 +21,6 @@ import (
 	"testing"
 	"testing/fstest"
 
-
 	"code.pecheny.me/pecheny/dopesuite/dopecore/authcred"
 )
 
