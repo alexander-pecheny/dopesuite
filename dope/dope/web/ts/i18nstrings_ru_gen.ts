@@ -842,7 +842,6 @@ export const RU: Strings = {
       deleteBtn: () => "Удалить",
       deleteConfirm: () => "Удалить фест? Его игры, команды и результаты удалятся вместе с ним.",
       deleteGameConfirm: () => "Удалить игру вместе с результатами?",
-      deleteNote: () => "Удаление убирает фест со всеми играми, командами и результатами.",
       deleteSubhead: () => "Удаление",
       deleteSubmit: () => "Удалить фест",
       descriptionLabel: () => "Описание (markdown)",

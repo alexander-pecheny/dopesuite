@@ -134,7 +134,6 @@ func hostFestDashDoc(data hostFestDashData) *dopeui.Doc {
 			dopeui.Subhead(dopeui.Text(s.Host.Dash.DeleteSubhead())),
 			dopeui.Form(dopeui.DirCol, dopeui.Method("post"), dopeui.Action("/host/fest/"+ref+"/delete"), dopeui.Autocomplete("off"),
 				dopeui.Data("confirm", s.Host.Dash.DeleteConfirm()),
-				dopeui.Note(dopeui.Text(s.Host.Dash.DeleteNote())),
 				dopeui.Row(dopeui.Button(dopeui.Danger, dopeui.Submit(), dopeui.Text(s.Host.Dash.DeleteSubmit()))),
 			),
 		))

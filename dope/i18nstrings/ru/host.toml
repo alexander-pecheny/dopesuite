@@ -385,7 +385,6 @@ jump_title = "Открыть зрительскую страницу"
 # The delete-fest section.
 delete_subhead = "Удаление"
 delete_confirm = "Удалить фест? Его игры, команды и результаты удалятся вместе с ним."
-delete_note = "Удаление убирает фест со всеми играми, командами и результатами."
 delete_submit = "Удалить фест"
 # The fest-edit form: fields and submit.
 public_label = "Публичный"

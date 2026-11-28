@@ -1155,10 +1155,7 @@ var RU = Strings{
 			DeleteConfirm: func() string {
 				return "Удалить фест? Его игры, команды и результаты удалятся вместе с ним."
 			},
-			DeleteGameConfirm: func() string { return "Удалить игру вместе с результатами?" },
-			DeleteNote: func() string {
-				return "Удаление убирает фест со всеми играми, командами и результатами."
-			},
+			DeleteGameConfirm:      func() string { return "Удалить игру вместе с результатами?" },
 			DeleteSubhead:          func() string { return "Удаление" },
 			DeleteSubmit:           func() string { return "Удалить фест" },
 			DescriptionLabel:       func() string { return "Описание (markdown)" },

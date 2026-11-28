@@ -841,7 +841,6 @@ export type Strings = {
       deleteBtn: () => string;
       deleteConfirm: () => string;
       deleteGameConfirm: () => string;
-      deleteNote: () => string;
       deleteSubhead: () => string;
       deleteSubmit: () => string;
       descriptionLabel: () => string;
