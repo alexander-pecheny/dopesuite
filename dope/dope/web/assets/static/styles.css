@@ -1883,7 +1883,9 @@ body:not(.embedded-match) .grid-match {
   width: max-content;
   max-width: min(100%, calc(100vw - var(--space-4)));
   flex-wrap: wrap;
-  padding: var(--space-2) var(--space-2) var(--space-1);
+  /* No room above: the frame's own padding already sets the row off the
+     header's tab strip, and more read as a gap between the two strips. */
+  padding: 0 var(--space-2) var(--space-1);
 }
 
 /* The numbering guard's message is prose, not a score table: it fits the frame
