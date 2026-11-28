@@ -44,6 +44,7 @@
   --sheet-corner-col: 56px;
   --sheet-corner-row: 32px;
   --row-marker-col: 12px;
+  --row-dates-w: 7.5rem;
   /* How far the cue that a sheet has scrolled under its pinned columns
      reaches past their edge. */
   --pin-fade-w: 28px;
@@ -202,13 +203,22 @@
   mask-image: linear-gradient(to right, var(--paper) calc(100% - var(--inline-fade-width)), transparent);
 }
 
-/* A fest of the home page the visitor runs: a glyph right after its title,
-   the dates kept at the row's end. */
+/* A fest of the home page the visitor runs: its title, the glyph and its
+   dates each keep a column of their own, so a long title wraps inside its
+   column and the glyphs and dates of all such rows line up. */
+.list-row:has(.row-mark) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto var(--row-dates-w);
+  align-items: center;
+}
+
 .list-row .row-mark {
   display: inline-flex;
-  align-self: center;
-  margin-right: auto;
   color: var(--muted);
+}
+
+.list-row:has(.row-mark) > .muted {
+  text-align: right;
 }
 
 /* The switch between a page as its host sees it and as a viewer does: at
@@ -3567,11 +3577,30 @@ body:not(.embedded-match) .grid-match {
     width: 100%;
   }
 
+  /* The actions stand as tall as the two lines beside them, the trail
+     and the sheet picker, which sit close together. */
   .game-host-top .host-actions {
     grid-column: 3;
     grid-row: 1 / -1;
-    align-self: center;
+    align-self: stretch;
     justify-self: end;
+  }
+
+  .game-host-top:has(.match-tabs:not([hidden]):not(:empty)) {
+    row-gap: var(--space-0-5);
+  }
+
+  .game-host-top:has(.match-tabs:not([hidden]):not(:empty)) .host-actions > .action-icon,
+  .game-host-top:has(.match-tabs:not([hidden]):not(:empty)) .host-actions > .menu {
+    height: auto;
+    min-height: var(--control-h);
+    align-self: stretch;
+  }
+
+  /* The зачёт tabs follow the header with little space between. */
+  .od-page .match-main,
+  .si-page .match-main {
+    padding-top: var(--space-0-5);
   }
 
   /* Stack the viewer count above the sync tick, shrinking both so the pair
