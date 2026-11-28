@@ -285,11 +285,12 @@ var RU = Strings{
 		},
 		Title: func() string { return "ЭК" },
 		Venue: EkVenueStrings{
-			Cancel: func() string { return "Отмена" },
-			Edit:   func() string { return "Площадка и время начала" },
-			Hosts:  func() string { return "Ведущие этого боя" },
-			Save:   func() string { return "Сохранить" },
-			Time:   func() string { return "Время начала" },
+			Cancel:     func() string { return "Отмена" },
+			Edit:       func() string { return "Площадка и время начала" },
+			Hosts:      func() string { return "Ведущие этого боя" },
+			OtherRooms: func() string { return "Другие аудитории феста" },
+			Save:       func() string { return "Сохранить" },
+			Time:       func() string { return "Время начала" },
 			TimeHint: func() string {
 				return "Например, 10:30. Если оставить пустым, время не показывается."
 			},

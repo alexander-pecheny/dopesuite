@@ -82,10 +82,11 @@ func FinishTx(ctx context.Context, tx *sql.Tx, matchID int64, finished bool) err
 	return err
 }
 
-// SetVenueTx moves a match to another of its game's venues, with its own
-// hosts when hosts is given (rooms.SetBoutVenueTx).
-func SetVenueTx(ctx context.Context, tx *sql.Tx, scope core.FestScope, matchID int64, number int, hosts *string) error {
-	return rooms.SetBoutVenueTx(ctx, tx, scope.GameID, matchID, number, hosts)
+// SetVenueTx moves a match to another of its game's venues, by number or by
+// the fest's room, with its own hosts when hosts is given
+// (rooms.SetBoutVenueTx). It returns the venue the match now sits at.
+func SetVenueTx(ctx context.Context, tx *sql.Tx, scope core.FestScope, matchID int64, number int, room string, hosts *string) (int, error) {
+	return rooms.SetBoutVenueTx(ctx, tx, scope.FestID, scope.GameID, matchID, number, room, hosts)
 }
 
 // Change is what a set of edits did to one match: which match, and the

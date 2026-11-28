@@ -77,7 +77,8 @@ it, as swapping two venues' rooms passes through that state.
   revert puts a бой back at the venue number it had. The venue map is the
   game's setup, like its title, and a revert leaves it, as it leaves the
   rooms; a room a map still uses cannot be deleted.
-- Moving a бой to another venue is limited to its game's venues.
+- Moving a бой to another venue is limited to its game's venues. (Since
+  ADR-0041 a бой also moves to any room of the fest, which opens a venue.)
 - The API: `…/rooms` (list with schedule, add, rename, delete), the venue
   map above, and `POST …/matches/<code>/venue {number, hosts}`. The
   fest-wide `…/venues` writes and the game overrides go. The dope-api skill

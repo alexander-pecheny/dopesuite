@@ -45,6 +45,9 @@ cancel = "Отмена"
 save = "Сохранить"
 # The bout's own hosts in the dialog; empty, the venue's hosts stand.
 hosts = "Ведущие этого боя"
+# The dialog's venue list: the game's venues, then, under this heading, the
+# fest's rooms none of them is in; picking one gives the game a venue there.
+other_rooms = "Другие аудитории феста"
 # The start time field of the dialog, its hint, and the box that gives the
 # time to every bout of the same тур.
 time = "Время начала"

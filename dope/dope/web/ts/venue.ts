@@ -9,6 +9,10 @@ import type {StandingsColumn} from "./standings.js";
 import {icon, iconed} from "./icons_gen.js";
 import S from "./i18nstrings.js";
 
+// ROOM_PREFIX marks a dialog option that is one of the fest's rooms rather
+// than one of the game's venue numbers.
+const ROOM_PREFIX = "room:";
+
 // Visible width, in characters, of the new room's title field.
 const TITLE_FIELD_SIZE = 24;
 
@@ -303,9 +307,11 @@ export interface BoutWhereWhenOptions {
   // spectator gets the label alone.
   host?: {
     venues: Venue[];
+    // rooms are the fest's, which the dialog offers after the game's venues.
+    rooms?: () => readonly Room[];
     // pickVenue moves the bout and gives it its own hosts ("" for its
     // venue's).
-    pickVenue: (number: number, hosts: string) => void;
+    pickVenue: (pick: VenuePick, hosts: string) => void;
     saveStartsAt: (time: string, wave: boolean) => void;
   };
 }
@@ -332,6 +338,7 @@ export function boutWhereWhen(options: BoutWhereWhenOptions): HTMLElement[] {
     edit.addEventListener("click", () => openVenueDialog({
       title: options.title,
       venues: host.venues,
+      rooms: host.rooms?.() || [],
       current: normalizeVenue(options.venue)?.number || 0,
       ownHosts: venue?.ownHosts || "",
       onPick: host.pickVenue,
@@ -342,21 +349,28 @@ export function boutWhereWhen(options: BoutWhereWhenOptions): HTMLElement[] {
   return nodes;
 }
 
+// VenuePick is where a host moves a bout: one of its game's venues, or one
+// of the fest's rooms, by id, where the server finds or opens the game's
+// venue (rooms.SetBoutVenueTx).
+export type VenuePick = {number: number} | {room: string};
+
 export interface VenueDialogOptions {
   title: string;
   venues: Venue[];
+  // rooms are the fest's; those no venue of the game is in follow its venues.
+  rooms?: readonly Room[];
   current: number;
   // ownHosts are the bout's own hosts, "" when it has its venue's.
   ownHosts: string;
-  onPick: (number: number, hosts: string) => void;
+  onPick: (pick: VenuePick, hosts: string) => void;
   // startsAt, when given, adds the bout's start time to the dialog: the
   // time it has now, and what to do with a changed one (wave: every bout of
   // the same round).
   startsAt?: {current: string; onSave: (time: string, wave: boolean) => void};
 }
 
-// openVenueDialog asks which of its game's venues a bout is played at, and
-// who hosts it when not the venue's hosts.
+// openVenueDialog asks which of its game's venues a bout is played at, or in
+// which other room of the fest, and who hosts it when not the venue's hosts.
 export function openVenueDialog(options: VenueDialogOptions): void {
   const dialog = document.createElement("dialog");
   dialog.className = "modal-dialog venue-dialog";
@@ -370,6 +384,14 @@ export function openVenueDialog(options: VenueDialogOptions): void {
   select.className = "venue-dialog-select";
   for (const venue of options.venues) {
     select.appendChild(option(String(venue.number), formatVenue(venue)));
+  }
+  const used = new Set(options.venues.map((venue) => venue.room).filter(Boolean));
+  const others = (options.rooms || []).filter((room) => !used.has(room.id));
+  if (options.venues.length > 0 && others.length > 0) {
+    const group = document.createElement("optgroup");
+    group.label = S.ek.venue.otherRooms();
+    for (const room of others) group.appendChild(option(ROOM_PREFIX + String(room.id), room.title));
+    select.appendChild(group);
   }
   select.value = options.current > 0 ? String(options.current) : "";
   // The bout's own hosts, over its venue's, which the field shows when empty.
@@ -427,10 +449,14 @@ export function openVenueDialog(options: VenueDialogOptions): void {
   form.appendChild(actions);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const number = Number(select.value);
     const typedHosts = hosts.value.trim();
     dialog.close();
-    if (number > 0 && (number !== options.current || typedHosts !== options.ownHosts)) options.onPick(number, typedHosts);
+    if (select.value.startsWith(ROOM_PREFIX)) {
+      options.onPick({room: select.value.slice(ROOM_PREFIX.length)}, typedHosts);
+    } else {
+      const number = Number(select.value);
+      if (number > 0 && (number !== options.current || typedHosts !== options.ownHosts)) options.onPick({number}, typedHosts);
+    }
     if (options.startsAt && time) {
       const typed = time.value.trim();
       if (typed !== options.startsAt.current || wave?.checked) options.startsAt.onSave(typed, Boolean(wave?.checked));

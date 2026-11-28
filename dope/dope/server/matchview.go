@@ -15,11 +15,13 @@ import (
 
 // Venue-edit request bodies used by the match-update handlers below.
 // matchVenueRequest is the body of POST …/matches/{code}/venue: one of the
-// game's venue numbers, and the bout's own hosts when Hosts is given (empty:
-// the venue's).
+// game's venue numbers, or Room, one of the fest's rooms (id or title), whose
+// venue of the game the bout moves to, opened when the game has none there;
+// and the bout's own hosts when Hosts is given (empty: the venue's).
 type matchVenueRequest struct {
 	Number      int     `json:"number"`
 	VenueNumber int     `json:"venueNumber"`
+	Room        string  `json:"room"`
 	Hosts       *string `json:"hosts"`
 }
 

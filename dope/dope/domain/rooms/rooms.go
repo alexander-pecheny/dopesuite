@@ -11,6 +11,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strconv"
 	"strings"
@@ -320,23 +321,62 @@ on conflict(game_id, number) do update set
 	return err
 }
 
-// SetBoutVenueTx moves a bout to another of its game's venues, and gives it
-// its own hosts when hosts is not nil (empty: the venue's).
-func SetBoutVenueTx(ctx context.Context, tx *sql.Tx, gameID, matchID int64, number int, hosts *string) error {
+// SetBoutVenueTx moves a bout to one of its game's venues, and gives it its
+// own hosts when hosts is not nil (empty: the venue's). It returns the venue
+// the bout now sits at.
+//
+// room, when not empty, names the venue by the fest's room instead of by
+// number (ADR-0041): the game's venue in that room, or, when none is, the
+// game's next number, opened in it. So a host seats a bout in any of the
+// fest's rooms, not only in those the game's map has.
+func SetBoutVenueTx(ctx context.Context, tx *sql.Tx, festID, gameID, matchID int64, number int, room string, hosts *string) (int, error) {
 	numbers, err := GameNumbers(ctx, tx, gameID)
 	if err != nil {
-		return err
+		return 0, err
 	}
-	if !slices.Contains(numbers, number) {
-		return corei18n.User(dopestrings.Default.Rooms.NoVenue(strconv.Itoa(number)))
+	if strings.TrimSpace(room) != "" {
+		if number, err = roomVenueTx(ctx, tx, festID, gameID, room, numbers); err != nil {
+			return 0, err
+		}
+	} else if !slices.Contains(numbers, number) {
+		return 0, corei18n.User(dopestrings.Default.Rooms.NoVenue(strconv.Itoa(number)))
 	}
 	if hosts == nil {
 		_, err = tx.ExecContext(ctx, `update matches set venue = ?, revision = revision + 1 where id = ? and game_id = ?`, number, matchID, gameID)
-		return err
+		return number, err
 	}
 	_, err = tx.ExecContext(ctx, `update matches set venue = ?, hosts = ?, revision = revision + 1 where id = ? and game_id = ?`,
 		number, strings.TrimSpace(*hosts), matchID, gameID)
-	return err
+	return number, err
+}
+
+// roomVenueTx is the game's venue in a room: the lowest number its map puts
+// there, a number no bout sits at any more included, so a bout moved away
+// and back reuses it. A room the map has no number in gets the number after
+// every one the game has, dealt, seated or mapped.
+func roomVenueTx(ctx context.Context, tx *sql.Tx, festID, gameID int64, ref string, numbers []int) (int, error) {
+	roomID, err := ResolveTx(ctx, tx, festID, ref)
+	if err != nil {
+		return 0, err
+	}
+	var number int
+	err = tx.QueryRowContext(ctx, `select number from game_venues where game_id = ? and room_id = ? order by number limit 1`, gameID, roomID).Scan(&number)
+	if err == nil {
+		return number, nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return 0, err
+	}
+	if err := tx.QueryRowContext(ctx, `select coalesce(max(number), 0) from game_venues where game_id = ?`, gameID).Scan(&number); err != nil {
+		return 0, err
+	}
+	if len(numbers) > 0 {
+		number = max(number, numbers[len(numbers)-1])
+	}
+	number++
+	_, err = tx.ExecContext(ctx, `insert into game_venues(game_id, number, room_id, hosts, updated_at) values(?, ?, ?, '', ?)`,
+		gameID, number, roomID, util.UtcNow())
+	return number, err
 }
 
 // RoomBout is one bout of a room's schedule: when it starts, its game (URL

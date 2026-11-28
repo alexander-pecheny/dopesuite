@@ -320,9 +320,14 @@ func (s *server) scopedMatchVenue(w http.ResponseWriter, r *http.Request, sc rou
 	if number == 0 {
 		number = req.VenueNumber
 	}
-	data, _, err := s.editor().SubmitMatchVenue(r.Context(), sc.Fest(), mscope.MatchID, mscope.Code, number, req.Hosts)
+	room := strings.TrimSpace(req.Room)
+	data, _, err := s.editor().SubmitMatchVenue(r.Context(), sc.Fest(), mscope.MatchID, mscope.Code, number, room, req.Hosts)
 	if err != nil {
 		return editRefusal(err)
+	}
+	// A room may have opened a venue: the game's pages read their venues again.
+	if room != "" {
+		s.signalVenues(r.Context(), sc.FestID)
 	}
 	return route.JSONBytes(w, data)
 }

@@ -89,6 +89,7 @@ type editJob struct {
 	req      edit.PatchRequest
 	finished bool
 	venue    int
+	room     string
 	hosts    *string
 	payload  string          // raw request body, recorded verbatim in the journal
 	ctx      context.Context // detached audit context (actor/request/fest/game), festwrite.WriteTxTimeout-bound
@@ -205,15 +206,21 @@ func (b *Batcher) SubmitMatchFinish(reqCtx context.Context, scope core.FestScope
 	return res.next, res.seq, res.err
 }
 
-// SubmitMatchVenue queues a match's venue assignment.
-// hosts, when given, are the bout's own (empty: its venue's).
-func (b *Batcher) SubmitMatchVenue(reqCtx context.Context, scope core.FestScope, matchID int64, code string, number int, hosts *string) ([]byte, uint64, error) {
-	if number <= 0 {
+// SubmitMatchVenue queues a match's venue assignment: a venue number, or,
+// when room is not empty, the fest's room, which names the venue instead
+// (rooms.SetBoutVenueTx). hosts, when given, are the bout's own (empty: its
+// venue's).
+func (b *Batcher) SubmitMatchVenue(reqCtx context.Context, scope core.FestScope, matchID int64, code string, number int, room string, hosts *string) ([]byte, uint64, error) {
+	if number <= 0 && room == "" {
 		return nil, 0, errors.New("bad venue number")
+	}
+	payload := map[string]any{"venue": number, "hosts": hosts}
+	if room != "" {
+		payload = map[string]any{"room": room, "hosts": hosts}
 	}
 	res := b.submit(reqCtx, &editJob{
 		kind: kindMatchVenue, scope: scope, matchID: matchID, code: code,
-		venue: number, hosts: hosts, payload: util.MustJSON(map[string]any{"venue": number, "hosts": hosts}),
+		venue: number, room: room, hosts: hosts, payload: util.MustJSON(payload),
 	})
 	return res.next, res.seq, res.err
 }
@@ -600,10 +607,11 @@ func (b *Batcher) runJob(ctx context.Context, tx *sql.Tx, job *editJob, byMatch 
 	case kindMatchFinish:
 		return editResult{}, nil, b.applyMatchFinishTx(job.ctx, tx, job, byMatch[job.matchID])
 	case kindMatchVenue:
-		if err := b.applyMatchVenueTx(job.ctx, tx, job); err != nil {
+		number, err := b.applyMatchVenueTx(job.ctx, tx, job)
+		if err != nil {
 			return editResult{}, nil, err
 		}
-		byMatch[job.matchID].Venue = job.venue
+		byMatch[job.matchID].Venue = number
 		return editResult{}, nil, nil
 	}
 	return editResult{}, nil, fmt.Errorf("unknown edit job kind %d", job.kind)
@@ -622,8 +630,8 @@ func (b *Batcher) applyMatchFinishTx(ctx context.Context, tx *sql.Tx, job *editJ
 	return nil
 }
 
-func (b *Batcher) applyMatchVenueTx(ctx context.Context, tx *sql.Tx, job *editJob) error {
-	return matchedit.SetVenueTx(ctx, tx, job.scope, job.matchID, job.venue, job.hosts)
+func (b *Batcher) applyMatchVenueTx(ctx context.Context, tx *sql.Tx, job *editJob) (int, error) {
+	return matchedit.SetVenueTx(ctx, tx, job.scope, job.matchID, job.venue, job.room, job.hosts)
 }
 
 // recomputeTouched settles every match the window changed (matchedit.SettleTx),

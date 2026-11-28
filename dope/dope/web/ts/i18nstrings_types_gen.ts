@@ -223,6 +223,7 @@ export type Strings = {
       cancel: () => string;
       edit: () => string;
       hosts: () => string;
+      otherRooms: () => string;
       save: () => string;
       time: () => string;
       timeHint: () => string;

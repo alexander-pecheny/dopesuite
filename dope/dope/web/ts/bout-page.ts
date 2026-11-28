@@ -1064,7 +1064,8 @@ export function mountBoutPage<V extends BoutView, S>(spec: BoutPageSpec<V, S>): 
         startsAt: view?.startsAt,
         host: viewer ? undefined : {
           venues,
-          pickVenue: (number, hosts) => void writer.send(matchScope(code), {url: matchURL(code, "venue"), body: {number, hosts}}),
+          rooms: () => rooms,
+          pickVenue: (pick, hosts) => void writer.send(matchScope(code), {url: matchURL(code, "venue"), body: {...pick, hosts}}),
           saveStartsAt: (time, wave) => void writer.send(matchScope(code), {url: matchURL(code, "starts-at"), body: {time, wave}}),
         },
       });
