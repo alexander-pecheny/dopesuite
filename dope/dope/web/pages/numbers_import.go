@@ -2,9 +2,6 @@ package pages
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
-	"net/http"
 	"sort"
 	"strconv"
 	"strings"
@@ -12,7 +9,6 @@ import (
 	"dope/dope/domain/numbering"
 	"dope/dope/domain/roster"
 	"dope/dope/platform/util"
-	"dope/dope/web/route"
 	dopestrings "dope/i18nstrings"
 
 	corei18n "code.pecheny.me/pecheny/dopesuite/dopecore/i18nstrings"
@@ -59,7 +55,7 @@ type importEntry struct {
 	Raw    string
 }
 
-// normalizeTeamName folds a name for fuzzy comparison: lowercase, yo→ye, and
+// normalizeTeamName folds a name for fuzzy comparison: lowercase, yo as ye, and
 // collapsed internal whitespace.
 func normalizeTeamName(s string) string {
 	s = strings.ToLower(strings.TrimSpace(s))
@@ -246,46 +242,11 @@ func (s *Server) MatchFestNumbers(ctx context.Context, festID, multiFestVenueID 
 	return NumbersMatch{Teams: options, Matches: matches, Errors: errs}, nil
 }
 
-func (s *Server) HandleHostFestNumbersImportMatch(w http.ResponseWriter, r *http.Request, sc route.Scope) {
-	festID := sc.FestID
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
-		return
-	}
-	venue, _, err := s.NumbersVenue(r, sc)
-	if err != nil {
-		route.WriteError(w, r, err)
-		return
-	}
-	match, err := s.MatchFestNumbers(r.Context(), festID, venue, r.Form.Get("text"))
-	if err != nil {
-		route.WriteError(w, r, err)
-		return
-	}
-	if err := route.JSON(w, match); err != nil {
-		route.WriteError(w, r, err)
-	}
-}
-
 // NumberAssignment gives one team one number; 0 takes its number away, as a
 // blank field does on the numbers page.
 type NumberAssignment struct {
 	TeamID int64 `json:"teamId"`
 	Number int   `json:"number"`
-}
-
-type importApplyRequest struct {
-	Assignments []NumberAssignment `json:"assignments"`
-	// Results is the host's answer to where a renumbered team's results go.
-	Results string `json:"results"`
-}
-
-type importApplyResponse struct {
-	OK       bool   `json:"ok"`
-	Error    string `json:"error,omitempty"`
-	Assigned int    `json:"assigned,omitempty"`
-	// ResultsChoice is the Games that need the host's answer first.
-	ResultsChoice []string `json:"resultsChoice,omitempty"`
 }
 
 // AssignFestNumbers gives the named teams their numbers and leaves every other
@@ -331,35 +292,4 @@ func (s *Server) AssignFestNumbers(ctx context.Context, festID, multiFestVenueID
 		final[a.TeamID] = a.Number
 	}
 	return s.SaveFestNumbersAs(ctx, festID, multiFestVenueID, final, results)
-}
-
-func (s *Server) HandleHostFestNumbersImportApply(w http.ResponseWriter, r *http.Request, sc route.Scope) {
-	festID := sc.FestID
-	var req importApplyRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		if err := route.JSON(w, importApplyResponse{Error: dopestrings.Default.Numbers.Apply.ReadFailed()}); err != nil {
-			route.WriteError(w, r, err)
-		}
-		return
-	}
-	venue, _, err := s.NumbersVenue(r, sc)
-	if err == nil {
-		err = s.AssignFestNumbers(r.Context(), festID, venue, req.Assignments, roster.ParseResults(req.Results))
-	}
-	if needed, ok := errors.AsType[*roster.ResultsNeeded](err); ok {
-		if err := route.JSON(w, importApplyResponse{ResultsChoice: needed.Games}); err != nil {
-			route.WriteError(w, r, err)
-		}
-		return
-	}
-	if err != nil {
-		msg, _ := corei18n.Reveal(err, dopestrings.Default.Server.Error.Internal())
-		if err := route.JSON(w, importApplyResponse{Error: msg}); err != nil {
-			route.WriteError(w, r, err)
-		}
-		return
-	}
-	if err := route.JSON(w, importApplyResponse{OK: true, Assigned: len(req.Assignments)}); err != nil {
-		route.WriteError(w, r, err)
-	}
 }

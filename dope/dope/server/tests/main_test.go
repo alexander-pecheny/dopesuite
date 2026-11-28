@@ -10,20 +10,17 @@ import (
 	"dope/dope/platform/realtime"
 	dopeserver "dope/dope/server"
 	"dope/dope/storage/store"
-	"dope/dope/web/route"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
 	"testing/fstest"
 
-	"code.pecheny.me/pecheny/dopesuite/dopecore/session"
 
 	"code.pecheny.me/pecheny/dopesuite/dopecore/authcred"
 )
@@ -883,155 +880,6 @@ func TestFestNumbersFlow(t *testing.T) {
 	}
 }
 
-func TestHostFestNumbersPage(t *testing.T) {
-	t.Parallel()
-	srv := newAuthTestServer(t)
-	festID, chgkGameID, _ := createRosterPropagationFixture(t, srv.Eng().DB)
-	organizerID, token := createAPITestSession(t, srv, "numbers-host")
-	addAPITestOrganizer(t, srv, festID, organizerID)
-
-	if _, err := imports.ImportFestRoster(srv.Eng(), t.Context(), festID, 1, []rosterpkg.FestRosterImportTeam{
-		{RatingID: 11, Name: "Алёша"},
-		{RatingID: 12, Name: "Боря"},
-	}, imports.RosterChoice{}); err != nil {
-		t.Fatalf("import roster: %v", err)
-	}
-
-	get := func(path string) *httptest.ResponseRecorder {
-		req := httptest.NewRequest(http.MethodGet, path, nil)
-		req.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
-		resp := httptest.NewRecorder()
-		srv.HostPageServer().HandleHostRouter(resp, req)
-		return resp
-	}
-	post := func(path string, form url.Values) *httptest.ResponseRecorder {
-		req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		req.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
-		resp := httptest.NewRecorder()
-		srv.HostPageServer().HandleHostRouter(resp, req)
-		return resp
-	}
-
-	page := get("/host/fest/" + itoa(festID) + "/numbers")
-	if page.Code != http.StatusOK {
-		t.Fatalf("GET numbers status = %d body=%s", page.Code, page.Body.String())
-	}
-	body := page.Body.String()
-	if !strings.Contains(body, "Номера команд") || !strings.Contains(body, "Проставить автоматически") {
-		t.Fatalf("numbers page missing expected text: %s", body)
-	}
-
-	auto := post("/host/fest/"+itoa(festID)+"/numbers/auto", url.Values{})
-	if auto.Code != http.StatusOK {
-		t.Fatalf("auto status = %d body=%s", auto.Code, auto.Body.String())
-	}
-
-	teams, err := numbering.LoadTeams(t.Context(), srv.Eng().DB, festID, 0)
-	if err != nil {
-		t.Fatalf("load teams: %v", err)
-	}
-	if len(teams) != 2 {
-		t.Fatalf("teams = %d, want 2", len(teams))
-	}
-	for _, team := range teams {
-		if team.Number == 0 {
-			t.Fatalf("team %q has no number after auto", team.Name)
-		}
-	}
-
-	// Sort to know which team currently has number 1 / 2.
-	byNum := func() (lo, hi numbering.Team) {
-		teams, err := numbering.LoadTeams(t.Context(), srv.Eng().DB, festID, 0)
-		if err != nil {
-			t.Fatalf("load teams: %v", err)
-		}
-		for _, team := range teams {
-			if team.Number == 1 {
-				lo = team
-			}
-			if team.Number == 2 {
-				hi = team
-			}
-		}
-		return
-	}
-	low, high := byNum()
-
-	// Manual reassignment via N-row form: swap numbers.
-	swap := url.Values{}
-	swap.Set("num_1", "2")
-	swap.Set(fmt.Sprintf("team_id_%d", 1), itoa(low.ID))
-	swap.Set("num_2", "1")
-	swap.Set(fmt.Sprintf("team_id_%d", 2), itoa(high.ID))
-	manual := post("/host/fest/"+itoa(festID)+"/numbers", swap)
-	if manual.Code != http.StatusOK {
-		t.Fatalf("manual save status = %d body=%s", manual.Code, manual.Body.String())
-	}
-	var num1, num2 int
-	if err := srv.Eng().DB.QueryRow(`select number from fest_teams where id = ?`, low.ID).Scan(&num1); err != nil {
-		t.Fatalf("load num1: %v", err)
-	}
-	if err := srv.Eng().DB.QueryRow(`select number from fest_teams where id = ?`, high.ID).Scan(&num2); err != nil {
-		t.Fatalf("load num2: %v", err)
-	}
-	if num1 != 2 || num2 != 1 {
-		t.Fatalf("after swap: low=%d high=%d, want 2/1", num1, num2)
-	}
-
-	// Duplicate number should produce an error page rather than overwriting state.
-	dup := url.Values{}
-	dup.Set("num_1", "5")
-	dup.Set("team_id_1", itoa(low.ID))
-	dup.Set("num_2", "5")
-	dup.Set("team_id_2", itoa(high.ID))
-	dupResp := post("/host/fest/"+itoa(festID)+"/numbers", dup)
-	if dupResp.Code != http.StatusOK {
-		t.Fatalf("dup save status = %d body=%s", dupResp.Code, dupResp.Body.String())
-	}
-	if !strings.Contains(dupResp.Body.String(), "указан сразу") {
-		t.Fatalf("dup response missing conflict message: %s", dupResp.Body.String())
-	}
-
-	// Reserve number > N is allowed by renaming a row's number.
-	reserve := url.Values{}
-	reserve.Set("num_1", "101")
-	reserve.Set("team_id_1", itoa(low.ID))
-	reserve.Set("num_2", "1")
-	reserve.Set("team_id_2", itoa(high.ID))
-	if resp := post("/host/fest/"+itoa(festID)+"/numbers", reserve); resp.Code != http.StatusOK {
-		t.Fatalf("reserve save status = %d body=%s", resp.Code, resp.Body.String())
-	}
-	if err := srv.Eng().DB.QueryRow(`select number from fest_teams where id = ?`, low.ID).Scan(&num1); err != nil {
-		t.Fatalf("load num after reserve: %v", err)
-	}
-	if num1 != 101 {
-		t.Fatalf("after reserve: low.number=%d, want 101", num1)
-	}
-
-	// Verify state.teams in the chgk game contains the reassigned numbers.
-	var stateJSON string
-	if err := srv.Eng().DB.QueryRow(`select coalesce((select m.state_json from matches m where m.game_id = games.id and m.code = 'main'), '{}') from games where id = ?`, chgkGameID).Scan(&stateJSON); err != nil {
-		t.Fatalf("load chgk state: %v", err)
-	}
-	var state struct {
-		Teams []games.ChgkTeamJSON `json:"teams"`
-	}
-	if err := json.Unmarshal([]byte(stateJSON), &state); err != nil {
-		t.Fatalf("decode chgk state: %v", err)
-	}
-	if len(state.Teams) != 2 {
-		t.Fatalf("state teams = %d, want 2", len(state.Teams))
-	}
-	got := map[string]int64{}
-	for _, team := range state.Teams {
-		got[team.Name] = team.Number
-	}
-	if got["Алёша"] != 101 || got["Боря"] != 1 {
-		t.Fatalf("state numbers = %#v, want Алёша→101, Боря→1", got)
-	}
-}
-
 func TestFestNumbersRemapEntries(t *testing.T) {
 	t.Parallel()
 	db, err := dopeserver.OpenFestDB(filepath.Join(t.TempDir(), "test.db"))
@@ -1335,11 +1183,8 @@ func TestFestNumbersStableAcrossResync(t *testing.T) {
 	// 1..N alphabetically over the current active roster, including discarding
 	// any leftover soft-deleted rows so their archived numbers don't reserve
 	// slots.
-	autoResp := httptest.NewRecorder()
-	autoReq := httptest.NewRequest(http.MethodPost, "/host/fest/"+itoa(festID)+"/numbers/auto", nil)
-	srv.PageServer().HandleHostAutoFestNumbers(autoResp, autoReq, route.Scope{FestID: festID, AllVenues: true})
-	if autoResp.Code != http.StatusOK {
-		t.Fatalf("auto status %d", autoResp.Code)
+	if err := srv.PageServer().AutoFestNumbers(t.Context(), festID, 0); err != nil {
+		t.Fatalf("auto: %v", err)
 	}
 	checkNumbers("after auto-assign", map[int64]int64{11: 1, 12: 2, 13: 3, 14: 4, 15: 5, 16: 6, 17: 7})
 }

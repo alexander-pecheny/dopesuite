@@ -272,18 +272,6 @@ func Swatchradio(items ...Item) *Element {
 	return base.New("swatchradio", items...)
 }
 
-func Numbersform(items ...Item) *Element {
-	return base.New("numbersform", items...)
-}
-
-func Numberlist(items ...Item) *Element {
-	return base.New("numberlist", items...)
-}
-
-func Numberrow(items ...Item) *Element {
-	return base.New("numberrow", items...)
-}
-
 func Pickgroup(items ...Item) *Element {
 	return base.New("pickgroup", items...)
 }
@@ -329,22 +317,6 @@ func Richtext(items ...Item) *Element {
 }
 
 // Prop constructors.
-
-func Index(v string) Attr {
-	return Attr{Name: "index", Value: v}
-}
-
-func Num(v string) Attr {
-	return Attr{Name: "num", Value: v}
-}
-
-func Teamlabel(v string) Attr {
-	return Attr{Name: "teamlabel", Value: v}
-}
-
-func Teamid(v string) Attr {
-	return Attr{Name: "teamid", Value: v}
-}
 
 func Tabsid(v string) Attr {
 	return Attr{Name: "tabsid", Value: v}

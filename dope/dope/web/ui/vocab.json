@@ -66,41 +66,6 @@
       "children": "none"
     },
     {
-      "name": "numbersform",
-      "props": [
-        {
-          "name": "action"
-        }
-      ],
-      "children": "any"
-    },
-    {
-      "name": "numberlist",
-      "props": [],
-      "children": [
-        "numberrow"
-      ]
-    },
-    {
-      "name": "numberrow",
-      "props": [
-        {
-          "name": "index",
-          "required": true
-        },
-        {
-          "name": "num"
-        },
-        {
-          "name": "teamlabel"
-        },
-        {
-          "name": "teamid"
-        }
-      ],
-      "children": "none"
-    },
-    {
       "name": "pickgroup",
       "props": [
         {

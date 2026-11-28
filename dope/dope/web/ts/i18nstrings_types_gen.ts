@@ -254,6 +254,13 @@ export type Strings = {
       carrying: (flag: string) => string;
       notCarrying: (flag: string) => string;
     };
+    followers: {
+      cancel: () => string;
+      follow: () => string;
+      games: (games: string) => string;
+      keep: () => string;
+      title: () => string;
+    };
     head: {
       declined: () => string;
       name: () => string;
@@ -336,8 +343,8 @@ export type Strings = {
     };
     results: {
       cancel: () => string;
-      games: (games: string) => string;
       numbers: () => string;
+      others: (games: string) => string;
       teams: () => string;
       title: () => string;
     };
@@ -1553,67 +1560,21 @@ export type Strings = {
     title: () => string;
   };
   numbers: {
-    action: {
-      auto: () => string;
-      autoConfirm: () => string;
-      cancel: () => string;
-      clear: () => string;
-      clearConfirm: () => string;
-      import: () => string;
-      replace: () => string;
-      save: () => string;
-    };
     apply: {
-      back: () => string;
-      badgeExact: () => string;
-      badgeUnmatched: () => string;
-      empty: () => string;
       foreignTeam: () => string;
-      noAssignments: () => string;
       numberRange: (max: string) => string;
-      readFailed: () => string;
-      saveFailed: () => string;
-      skip: () => string;
-      submit: () => string;
       teamRepeated: () => string;
-      teamRepeatedClient: () => string;
-      title: () => string;
     };
     error: {
-      numberTwoRows: (number: string, first: string, second: string) => string;
-      rowForeignTeam: (n: string) => string;
-      rowNoTeam: (n: string) => string;
-      rowRange: (n: string, max: string) => string;
-      teamTwoRows: (first: string, second: string) => string;
       venueRequired: () => string;
     };
-    help: {
-      edit: () => string;
-    };
     import: {
-      cancel: () => string;
-      emptyInput: () => string;
-      hint: () => string;
       lineDup: (n: string, number: string, prev: string) => string;
       lineFormat: (n: string) => string;
       lineRange: (n: string, max: string) => string;
-      matchFailed: () => string;
-      placeholder: () => string;
-      serverError: (status: string) => string;
-      submit: () => string;
-      title: () => string;
-    };
-    notice: {
-      auto: () => string;
-      cleared: () => string;
-      saved: () => string;
-      savedPartial: (n: string) => string;
     };
     page: {
-      crumb: () => string;
-      empty: () => string;
       noTeams: () => string;
-      title: (fest: string) => string;
       venue: () => string;
     };
   };

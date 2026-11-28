@@ -363,7 +363,7 @@ func TestAGameFollowsAnotherWithOverrides(t *testing.T) {
 	answer(b, 0, 0, 2)
 	got := write(http.MethodGet, b, "", nil)
 	key2 := got.Teams[1].Key
-	write(http.MethodPut, b, "/numbers?results=teams", map[string]any{"numbers": map[string]int64{key2: 20}})
+	write(http.MethodPut, b, "/numbers?results=teams&followers=follow", map[string]any{"numbers": map[string]int64{key2: 20}})
 	if e := entries(b); e[0][0] != 20 {
 		t.Fatalf("team 2's answer did not follow it to 20: %v", e)
 	}

@@ -187,7 +187,6 @@
    bites only when the content reaches the edge, so long text fades where an
    «…» used to sit. Table names get the full fade+popover treatment instead. */
 .battle-title,
-.numbers-import-raw,
 .public-top h1 {
   -webkit-mask-image: linear-gradient(to right, var(--paper) calc(100% - var(--inline-fade-width)), transparent);
   mask-image: linear-gradient(to right, var(--paper) calc(100% - var(--inline-fade-width)), transparent);
@@ -251,77 +250,6 @@
   margin: 0;
   padding: 0;
   border: 0;
-}
-
-.number-form { gap: var(--space-3); }
-
-.number-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.number-row {
-  display: grid;
-  grid-template-columns: 4.5em 1fr;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.number-row-num,
-.number-row-team {
-  font-size: var(--text-base);
-  min-height: 36px;
-  padding: 8px 12px;
-  border-radius: var(--radius-md);
-  border: 1px solid transparent;
-  color: var(--text);
-  outline: 0;
-  font-family: inherit;
-  display: flex;
-  align-items: center;
-}
-
-.number-row-num {
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  width: 100%;
-  justify-content: flex-end;
-}
-
-.number-row-team {
-  text-align: left;
-}
-
-/* Default view: number is passive (gray flat), team name looks like a white card. */
-.number-form .number-row-num {
-  background: var(--structure);
-  border-color: transparent;
-}
-
-.number-form .number-row-team {
-  background: var(--surface);
-  border-color: var(--border);
-}
-
-/* Edit view (Замена номера): swap — number becomes the editable card, team name becomes the gray flat label. */
-.number-form.editing .number-row-num {
-  background: var(--surface);
-  border-color: var(--border);
-}
-
-.number-form.editing .number-row-team {
-  background: var(--structure);
-  border-color: transparent;
-}
-
-.number-row-num:not([readonly]):focus { border-color: var(--blue); }
-
-.numbers-help {
-  margin: 0;
 }
 
 .code-display {
@@ -3686,91 +3614,6 @@ body:not(.embedded-match) .grid-match {
     min-width: 0;
   }
 }
-
-/* Mass number import (Импорт номеров) — paste modal + confirmation modal. */
-.numbers-import-dialog {
-  width: min(640px, calc(100vw - var(--space-6)));
-}
-
-.numbers-import-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  max-height: calc(100vh - var(--space-6));
-}
-
-.numbers-import-textarea {
-  width: 100%;
-  resize: vertical;
-  padding: var(--space-2) var(--space-2-5);
-  border: 1px solid var(--action-border);
-  border-radius: var(--radius-sm);
-  background: var(--field-bg);
-  color: var(--text);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-}
-
-.numbers-import-errors {
-  margin: 0;
-  padding-left: 1.2em;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
-.numbers-import-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.numbers-import-row {
-  display: grid;
-  grid-template-columns: 2.5em minmax(0, 1fr) auto minmax(0, 1.4fr) auto;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) 0;
-}
-
-.numbers-import-num {
-  font-weight: var(--fw-bold);
-  text-align: right;
-}
-
-.numbers-import-raw {
-  overflow: hidden;
-  text-overflow: clip;
-  white-space: nowrap;
-}
-
-.numbers-import-arrow {
-  color: var(--muted-light);
-}
-
-.numbers-import-select {
-  width: 100%;
-  min-height: 32px;
-  padding: 4px 6px;
-  border: 1px solid var(--action-border);
-  border-radius: var(--radius-sm);
-  background: var(--field-bg);
-  color: var(--text);
-  font: inherit;
-}
-
-.numbers-import-badge {
-  font-size: var(--text-xs);
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.numbers-import-row.is-fuzzy .numbers-import-badge { color: var(--warn-text); }
-
-.numbers-import-row.is-unmatched .numbers-import-badge { color: var(--muted-light); }
 
 /* Брейн: the бой protocol blocks, mirroring the reference sheet's structure —
    a бой is № | player | mark | mark | player around a running-score header

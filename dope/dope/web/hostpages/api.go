@@ -148,8 +148,8 @@ func (s *Server) APIRoutes(t *route.Table) {
 		if err != nil {
 			return err
 		}
-		if err := p.AssignFestNumbers(r.Context(), sc.FestID, venue, assignments, roster.ParseResults(r.URL.Query().Get("results"))); err != nil {
-			return askingResults(err, asIs)
+		if err := p.AssignFestNumbers(r.Context(), sc.FestID, venue, assignments, apiResults(r)); err != nil {
+			return askingResults(err, 0, asIs)
 		}
 		return s.apiNumbers(w, r, sc)
 	})
@@ -850,4 +850,14 @@ func (s *Server) apiNumbersVenue(r *http.Request, sc route.Scope) (int64, error)
 		return asked, nil
 	}
 	return 0, corei18n.User(dopestrings.Default.Numbers.Error.VenueRequired())
+}
+
+// apiResults is where a renumbering through the API moves results: as the
+// caller says (?results=), else with their teams, as it always did; the venue
+// page's offline queue sends no answer and can ask nobody.
+func apiResults(r *http.Request) roster.Results {
+	if value := r.URL.Query().Get("results"); value != "" {
+		return roster.ParseResults(value)
+	}
+	return roster.ResultsTeams
 }

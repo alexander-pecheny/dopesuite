@@ -209,12 +209,21 @@ text_remove_player = '{{.player}} не в составе «{{.team}}»'
 text_move_player = '{{.player}} играет за «{{.team}}»'
 
 [results]
-# The choice a renumbering asks for when a game already has results for the
-# numbers it changes (dope/dope/domain/roster/results.go, results-choice.ts):
-# the results stay with the numbers typed from the blanks, or go with the
-# teams to their new numbers.
+# The questions a renumbering asks (dope/dope/domain/roster/results.go,
+# results-choice.ts). First, when games follow this one («Как в игре X»)
+# and their numbers would change too: keep them there, or change them as
+# well. Then, when results are entered for numbers that change: the results
+# stay with the numbers typed from the blanks, or go with the teams.
 title = "Где оставить результаты?"
-games = 'Номера меняются там, где уже есть результаты: {{.games}}.'
-numbers = "Результаты остаются за номерами"
+# Under the title when games that follow this one have results too.
+others = 'В играх {{.games}} номера тоже меняются, и там тоже есть результаты.'
+numbers = "Результаты остаются по текущим номерам"
 teams = "Результаты переходят вместе с командами"
+cancel = "Отмена"
+
+[followers]
+title = "Номера в других играх"
+games = 'В играх {{.games}} те же команды, что и здесь, поэтому номера там тоже поменяются.'
+keep = "Там номера не менять"
+follow = "Поменять номера и там"
 cancel = "Отмена"

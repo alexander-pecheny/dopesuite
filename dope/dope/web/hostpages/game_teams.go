@@ -158,9 +158,9 @@ func writeGameTeamsJSON[T any](s *Server, w http.ResponseWriter, r *http.Request
 
 func (s *Server) writeGameTeams(w http.ResponseWriter, r *http.Request, sc route.Scope, event string,
 	write func(ctx context.Context, tx *sql.Tx) ([]roster.GameStateBroadcast, error)) error {
-	mode := roster.ParseResults(r.URL.Query().Get("results"))
+	follow, mode := roster.ParseFollowers(r.URL.Query().Get("followers")), roster.ParseResults(r.URL.Query().Get("results"))
 	_, err := s.commit(r.Context(), sc.FestID, event, []int64{sc.GameID}, func(ctx context.Context, tx *sql.Tx) (core.FestWrite, error) {
-		ctx, check := roster.WithResults(ctx, mode)
+		ctx, check := roster.WithResults(ctx, follow, mode)
 		updates, err := write(ctx, tx)
 		if err == nil {
 			err = check()
@@ -180,17 +180,18 @@ func (s *Server) writeGameTeams(w http.ResponseWriter, r *http.Request, sc route
 		return written, nil
 	})
 	if err != nil {
-		return askingResults(err, route.BadUser)
+		return askingResults(err, sc.GameID, route.BadUser)
 	}
 	return s.apiGameTeams(w, r, sc)
 }
 
 // askingResults answers a renumbering refused for want of the host's answer
-// with 409 and the games that need it (roster.ResultsNeeded), which the page
-// asks about and sends again; any other error goes to other.
-func askingResults(err error, other func(error) error) error {
+// with 409 and the other games that need it (roster.ResultsNeeded), the one
+// the host is on (0: none) left out; the page asks and sends again. Any other
+// error goes to other.
+func askingResults(err error, gameID int64, other func(error) error) error {
 	if needed, ok := errors.AsType[*roster.ResultsNeeded](err); ok {
-		return &route.Status{Code: http.StatusConflict, Msg: needed.JSON()}
+		return &route.Status{Code: http.StatusConflict, Msg: needed.JSON(gameID)}
 	}
 	return other(err)
 }

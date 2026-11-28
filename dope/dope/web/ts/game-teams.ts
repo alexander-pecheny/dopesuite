@@ -20,7 +20,10 @@ import type {Answer, TeamDetail, TeamPlayer} from "./team-editor.js";
 import {openOverrideDialog, overridesList} from "./game-overrides.js";
 import type {Override} from "./game-overrides.js";
 import S from "./i18nstrings.js";
-import {askResults, resultsChoiceOf, withResults} from "./results-choice.js";
+import {answer, askedOf, withParams} from "./results-choice.js";
+
+// A renumbering asks two questions at most: the followers, then the results.
+const ASKED_AT_MOST = 2;
 
 // How long the tab waits after an edit before it saves, so a run of edits
 // goes as one write.
@@ -92,22 +95,22 @@ export function createGameTeamsTab(apiBase: string): GameTeamsTab {
     draft = next.teams.map((team) => ({...team, prev: team.number}));
   }
 
-  // call makes one request of the tab. A renumbering that touches results
-  // asks the host where they go and is sent again with the answer; a cancel
-  // reads the tab afresh, which drops the numbers typed.
+  // call makes one request of the tab. A renumbering that asks (the games
+  // that follow this one, then the results) is sent again with each answer;
+  // a cancel reads the tab afresh, which drops the numbers typed.
   async function call(path: string, init: RequestInit): Promise<GameTeamsView> {
     const url = `${apiBase}/teams${path}`;
-    let response = await fetch(url, init);
-    if (!response.ok) {
+    const params: string[] = [];
+    for (;;) {
+      const response = await fetch(withParams(url, params), init);
+      if (response.ok) return await response.json() as GameTeamsView;
       const text = (await response.text()).trim();
-      const games = resultsChoiceOf(response.status, text);
-      if (!games) throw new Error(text);
-      const mode = await askResults(games);
-      if (!mode) return await call("", {});
-      response = await fetch(withResults(url, mode), init);
-      if (!response.ok) throw new Error((await response.text()).trim());
+      const asked = askedOf(response.status, text);
+      if (!asked || params.length >= ASKED_AT_MOST) throw new Error(text);
+      const param = await answer(asked);
+      if (!param) return await call("", {});
+      params.push(param);
     }
-    return await response.json() as GameTeamsView;
   }
 
   async function load(): Promise<void> {

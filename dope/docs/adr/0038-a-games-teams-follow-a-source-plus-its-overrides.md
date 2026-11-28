@@ -42,6 +42,16 @@ A number typed in the table waits for «Сохранить», and the numbers ap
 together as one renumbering after the other overrides, so teams can swap
 numbers; two teams that would share a number keep the ones they had.
 
+### A renumbering asks about the games that follow
+
+A host renumbering a game nearly always means that game alone. So a write
+that would change the numbers of a game following it («Как в игре X») is
+refused with those games' titles until the host answers, before anything
+else: «Там номера не менять» pins each follower's numbers as its own number
+overrides (it keeps following X for everything else), «Поменять номера и
+там» lets them change. Only the games following X directly are asked about;
+a game further down follows the answer.
+
 ### Where a renumbered team's results go
 
 Hosts mostly type the number printed on a team's blank. When numbers were
@@ -50,9 +60,9 @@ stay; when a team really took a new number, its results go with it. Only the
 host knows which. So a write that changes a number a game holds results for
 (the number a team leaves or the one it takes), in that game or in any game
 that follows it, is refused with the games' titles until the host answers:
-«Результаты остаются за номерами» or «Результаты переходят вместе с
-командами». The tab, the fest's «Номера» page and the API ask the same way;
-a write that touches no result asks nothing. КСИ and Мультиигры move their
+«Результаты остаются по текущим номерам» or «Результаты переходят вместе с
+командами». The tab and the API ask the same way; a write that touches no
+result asks nothing. КСИ and Мультиигры move their
 rows by the same old-to-new numbers as ОД, and match a numbered row by its
 number alone.
 
@@ -72,8 +82,9 @@ number alone.
 
 ## Consequences
 
-The fest's «Команды», «Игроки», «Тройки» and «Номера» pages go once every
-format reads its teams this way; the sync, which numbers new teams itself,
+The fest's «Номера» page is gone (November 2026): numbers are typed on a
+game's tab, and a venue numbers its teams on its own page. Its «Команды»,
+«Игроки» and «Тройки» pages go once every format reads its teams this way; the sync, which numbers new teams itself,
 moves next to the rating site's id in the fest settings. Until then the
 fest's roster, hand edits included, is what «Как на турнирном сайте» reads.
 A synch fest keeps its pages until a design round of its own: a venue as a

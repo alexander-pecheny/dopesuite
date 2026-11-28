@@ -375,7 +375,7 @@ func TestAVenueHostWorksOnTheVenuePage(t *testing.T) {
 		return resp
 	}
 	minskPage := fmt.Sprintf("/host/fest/sync/venue/%d", minskID)
-	for _, path := range []string{"/host/fest/sync", "/host/fest/sync/teams", "/host/fest/sync/numbers"} {
+	for _, path := range []string{"/host/fest/sync", "/host/fest/sync/teams"} {
 		if resp := page(http.MethodGet, path, nil); resp.Code != http.StatusSeeOther || resp.Header().Get("Location") != minskPage {
 			t.Fatalf("%s answers %d to %q; want the venue page", path, resp.Code, resp.Header().Get("Location"))
 		}

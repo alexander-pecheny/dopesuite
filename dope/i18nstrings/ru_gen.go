@@ -325,6 +325,15 @@ var RU = Strings{
 			Carrying:    func(flag string) string { return fmt.Sprintf("Зачёт «%s»", flag) },
 			NotCarrying: func(flag string) string { return fmt.Sprintf("Не из зачёта «%s»", flag) },
 		},
+		Followers: EntrantsFollowersStrings{
+			Cancel: func() string { return "Отмена" },
+			Follow: func() string { return "Поменять номера и там" },
+			Games: func(games string) string {
+				return fmt.Sprintf("В играх %s те же команды, что и здесь, поэтому номера там тоже поменяются.", games)
+			},
+			Keep:  func() string { return "Там номера не менять" },
+			Title: func() string { return "Номера в других играх" },
+		},
 		Head: EntrantsHeadStrings{
 			Declined: func() string { return "Отказ" },
 			Name:     func() string { return "Участник" },
@@ -450,13 +459,13 @@ var RU = Strings{
 			XlsxSample: func() string { return "Скачать образец xlsx" },
 		},
 		Results: EntrantsResultsStrings{
-			Cancel: func() string { return "Отмена" },
-			Games: func(games string) string {
-				return fmt.Sprintf("Номера меняются там, где уже есть результаты: %s.", games)
+			Cancel:  func() string { return "Отмена" },
+			Numbers: func() string { return "Результаты остаются по текущим номерам" },
+			Others: func(games string) string {
+				return fmt.Sprintf("В играх %s номера тоже меняются, и там тоже есть результаты.", games)
 			},
-			Numbers: func() string { return "Результаты остаются за номерами" },
-			Teams:   func() string { return "Результаты переходят вместе с командами" },
-			Title:   func() string { return "Где оставить результаты?" },
+			Teams: func() string { return "Результаты переходят вместе с командами" },
+			Title: func() string { return "Где оставить результаты?" },
 		},
 		Row: EntrantsRowStrings{
 			DeclinedLabel: func(name string) string { return fmt.Sprintf("Отказ: %s", name) },
@@ -2278,71 +2287,19 @@ var RU = Strings{
 		Title: func() string { return "Мультиигры" },
 	},
 	Numbers: NumbersStrings{
-		Action: NumbersActionStrings{
-			Auto: func() string { return "Проставить автоматически" },
-			AutoConfirm: func() string {
-				return "Команды будут перенумерованы 1..N по алфавиту. Если бланки ответов уже напечатаны со старыми номерами — они станут невалидными. Продолжить?"
-			},
-			Cancel:       func() string { return "Отмена" },
-			Clear:        func() string { return "Очистить" },
-			ClearConfirm: func() string { return "Очистить все номера команд?" },
-			Import:       func() string { return "Импорт номеров" },
-			Replace:      func() string { return "Замена номера" },
-			Save:         func() string { return "Сохранить" },
-		},
 		Apply: NumbersApplyStrings{
-			Back:           func() string { return "Назад" },
-			BadgeExact:     func() string { return "точно" },
-			BadgeUnmatched: func() string { return "нет совпадения" },
-			Empty:          func() string { return "Не удалось разобрать ни одной строки." },
-			ForeignTeam:    func() string { return "Команда не из этого феста." },
-			NoAssignments: func() string {
-				return "Нет ни одного подтверждённого сопоставления."
-			},
+			ForeignTeam: func() string { return "Команда не из этого феста." },
 			NumberRange: func(max string) string {
 				return fmt.Sprintf("Номер должен быть целым от 1 до %s.", max)
 			},
-			ReadFailed:   func() string { return "Не удалось прочитать данные." },
-			SaveFailed:   func() string { return "Не удалось сохранить." },
-			Skip:         func() string { return "— пропустить —" },
-			Submit:       func() string { return "Применить" },
 			TeamRepeated: func() string { return "Команда выбрана несколько раз." },
-			TeamRepeatedClient: func() string {
-				return "Одна команда выбрана несколько раз — поправьте сопоставление."
-			},
-			Title: func() string { return "Подтвердите сопоставление" },
 		},
 		Error: NumbersErrorStrings{
-			NumberTwoRows: func(number string, first string, second string) string {
-				return fmt.Sprintf("Номер %s указан сразу в строках %s и %s.", number, first, second)
-			},
-			RowForeignTeam: func(n string) string {
-				return fmt.Sprintf("Строка %s: команда не из этого феста.", n)
-			},
-			RowNoTeam: func(n string) string {
-				return fmt.Sprintf("Строка %s: укажите команду или удалите номер.", n)
-			},
-			RowRange: func(n string, max string) string {
-				return fmt.Sprintf("Строка %s: номер должен быть целым от 1 до %s.", n, max)
-			},
-			TeamTwoRows: func(first string, second string) string {
-				return fmt.Sprintf("Команда выбрана сразу в строках %s и %s.", first, second)
-			},
 			VenueRequired: func() string {
 				return "У каждой площадки свои номера. Укажите площадку: ?venue=<id>."
 			},
 		},
-		Help: NumbersHelpStrings{
-			Edit: func() string {
-				return "Меняйте номер прямо в строке. Когда сохраните, все упоминания старого номера в ОД заменятся на новый — удобно, чтобы перевести команду на резервный номер (101 и т. п.), не задевая остальных."
-			},
-		},
 		Import: NumbersImportStrings{
-			Cancel:     func() string { return "Отмена" },
-			EmptyInput: func() string { return "Вставьте данные для импорта." },
-			Hint: func() string {
-				return "Вставьте строки в формате «номер⇥команда» (через табуляцию), по одной на строку. Имена сопоставятся с командами феста; неточные совпадения можно будет поправить."
-			},
 			LineDup: func(n string, number string, prev string) string {
 				return fmt.Sprintf("Строка %s: номер %s уже указан в строке %s.", n, number, prev)
 			},
@@ -2352,29 +2309,9 @@ var RU = Strings{
 			LineRange: func(n string, max string) string {
 				return fmt.Sprintf("Строка %s: номер должен быть целым от 1 до %s.", n, max)
 			},
-			MatchFailed: func() string { return "Не удалось сопоставить." },
-			Placeholder: func() string { return "1\\tНазвание команды\\n2\\tДругая команда" },
-			ServerError: func(status string) string { return fmt.Sprintf("Ошибка сервера (%s).", status) },
-			Submit:      func() string { return "Сопоставить" },
-			Title:       func() string { return "Импорт номеров" },
-		},
-		Notice: NumbersNoticeStrings{
-			Auto: func() string {
-				return "Номера проставлены автоматически по алфавиту."
-			},
-			Cleared: func() string { return "Номера очищены." },
-			Saved:   func() string { return "Номера сохранены." },
-			SavedPartial: func(n string) string {
-				return fmt.Sprintf("Сохранено. Осталось без номера: %s.", n)
-			},
 		},
 		Page: NumbersPageStrings{
-			Crumb: func() string { return "Номера команд" },
-			Empty: func() string {
-				return "Сначала загрузите команды на странице феста."
-			},
 			NoTeams: func() string { return "Сначала загрузите команды." },
-			Title:   func(fest string) string { return fmt.Sprintf("%s · номера команд", fest) },
 			Venue:   func() string { return "Площадка" },
 		},
 	},

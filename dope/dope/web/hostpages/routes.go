@@ -145,25 +145,6 @@ func (s *Server) buildRoutes() *route.Table {
 	// A Troika game's troikas (ADR-0038).
 	t.Handle("GET "+game+"/troikas", route.Manager, gamePage(s.renderHostGameTroikas))
 	t.Handle("POST "+game+"/troikas", route.Manager, gamePage(s.handleHostSaveGameTroikas))
-	t.Handle("GET "+fest+"/numbers", route.Roster, func(w http.ResponseWriter, r *http.Request, sc route.Scope) error {
-		// A venue numbers its teams on its own page.
-		if venue, _, err := s.pages().NumbersVenue(r, sc); err != nil {
-			return err
-		} else if venue > 0 {
-			http.Redirect(w, r, venuePageURL(r.PathValue("fest"), venue), http.StatusSeeOther)
-			return nil
-		}
-		if synch, err := s.isSynch(r, sc); err != nil || synch {
-			return s.toVenues(w, r, err)
-		}
-		s.pages().RenderHostFestNumbers(w, r, sc, "", "", nil)
-		return nil
-	})
-	t.Handle("POST "+fest+"/numbers", route.Roster, s.notSynch(s.pages().HandleHostSaveFestNumbers))
-	t.Handle("POST "+fest+"/numbers/auto", route.Roster, s.notSynch(s.pages().HandleHostAutoFestNumbers))
-	t.Handle("POST "+fest+"/numbers/clear", route.Roster, s.notSynch(s.pages().HandleHostClearFestNumbers))
-	t.Handle("POST "+fest+"/numbers/import/match", route.Roster, s.notSynch(s.pages().HandleHostFestNumbersImportMatch))
-	t.Handle("POST "+fest+"/numbers/import/apply", route.Roster, s.notSynch(s.pages().HandleHostFestNumbersImportApply))
 	t.Handle("GET "+fest+"/rating/import", route.Manager, page(func(w http.ResponseWriter, r *http.Request, id int64) { s.renderHostRatingImportPage(w, r, id, "", "") }))
 	t.Handle("POST "+fest+"/rating/import", route.Manager, page(s.handleHostImportRatingRoster))
 	t.Handle("POST "+fest+"/rating/undo", route.Manager, page(s.handleHostUndoRatingImport))

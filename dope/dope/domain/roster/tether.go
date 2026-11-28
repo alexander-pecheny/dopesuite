@@ -295,28 +295,48 @@ func refoldWithFollowersTx(ctx context.Context, tx *sql.Tx, festID int64, doc st
 	return append(out, more...), err
 }
 
+// keepFollowerNumbers asks about a Game that follows a renumbered one and
+// would change its numbers (results.go): kept, its numbers are pinned as its
+// own number overrides; fold is false while the answer is missing.
+func keepFollowerNumbers(ctx context.Context, tx *sql.Tx, festID int64, doc store.GameDoc, src teamsSource) (fold bool, err error) {
+	plan, _, err := gamePlan(ctx, tx, festID, doc, ResultsTeams)
+	if err != nil || len(plan.remap) == 0 {
+		return true, err
+	}
+	game, err := resultsGame(ctx, tx, doc.GameID)
+	if err != nil {
+		return false, err
+	}
+	switch followersMode(ctx, game) {
+	case FollowersAsk:
+		return false, nil
+	case FollowersFollow:
+		return true, nil
+	}
+	resolved, _, err := resolveTeams(ctx, tx, festID, src, map[int64]bool{})
+	if err != nil {
+		return false, err
+	}
+	pinned := map[string]int64{}
+	for _, team := range resolved {
+		if was, ok := src.numbers[team.Key]; ok && was > 0 && was != team.Number {
+			pinned[team.Key] = was
+		}
+	}
+	c := changed{doc: doc, src: src, teams: resolved}
+	if err := c.renumber(ctx, tx, festID, pinned); err != nil {
+		return false, err
+	}
+	return true, storeSource(ctx, tx, c.src)
+}
+
 // refoldFollowersTx refolds the Games that follow the Game changed (0: the
 // fest's teams), nearest first. skipPlain leaves out the plain Games, which a
 // change of the fest's teams folds itself.
 func refoldFollowersTx(ctx context.Context, tx *sql.Tx, festID, changed int64, skipPlain bool) ([]GameStateBroadcast, error) {
-	docs, err := store.LoadGameDocs(ctx, tx, festID)
+	followers, sources, err := followersOf(ctx, tx, festID)
 	if err != nil {
 		return nil, err
-	}
-	followers := map[int64][]store.GameDoc{}
-	sources := map[int64]teamsSource{}
-	for _, doc := range docs {
-		if _, ok := games.As[games.RosterFolder](doc.GameType); !ok {
-			continue
-		}
-		src, err := loadSource(ctx, tx, doc.GameID)
-		if err != nil {
-			return nil, err
-		}
-		sources[doc.GameID] = src
-		if !src.own {
-			followers[src.from] = append(followers[src.from], doc)
-		}
 	}
 	var out []GameStateBroadcast
 	queue, done := []int64{changed}, map[int64]bool{changed: true}
@@ -328,16 +348,60 @@ func refoldFollowersTx(ctx context.Context, tx *sql.Tx, festID, changed int64, s
 				continue
 			}
 			done[doc.GameID] = true
-			queue = append(queue, doc.GameID)
-			if skipPlain && sources[doc.GameID].plain() {
-				continue
-			}
-			updates, err := refoldTx(ctx, tx, festID, doc)
+			// A Game that follows the one renumbered asks first whether it
+			// keeps its numbers; a Game further down follows the answer.
+			asks := next == changed && changed > 0
+			updates, fold, err := refoldFollowerTx(ctx, tx, festID, doc, sources[doc.GameID], skipPlain, asks)
 			if err != nil {
 				return nil, err
+			}
+			if fold {
+				queue = append(queue, doc.GameID)
 			}
 			out = append(out, updates...)
 		}
 	}
 	return out, nil
+}
+
+// followersOf is the fest's flat Games by the Game they follow (0: the
+// rating site), with each one's source.
+func followersOf(ctx context.Context, tx *sql.Tx, festID int64) (map[int64][]store.GameDoc, map[int64]teamsSource, error) {
+	docs, err := store.LoadGameDocs(ctx, tx, festID)
+	if err != nil {
+		return nil, nil, err
+	}
+	followers := map[int64][]store.GameDoc{}
+	sources := map[int64]teamsSource{}
+	for _, doc := range docs {
+		if _, ok := games.As[games.RosterFolder](doc.GameType); !ok {
+			continue
+		}
+		src, err := loadSource(ctx, tx, doc.GameID)
+		if err != nil {
+			return nil, nil, err
+		}
+		sources[doc.GameID] = src
+		if !src.own {
+			followers[src.from] = append(followers[src.from], doc)
+		}
+	}
+	return followers, sources, nil
+}
+
+// refoldFollowerTx refolds one follower: a plain one is left to the fest's
+// own fold when skipPlain says so, and one that asks first may keep its
+// numbers or wait for the answer (fold false).
+func refoldFollowerTx(ctx context.Context, tx *sql.Tx, festID int64, doc store.GameDoc, src teamsSource, skipPlain, asks bool) ([]GameStateBroadcast, bool, error) {
+	if skipPlain && src.plain() {
+		return nil, true, nil
+	}
+	if asks {
+		fold, err := keepFollowerNumbers(ctx, tx, festID, doc, src)
+		if err != nil || !fold {
+			return nil, false, err
+		}
+	}
+	updates, err := refoldTx(ctx, tx, festID, doc)
+	return updates, true, err
 }

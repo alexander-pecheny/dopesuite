@@ -112,7 +112,7 @@ func expandCodeDisplay(c *base.ExpandCtx, p *base.Element) []base.Node {
 
 // expandNote renders a muted notice paragraph: <p class="muted">…</p> (the
 // server-rendered pages' informational lines). It carries id + universal meta so
-// a toggled note (the numbers-edit help line) can be found and hidden by its JS.
+// a page script can find and toggle a note.
 func expandNote(c *base.ExpandCtx, p *base.Element) []base.Node {
 	attrs := []base.Attr{base.ClassAttr("muted")}
 	attrs = append(attrs, base.IDAttr(p)...)
@@ -155,41 +155,6 @@ func expandSwatchradio(c *base.ExpandCtx, p *base.Element) []base.Node {
 	boxAttrs = append(boxAttrs, base.CopyFlags(p, "checked")...)
 	dot := base.El("span", []base.Attr{base.ClassAttr("swatch-dot"), base.At("data-color", color)})
 	return one(base.El("label", labelAttrs, base.El("input", boxAttrs), dot))
-}
-
-// expandNumbersform is the fest-numbers editing form: a column carrying the
-// number-form class the .number-form(.editing) descendant selectors key on.
-func expandNumbersform(c *base.ExpandCtx, p *base.Element) []base.Node {
-	attrs := []base.Attr{base.ClassAttr("u-col", "u-gap-md", "number-form")}
-	attrs = append(attrs, base.IDAttr(p)...)
-	attrs = append(attrs, base.At("method", "post"))
-	attrs = append(attrs, base.CopyProps(p, "action")...)
-	attrs = append(attrs, base.At("autocomplete", "off"))
-	attrs = append(attrs, base.MetaAttrs(p)...)
-	return one(base.El("form", attrs, c.Nodes(p.Block)...))
-}
-
-func expandNumberlist(c *base.ExpandCtx, p *base.Element) []base.Node {
-	return one(base.El("ol", []base.Attr{base.ClassAttr("number-list")}, c.Nodes(p.Block)...))
-}
-
-// expandNumberrow renders one team's number row: the (initially read-only) number
-// input plus the team label and the hidden team_label/team_id fields the save
-// handler reads back, all keyed by the row index.
-func expandNumberrow(c *base.ExpandCtx, p *base.Element) []base.Node {
-	idx, _ := base.Get(p, "index")
-	num, _ := base.Get(p, "num")
-	teamlabel, _ := base.Get(p, "teamlabel")
-	teamid, _ := base.Get(p, "teamid")
-	numInput := base.El("input", []base.Attr{
-		base.ClassAttr("number-row-num"), base.At("type", "text"),
-		base.At("inputmode", "numeric"), base.At("maxlength", "4"),
-		base.At("name", "num_"+idx), base.At("value", num), base.BareAt("readonly"),
-	})
-	team := base.Inl("span", []base.Attr{base.ClassAttr("number-row-team")}, &base.TextNode{Value: teamlabel})
-	hiddenLabel := base.El("input", []base.Attr{base.At("type", "hidden"), base.At("name", "team_label_"+idx), base.At("value", teamlabel)})
-	hiddenID := base.El("input", []base.Attr{base.At("type", "hidden"), base.At("name", "team_id_"+idx), base.At("value", teamid)})
-	return one(base.El("li", []base.Attr{base.ClassAttr("number-row")}, numInput, team, hiddenLabel, hiddenID))
 }
 
 // expandFestgroup is the fest-list collapsible bucket (current/upcoming/past)

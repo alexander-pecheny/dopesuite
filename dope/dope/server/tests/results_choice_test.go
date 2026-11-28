@@ -75,10 +75,11 @@ func TestARenumberingAsksWhereResultsGo(t *testing.T) {
 		path := fmt.Sprintf("/games/%d/teams/numbers", gameID)
 		body := map[string]any{"numbers": map[string]int64{k[1]: 2, k[2]: 1}}
 		code, out := api(http.MethodPut, path, body)
+		// The game the host is on is not named: only other games would be.
 		var refusal struct {
-			ResultsChoice []string `json:"resultsChoice"`
+			ResultsChoice *[]string `json:"resultsChoice"`
 		}
-		if code != http.StatusConflict || json.Unmarshal([]byte(out), &refusal) != nil || len(refusal.ResultsChoice) != 1 {
+		if code != http.StatusConflict || json.Unmarshal([]byte(out), &refusal) != nil || refusal.ResultsChoice == nil || len(*refusal.ResultsChoice) != 0 {
 			t.Fatalf("swap without an answer: %d %s", code, out)
 		}
 		if code, out := api(http.MethodPut, path+"?results="+results, body); code != http.StatusOK {
@@ -154,5 +155,43 @@ func TestARenumberingAsksWhereResultsGo(t *testing.T) {
 	k := keys(quiet)
 	if code, out := api(http.MethodPut, fmt.Sprintf("/games/%d/teams/numbers", quiet), map[string]any{"numbers": map[string]int64{k[1]: 2, k[2]: 1}}); code != http.StatusOK {
 		t.Fatalf("a swap without results: %d %s", code, out)
+	}
+
+	// A game that follows the one renumbered is asked about first: kept, it
+	// pins its numbers as its own overrides; followed, it changes too.
+	follower := func() (source, follower int64) {
+		t.Helper()
+		source = create(map[string]any{"game_type": "od", "od_tours": 1, "od_questions": 3})
+		follower = create(map[string]any{"game_type": "od", "od_tours": 1, "od_questions": 3})
+		if code, out := api(http.MethodPut, fmt.Sprintf("/games/%d/teams", follower), map[string]any{"from": source}); code != http.StatusOK {
+			t.Fatalf("follow: %d %s", code, out)
+		}
+		return source, follower
+	}
+	for _, answer := range []string{"keep", "follow"} {
+		source, follows := follower()
+		k := keys(source)
+		path := fmt.Sprintf("/games/%d/teams/numbers", source)
+		body := map[string]any{"numbers": map[string]int64{k[1]: 2, k[2]: 1}}
+		code, out := api(http.MethodPut, path, body)
+		var refusal struct {
+			FollowersChoice []string `json:"followersChoice"`
+		}
+		if code != http.StatusConflict || json.Unmarshal([]byte(out), &refusal) != nil || len(refusal.FollowersChoice) != 1 {
+			t.Fatalf("%s: the follower was not asked about: %d %s", answer, code, out)
+		}
+		if code, out := api(http.MethodPut, path+"?followers="+answer, body); code != http.StatusOK {
+			t.Fatalf("%s: %d %s", answer, code, out)
+		}
+		if got := keys(source); got[1] != k[2] {
+			t.Fatalf("%s: the source was not renumbered: %v", answer, got)
+		}
+		got := keys(follows)
+		if answer == "keep" && (got[1] != k[1] || got[2] != k[2]) {
+			t.Fatalf("keep: the follower's numbers changed: %v → %v", k, got)
+		}
+		if answer == "follow" && (got[1] != k[2] || got[2] != k[1]) {
+			t.Fatalf("follow: the follower kept its numbers: %v → %v", k, got)
+		}
 	}
 }
