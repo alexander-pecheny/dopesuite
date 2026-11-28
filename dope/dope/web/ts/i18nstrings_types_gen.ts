@@ -853,7 +853,6 @@ export type Strings = {
       errorTitleRequired: () => string;
       gamesEmpty: () => string;
       gamesEvery: () => string;
-      gamesNoneHint: () => string;
       gamesSubhead: () => string;
       jumpLabel: () => string;
       jumpTitle: () => string;
@@ -874,7 +873,6 @@ export type Strings = {
       syncSubmit: () => string;
       synchImportLink: () => string;
       titleLabel: () => string;
-      venuesHint: () => string;
     };
     festVenues: {
       crumb: () => string;
@@ -894,11 +892,9 @@ export type Strings = {
       createCrumb: () => string;
       createSubmit: () => string;
       createTitle: (title: string) => string;
-      divisionsHint: () => string;
       divisionsLabel: () => string;
       ekHint: () => string;
       entrantTroika: (name: string) => string;
-      entrantsHint: () => string;
       entrantsSummary: () => string;
       errorGridWidth: (min: string, max: string) => string;
       errorMinigames: (err: string) => string;
@@ -929,9 +925,7 @@ export type Strings = {
       odQuestionsLabel: () => string;
       odRatingLabel: () => string;
       odToursLabel: () => string;
-      outsideHint: () => string;
       outsideLabel: () => string;
-      rebuildHint: () => string;
       saveSubmit: () => string;
       schemeLabel: () => string;
       schemePastedNote: () => string;
@@ -965,7 +959,6 @@ export type Strings = {
       typeOd: () => string;
       typeSi: () => string;
       typeTroika: () => string;
-      wholeRosterHint: () => string;
     };
     invites: {
       copiedNotice: () => string;
@@ -1017,7 +1010,6 @@ export type Strings = {
       title: () => string;
     };
     multifest: {
-      kindHint: () => string;
       kindLabel: () => string;
       kindMulti: () => string;
       kindRegular: () => string;
@@ -1132,7 +1124,6 @@ export type Strings = {
       factAnswers: () => string;
       factFlags: () => string;
       factRoster: () => string;
-      factsHint: () => string;
       factsSubhead: () => string;
       flagUnknown: (flag: string) => string;
       flagsLine: (team: string, flags: string) => string;
@@ -1141,7 +1132,6 @@ export type Strings = {
       identified: (n: string) => string;
       identify: () => string;
       identifyConfirm: () => string;
-      lead: () => string;
       moveLine: (team: string, venue: string) => string;
       movesSubhead: () => string;
       multiFest: () => string;
@@ -1231,7 +1221,6 @@ export type Strings = {
       keptRemovedTeams: (n: string) => string;
       keptRenamed: (n: string) => string;
       needRatingNote: () => string;
-      numbersHint: () => string;
       numbersTools: () => string;
       planAddedGames: (games: string) => string;
       planAddedTeams: (teams: string) => string;
@@ -1259,8 +1248,6 @@ export type Strings = {
       synchImportTitle: (title: string) => string;
       teamLabel: () => string;
       teamsCrumb: () => string;
-      teamsEditHint: () => string;
-      teamsEditHintVenue: () => string;
       teamsEmpty: () => string;
       teamsEmptyVenue: () => string;
       teamsTitle: (title: string) => string;
@@ -1272,7 +1259,6 @@ export type Strings = {
       addSubhead: () => string;
       addSubmit: () => string;
       addedNotice: (n: number) => string;
-      appliedHint: () => string;
       appliedInvalid: () => string;
       appliedLabel: () => string;
       colApplied: () => string;
@@ -1296,7 +1282,6 @@ export type Strings = {
       gameProblem: (game: string, problem: string) => string;
       gamesHint: () => string;
       headTeamUnknown: () => string;
-      hint: () => string;
       lineNoName: (n: string) => string;
       linesHint: () => string;
       linesLabel: () => string;
@@ -1307,7 +1292,6 @@ export type Strings = {
       playerTwice: (team: string, player: string) => string;
       rosterSize: (team: string, n: number) => string;
       savedNotice: () => string;
-      teamHint: () => string;
       teamNone: () => string;
       title: (title: string) => string;
     };
@@ -1321,7 +1305,6 @@ export type Strings = {
       numberTaken: (n: string, first: string, second: string) => string;
       numbersSaved: () => string;
       saveNumbers: () => string;
-      teamsHint: () => string;
       teamsSubhead: (n: string) => string;
       title: (venue: string, fest: string) => string;
     };
@@ -1451,7 +1434,6 @@ export type Strings = {
     };
     index: {
       empty: () => string;
-      note: () => string;
       title: () => string;
     };
     ksi: {

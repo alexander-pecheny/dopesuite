@@ -448,9 +448,6 @@ func ratingExportDoc(data ratingExportData) *dopeui.Doc {
 		dopeui.Title(s.Host.RatingExport.Title(data.Fest.Title)), dopeui.PagePublic, dopeui.Classicscripts("dist/pageforms.js"),
 		dopeui.Publictopbar(pages.Trail(pages.FestCrumbs(ref, data.Fest.Title), s.Host.RatingExport.Crumb())),
 	}
-	if data.Report == nil {
-		page = append(page, dopeui.Section(dopeui.Hint(dopeui.Text(s.Host.RatingExport.Lead()))))
-	}
 	if len(data.Games) > 1 {
 		options := []dopeui.Item{dopeui.Name("game"), dopeui.Data("autosubmit", "")}
 		for _, g := range data.Games {
@@ -598,8 +595,7 @@ func exportFactItems(plan ratingexport.Plan, all string, choices map[string]stri
 	if len(taken)+len(asked) == 0 {
 		return nil
 	}
-	items := append([]dopeui.Item{dopeui.Subhead(dopeui.Text(s.Host.RatingExport.FactsSubhead())),
-		dopeui.Hint(dopeui.Text(s.Host.RatingExport.FactsHint()))}, taken...)
+	items := append([]dopeui.Item{dopeui.Subhead(dopeui.Text(s.Host.RatingExport.FactsSubhead()))}, taken...)
 	if len(asked) > 0 {
 		items = append(append(items, asked...), dopeui.Row(dopeui.Button(dopeui.Href(all), dopeui.Text(s.Host.RatingExport.AllSite()))))
 	}

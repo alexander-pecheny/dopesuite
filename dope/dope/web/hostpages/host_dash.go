@@ -346,7 +346,6 @@ func hostGames(data hostFestDashData, m festaccess.HostAccessMember) *dopeui.Ele
 		for i, v := range data.MultiFestVenues {
 			ids[i], titles[i] = v.ID, v.Title
 		}
-		boxes = append(boxes, dopeui.Hint(dopeui.Text(s.Host.Dash.VenuesHint())))
 		group("venues_", s.Host.Dash.ColVenues(), data.HostVenues[m.UserID], ids, titles)
 	}
 	ids, titles := make([]int64, len(data.Games)), make([]string, len(data.Games))
@@ -356,7 +355,6 @@ func hostGames(data hostFestDashData, m festaccess.HostAccessMember) *dopeui.Ele
 	group("games_", s.Host.Dash.ColGames(), data.HostGames[m.UserID], ids, titles)
 	if len(summary) == 0 {
 		summary = []string{s.Host.Dash.ColGames() + ": " + s.Host.Dash.GamesEvery()}
-		boxes = append(boxes, dopeui.Hint(dopeui.Text(s.Host.Dash.GamesNoneHint())))
 	}
 	// Folded to what the host runs, so the boxes do not squeeze the role
 	// beside them on a phone; opened, a box per venue and Game and one save

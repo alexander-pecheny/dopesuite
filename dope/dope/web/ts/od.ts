@@ -3335,7 +3335,7 @@ function populateScreenRows(wrapper: ScreenWrapper): void {
   const tiebreaks = state.teams.map((_, i) => shootoutTiebreakForTeam(i));
   const tourTotals = state.teams.map((_, i) => tourSumsForTeam(i, stats));
   const tourIndex = currentTourIndex();
-  const tourStarted = tourIndex >= 0 && tourHasStarted(tourIndex);
+  const tourStarted = tourIndex >= 0 && tourHasStarted(tourIndex, stats);
 
   const sortKeys = standingOrder(totals, tiebreaks);
 
@@ -3471,7 +3471,7 @@ function buildResultsTableInner(): HTMLTableElement {
   const outsiders = outsideRows();
   const tourTotals = state.teams.map((_, i) => tourSumsForTeam(i, stats));
   const tourStarts = tourStartIndexes();
-  const tourStarted = tourLengths.map((_, tourIndex) => tourHasStarted(tourIndex));
+  const tourStarted = tourLengths.map((_, tourIndex) => tourHasStarted(tourIndex, stats));
   const shootoutRoundCount = state.shootoutRounds.length;
 
   const sortKeys = standingOrder(totals, tiebreaks);
@@ -3636,11 +3636,14 @@ function tourStartIndexes(): number[] {
   return starts;
 }
 
-function tourHasStarted(tourIndex: number): boolean {
+// tourHasStarted says a question of the tour is completed, as questionStats
+// reckons it: in a minus game (the minefield) by the teams' ticks, since
+// state.completed says nothing there.
+function tourHasStarted(tourIndex: number, stats: QuestionStat[] = questionStats()): boolean {
   const start = tourStartIndexes()[tourIndex] || 0;
   const end = start + (tourLengths[tourIndex] || 0);
   for (let q = start; q < end; q++) {
-    if (state.completed[q]) return true;
+    if (stats[q]?.completed) return true;
   }
   return false;
 }

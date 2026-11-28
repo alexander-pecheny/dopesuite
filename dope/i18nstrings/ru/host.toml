@@ -14,11 +14,9 @@ grid_width_label = "Ширина боя на Сетке, px (по умолчан
 # Game of a synch fest takes them until it is switched off.
 contested_label = "Спорные ответы (ведущие отмечают, жюри принимает или отклоняет)"
 error_grid_width = 'Ширина боя на Сетке должна быть от {{.min}} до {{.max}}.'
-divisions_hint = "Отмеченные зачёты можно выбрать на страницах этой игры. Снимите отметку с зачёта, который в этой игре не нужен."
 # The ОД settings page's вне-зачёта boxes, one per зачёт: a ticked one's
 # teams stand below everyone else in «Все», with no place there.
 outside_label = "Вне зачёта"
-outside_hint = "Команды отмеченного зачёта (например, тренеры) играют наравне со всеми, но в общей таблице стоят ниже всех и места не получают. В таблице своего зачёта места у них есть."
 # A troika in the new game's entrant picker, set apart from the teams.
 entrant_troika = '{{.name}} · тройка'
 # The create-game form (hostGameCreateDoc) and the game settings page
@@ -141,18 +139,11 @@ ek_hint = "Тот же язык схем, что у брейна. Он опис�
 # Hint under the Эрудит-Секстет scheme editor: the same language, plus the
 # per-theme seat cap the format adds.
 es_hint = "Тот же язык схем, что у ЭК. players — сколько игроков команда выводит на тему (по умолчанию 3, можно по раундам: players.r3: 2)."
-# Hint at the top of the entrant picker. Shown only for the formats described by
-# a scheme: those deal their own numbers from one.
-entrants_hint = "Отметьте, кто играет в этой игре. Если никого не отметить, играют все. Номера эта игра раздаёт свои, начиная с единицы, поэтому одна и та же команда может быть второй в ЭК и четвёртой в брейне. Командная игра сажает за стол команды, личная — игроков: сначала идут команды, потом игроки."
 # Summary of the entrant-picker disclosure.
 entrants_summary = "Состав игры"
-# Hint under the settings of the flat formats, which have no entrant picker:
-# they seat the whole fest roster under the fest's numbers.
-whole_roster_hint = "Играют все команды феста, под теми же номерами. Кто не играл, отмечается во вкладке «Отказы» на странице игры."
-# The settings-page form: name and slug fields, the scheme-rebuild hint, submit.
+# The settings-page form: name and slug fields, submit.
 title_label = "Название"
 slug_label = "Slug (необязательно, a-z, 0-9, дефис)"
-rebuild_hint = "Новая схема меняет только бои, в которых ещё ничего не внесено. Если она затронет бой с результатами, сохранить её не получится."
 save_submit = "Сохранить"
 # Field name the sticker max-count validation errors use.
 sticker_max_field = "Максимум стикеров"
@@ -193,15 +184,9 @@ edit_team_label = 'Изменить команду «{{.team}}»'
 # A team the host made on the site, and a rating team the host changed.
 badge_hand = "вручную"
 badge_edited = "изменена"
-# Above the teams table: what the host's edits do to an import.
-# The hint a host limited to площадки reads instead of the import and зачёты notes.
-teams_edit_hint_venue = "Здесь команды ваших площадок. Чтобы поменять название или состав, нажмите на карандаш в строке команды. Номера команд меняются на странице площадки."
-teams_edit_hint = "Команду можно добавить, переименовать и поменять её состав прямо здесь. Повторный импорт с турнирного сайта эти правки сохранит и перед записью покажет, что изменится."
 # The зачёты column of the teams table: its header, the hint above the form and
 # the notice after a save.
 col_flags = "Зачёты"
-# The № column of a fest without venues.
-numbers_hint = "Номер команды стоит в столбце «№». Этот номер команда пишет на бланках. Чтобы поменять номер, исправьте его и нажмите «Сохранить»."
 flags_hint = "Зачёты команды пишутся через запятую: «Школ, Студ». На страницах ОД и КСИ таблицу можно отфильтровать по зачёту, а посев ЭС из ОД можно ограничить одним зачётом. Зачёты, которые вы поменяли здесь, повторный импорт с турнирного сайта не трогает."
 flags_placeholder = "Школ, Студ"
 flags_saved_notice = "Зачёты сохранены."
@@ -305,8 +290,6 @@ all_venues = "Все площадки"
 # Page title and crumb: "<fest title> · тройки".
 title = '{{.title}} · тройки'
 crumb = "Тройки"
-# The note at the top of the page.
-hint = "Тройка — это 2–4 игрока, заявленные на Тройку. Команды с турнирного сайта здесь ни при чём: тройку можно собрать из игроков разных команд. Заменить игрока можно здесь в любой момент между боями — в следующей теме его можно будет посадить в кресло."
 # The note on how troikas reach a Тройка game, shown under the hint.
 games_hint = "Игра «Тройка», в схеме которой есть строка division, сама загружает тройки своего зачёта: division: Студ — тройки зачёта «Студ», division: -Студ — все остальные. Пока в игре ничего не внесено, её участники меняются вместе с тройками на этой странице."
 # The table's column heads, and the edit dialog's name field.
@@ -317,15 +300,13 @@ col_name = "Тройка"
 applied_label = "Номер заявки"
 # A number that is not a whole number from 1.
 applied_invalid = "Номер заявки должен быть целым числом от 1."
-applied_hint = "Порядок подачи заявок: при равенстве средних и лучших сумм мест выше посев у тройки, подавшей заявку раньше. Новые тройки встают в конец в том порядке, в каком их добавили. Если этот номер занят другой тройкой, остальные сдвинутся."
 col_players = "Игроки"
 # The team a troika's places count for in the кубок. A new troika gets the team
 # that has at least two of its players; the host can pick another one.
 col_team = "За команду"
 # The troika's зачёт: its team's зачёты, or the one the host chose.
 col_division = "Зачёт"
-# The edit dialog's team select: its hint and the option for no team.
-team_hint = "Сначала здесь стоит команда, в которой играют хотя бы двое из тройки."
+# The edit dialog's team select: the option for no team.
 team_none = "Без команды"
 # The edit dialog's зачёт select: follow the team, no зачёт, or one of the
 # fest's зачёты.
@@ -420,12 +401,9 @@ col_role = "Роль"
 col_games = "Игры"
 # An admin's or the creator's Games cell: they run every Game.
 games_every = "все игры"
-# Under a host's Game boxes: what ticking none means.
-games_none_hint = "ничего не отмечено — ведёт все игры"
 # A host's venue boxes in a synch or multi fest (ADR-0032): the summary's
 # label, and what ticking a venue gives.
 col_venues = "Площадки"
-venues_hint = "Ведущий площадки ведёт её игры и правит её команды и номера."
 delete_access_confirm = 'Удалить доступ для {{.name}}?'
 add_btn = "Добавить"
 # The add row's venue select on a synch fest, where a host needs one; its
@@ -465,7 +443,6 @@ games_empty = "У этой площадки пока нет игр. Их зав�
 teams_subhead = 'Команды: {{.n}}'
 col_number = "№"
 number_label = 'Номер команды {{.team}}'
-teams_hint = "Номер команда получает сама, по порядку добавления. Этот номер команда пишет на бланках. Чтобы поменять номер, исправьте его в таблице и нажмите «Сохранить номера». Чтобы поменять название или состав, нажмите на карандаш."
 save_numbers = "Сохранить номера"
 numbers_saved = "Номера сохранены."
 number_range = 'Номер команды «{{.team}}» должен быть от 1 до {{.max}}.'
@@ -511,7 +488,6 @@ kind_synch = "Строгий синхрон"
 kind_multi = "Несколько очных турниров"
 # Asked before a new type deletes the fest's Games, which it names.
 kind_replace_confirm = 'Если поменять тип турнира, удалятся его игры: {{.games}}. Поменять тип?'
-kind_hint = "В строгом синхроне загрузка команд с турнирного сайта раскладывает их по площадкам и заводит каждой площадке свою игру. Если поменять тип, игры турнира удалятся."
 subhead = "Площадки"
 teams = 'команд: {{.n}}'
 # A team put on a venue this fest does not have.
@@ -686,7 +662,6 @@ merged_game = '{{.title}} (сводная)'
 [rating_export]
 title = 'Выгрузка на турнирный сайт · {{.fest}}'
 crumb = "Выгрузка на турнирный сайт"
-lead = "dope сравнит составы, зачёты и ответы ОД с турнирным сайтом. На сайт уйдёт то, что поменялось в dope, а в dope придут составы и зачёты, которые поменялись на сайте. Если команду меняли и там, и тут, выберите, чья версия верна. Новые команды площадки попадут в заявку её представителя. Проверьте список ниже и нажмите «Выгрузить»."
 game_label = "Игра"
 no_game = "В фесте нет ОД всех команд, выгружать нечего."
 no_token = "Чтобы выгружать на турнирный сайт, сохраните в профиле свой токен турнирного сайта."
@@ -738,7 +713,6 @@ typed_id = "или ID на турнирном сайте"
 no_such_id = 'На турнирном сайте нет ID {{.id}}, который указан для {{.name}}.'
 bad_choice = 'Для {{.name}} выбран вариант не из списка. Выберите вариант из списка.'
 facts_subhead = "Расхождения с турнирным сайтом"
-facts_hint = "Где с прошлой сверки поменялась только одна сторона, dope решил сам. Где поменялись обе, выберите версию."
 fact_roster = "состав"
 fact_flags = "зачёты"
 fact_answers = "ответы"

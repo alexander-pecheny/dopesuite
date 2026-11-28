@@ -239,7 +239,6 @@ func venueTeamsSection(data hostVenuePageData) *dopeui.Element {
 		dopeui.Empty(dopeui.Data("teams-empty", ""), dopeui.Text(s.Host.Roster.TeamsEmptyVenue())),
 		dopeui.Form(dopeui.DirCol, dopeui.Autocomplete("off"), dopeui.Data("venue-numbers", ""),
 			dopeui.Data("dirty-submit", ""), dopeui.Data("unique-values", s.Host.Venue.NumberDuplicate()),
-			dopeui.Note(dopeui.Text(s.Host.Venue.TeamsHint())),
 			dopeui.Table(dopeui.Scroll(), dopeui.Trow(
 				dopeui.Hcell(dopeui.Text(s.Host.Venue.ColNumber())), dopeui.Hcell(),
 				dopeui.Hcell(dopeui.Text(s.Host.Roster.TeamLabel())),

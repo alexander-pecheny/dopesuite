@@ -1170,7 +1170,6 @@ var RU = Strings{
 			ErrorTitleRequired: func() string { return "Впишите название." },
 			GamesEmpty:         func() string { return "Игр пока нет." },
 			GamesEvery:         func() string { return "все игры" },
-			GamesNoneHint:      func() string { return "ничего не отмечено — ведёт все игры" },
 			GamesSubhead:       func() string { return "Игры" },
 			JumpLabel:          func() string { return "Страница зрителя" },
 			JumpTitle:          func() string { return "Открыть зрительскую страницу" },
@@ -1197,9 +1196,6 @@ var RU = Strings{
 			SyncSubmit:      func() string { return "Загрузить с турнирного сайта" },
 			SynchImportLink: func() string { return "Загрузить площадки" },
 			TitleLabel:      func() string { return "Название" },
-			VenuesHint: func() string {
-				return "Ведущий площадки ведёт её игры и правит её команды и номера."
-			},
 		},
 		FestVenues: HostFestVenuesStrings{
 			Crumb: func() string { return "Площадки" },
@@ -1224,20 +1220,14 @@ var RU = Strings{
 			ContestedLabel: func() string {
 				return "Спорные ответы (ведущие отмечают, жюри принимает или отклоняет)"
 			},
-			CreateCrumb:  func() string { return "Добавить игру" },
-			CreateSubmit: func() string { return "Создать" },
-			CreateTitle:  func(title string) string { return fmt.Sprintf("%s · новая игра", title) },
-			DivisionsHint: func() string {
-				return "Отмеченные зачёты можно выбрать на страницах этой игры. Снимите отметку с зачёта, который в этой игре не нужен."
-			},
+			CreateCrumb:    func() string { return "Добавить игру" },
+			CreateSubmit:   func() string { return "Создать" },
+			CreateTitle:    func(title string) string { return fmt.Sprintf("%s · новая игра", title) },
 			DivisionsLabel: func() string { return "Зачёты" },
 			EkHint: func() string {
 				return "Тот же язык схем, что у брейна. Он описан в docs/scheme-dsl.md."
 			},
-			EntrantTroika: func(name string) string { return fmt.Sprintf("%s · тройка", name) },
-			EntrantsHint: func() string {
-				return "Отметьте, кто играет в этой игре. Если никого не отметить, играют все. Номера эта игра раздаёт свои, начиная с единицы, поэтому одна и та же команда может быть второй в ЭК и четвёртой в брейне. Командная игра сажает за стол команды, личная — игроков: сначала идут команды, потом игроки."
-			},
+			EntrantTroika:   func(name string) string { return fmt.Sprintf("%s · тройка", name) },
 			EntrantsSummary: func() string { return "Состав игры" },
 			ErrorGridWidth: func(min string, max string) string {
 				return fmt.Sprintf("Ширина боя на Сетке должна быть от %s до %s.", min, max)
@@ -1300,15 +1290,9 @@ var RU = Strings{
 				return "Или загрузить туры с турнирного сайта: ID турнира"
 			},
 			OdToursLabel: func() string { return "Количество туров" },
-			OutsideHint: func() string {
-				return "Команды отмеченного зачёта (например, тренеры) играют наравне со всеми, но в общей таблице стоят ниже всех и места не получают. В таблице своего зачёта места у них есть."
-			},
 			OutsideLabel: func() string { return "Вне зачёта" },
-			RebuildHint: func() string {
-				return "Новая схема меняет только бои, в которых ещё ничего не внесено. Если она затронет бой с результатами, сохранить её не получится."
-			},
-			SaveSubmit:  func() string { return "Сохранить" },
-			SchemeLabel: func() string { return "Схема" },
+			SaveSubmit:   func() string { return "Сохранить" },
+			SchemeLabel:  func() string { return "Схема" },
 			SchemePastedNote: func() string {
 				return "Эта игра создана из вставленного JSON, у неё нет схемы. Её сетку здесь поменять нельзя."
 			},
@@ -1350,9 +1334,6 @@ var RU = Strings{
 			TypeOd:          func() string { return "ОД" },
 			TypeSi:          func() string { return "Личная СИ" },
 			TypeTroika:      func() string { return "Тройка" },
-			WholeRosterHint: func() string {
-				return "Играют все команды феста, под теми же номерами. Кто не играл, отмечается во вкладке «Отказы» на странице игры."
-			},
 		},
 		Invites: HostInvitesStrings{
 			CopiedNotice: func() string { return "Скопировано" },
@@ -1422,9 +1403,6 @@ var RU = Strings{
 			Title:             func() string { return "Приглашение" },
 		},
 		Multifest: HostMultifestStrings{
-			KindHint: func() string {
-				return "В строгом синхроне загрузка команд с турнирного сайта раскладывает их по площадкам и заводит каждой площадке свою игру. Если поменять тип, игры турнира удалятся."
-			},
 			KindLabel:   func() string { return "Тип турнира" },
 			KindMulti:   func() string { return "Несколько очных турниров" },
 			KindRegular: func() string { return "Обычный" },
@@ -1585,17 +1563,14 @@ var RU = Strings{
 			ChoiceNewTeam: func(town string) string {
 				return fmt.Sprintf("Создать команду на турнирном сайте, город %s", town)
 			},
-			ChoiceNone:  func() string { return "Выберите версию" },
-			ChoiceSite:  func(value string) string { return fmt.Sprintf("Версия сайта: %s", value) },
-			ChoiceSkip:  func() string { return "Не выгружать" },
-			Crumb:       func() string { return "Выгрузка на турнирный сайт" },
-			EmptyValue:  func() string { return "пусто" },
-			FactAnswers: func() string { return "ответы" },
-			FactFlags:   func() string { return "зачёты" },
-			FactRoster:  func() string { return "состав" },
-			FactsHint: func() string {
-				return "Где с прошлой сверки поменялась только одна сторона, dope решил сам. Где поменялись обе, выберите версию."
-			},
+			ChoiceNone:   func() string { return "Выберите версию" },
+			ChoiceSite:   func(value string) string { return fmt.Sprintf("Версия сайта: %s", value) },
+			ChoiceSkip:   func() string { return "Не выгружать" },
+			Crumb:        func() string { return "Выгрузка на турнирный сайт" },
+			EmptyValue:   func() string { return "пусто" },
+			FactAnswers:  func() string { return "ответы" },
+			FactFlags:    func() string { return "зачёты" },
+			FactRoster:   func() string { return "состав" },
 			FactsSubhead: func() string { return "Расхождения с турнирным сайтом" },
 			FlagUnknown: func(flag string) string {
 				return fmt.Sprintf("на турнирном сайте нет зачёта «%s»", flag)
@@ -1609,9 +1584,6 @@ var RU = Strings{
 			Identify: func() string { return "Записать ID" },
 			IdentifyConfirm: func() string {
 				return "Записать выбранные ID в составы? Новые команды и игроки появятся на турнирном сайте."
-			},
-			Lead: func() string {
-				return "dope сравнит составы, зачёты и ответы ОД с турнирным сайтом. На сайт уйдёт то, что поменялось в dope, а в dope придут составы и зачёты, которые поменялись на сайте. Если команду меняли и там, и тут, выберите, чья версия верна. Новые команды площадки попадут в заявку её представителя. Проверьте список ниже и нажмите «Выгрузить»."
 			},
 			MoveLine: func(team string, venue string) string {
 				return fmt.Sprintf("%s уже есть на сайте в другой заявке. Её перенесут в заявку площадки %s.", team, venue)
@@ -1780,9 +1752,6 @@ var RU = Strings{
 			NeedRatingNote: func() string {
 				return "Сначала укажите в свойствах феста ID турнира на турнирном сайте."
 			},
-			NumbersHint: func() string {
-				return "Номер команды стоит в столбце «№». Этот номер команда пишет на бланках. Чтобы поменять номер, исправьте его и нажмите «Сохранить»."
-			},
 			NumbersTools: func() string { return "Номера списком или по алфавиту" },
 			PlanAddedGames: func(games string) string {
 				return fmt.Sprintf("Новая игра для всего турнира: %s", games)
@@ -1820,12 +1789,6 @@ var RU = Strings{
 			SynchImportTitle: func(title string) string { return fmt.Sprintf("%s · импорт площадок", title) },
 			TeamLabel:        func() string { return "Команда" },
 			TeamsCrumb:       func() string { return "Команды" },
-			TeamsEditHint: func() string {
-				return "Команду можно добавить, переименовать и поменять её состав прямо здесь. Повторный импорт с турнирного сайта эти правки сохранит и перед записью покажет, что изменится."
-			},
-			TeamsEditHintVenue: func() string {
-				return "Здесь команды ваших площадок. Чтобы поменять название или состав, нажмите на карандаш в строке команды. Номера команд меняются на странице площадки."
-			},
 			TeamsEmpty: func() string {
 				return "Команд пока нет. Загрузите их с турнирного сайта или добавьте вручную."
 			},
@@ -1846,9 +1809,6 @@ var RU = Strings{
 			AddSubmit:  func() string { return "Добавить" },
 			AddedNotice: func(n int) string {
 				return fmt.Sprintf("Добавлено: %s.", core.Plural("ru", n, "тройка", "тройки", "троек"))
-			},
-			AppliedHint: func() string {
-				return "Порядок подачи заявок: при равенстве средних и лучших сумм мест выше посев у тройки, подавшей заявку раньше. Новые тройки встают в конец в том порядке, в каком их добавили. Если этот номер занят другой тройкой, остальные сдвинутся."
 			},
 			AppliedInvalid: func() string { return "Номер заявки должен быть целым числом от 1." },
 			AppliedLabel:   func() string { return "Номер заявки" },
@@ -1887,9 +1847,6 @@ var RU = Strings{
 				return "Игра «Тройка», в схеме которой есть строка division, сама загружает тройки своего зачёта: division: Студ — тройки зачёта «Студ», division: -Студ — все остальные. Пока в игре ничего не внесено, её участники меняются вместе с тройками на этой странице."
 			},
 			HeadTeamUnknown: func() string { return "Такой команды нет в фесте." },
-			Hint: func() string {
-				return "Тройка — это 2–4 игрока, заявленные на Тройку. Команды с турнирного сайта здесь ни при чём: тройку можно собрать из игроков разных команд. Заменить игрока можно здесь в любой момент между боями — в следующей теме его можно будет посадить в кресло."
-			},
 			LineNoName: func(n string) string {
 				return fmt.Sprintf("Строка %s: нужно название и двоеточие перед игроками.", n)
 			},
@@ -1912,11 +1869,8 @@ var RU = Strings{
 				return fmt.Sprintf("В тройке «%s» %s, а нужно от двух до четырёх.", team, core.Plural("ru", n, "игрок", "игрока", "игроков"))
 			},
 			SavedNotice: func() string { return "Тройка сохранена." },
-			TeamHint: func() string {
-				return "Сначала здесь стоит команда, в которой играют хотя бы двое из тройки."
-			},
-			TeamNone: func() string { return "Без команды" },
-			Title:    func(title string) string { return fmt.Sprintf("%s · тройки", title) },
+			TeamNone:    func() string { return "Без команды" },
+			Title:       func(title string) string { return fmt.Sprintf("%s · тройки", title) },
 		},
 		Venue: HostVenueStrings{
 			ColNumber: func() string { return "№" },
@@ -1934,9 +1888,6 @@ var RU = Strings{
 			},
 			NumbersSaved: func() string { return "Номера сохранены." },
 			SaveNumbers:  func() string { return "Сохранить номера" },
-			TeamsHint: func() string {
-				return "Номер команда получает сама, по порядку добавления. Этот номер команда пишет на бланках. Чтобы поменять номер, исправьте его в таблице и нажмите «Сохранить номера». Чтобы поменять название или состав, нажмите на карандаш."
-			},
 			TeamsSubhead: func(n string) string { return fmt.Sprintf("Команды: %s", n) },
 			Title:        func(venue string, fest string) string { return fmt.Sprintf("%s · %s", venue, fest) },
 		},
@@ -2146,9 +2097,6 @@ var RU = Strings{
 		},
 		Index: JournalIndexStrings{
 			Empty: func() string { return "В этом фесте пока нет игр." },
-			Note: func() string {
-				return "История и откат ведутся отдельно по каждой игре."
-			},
 			Title: func() string { return "История изменений" },
 		},
 		Ksi: JournalKsiStrings{

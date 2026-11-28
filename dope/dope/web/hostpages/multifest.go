@@ -40,7 +40,7 @@ func kindField(current string, festGames []PublicFestGame) *dopeui.Element {
 		selectItems = append(selectItems, dopeui.Data("confirm-changed", s.Host.Multifest.KindReplaceConfirm(strings.Join(titles, ", "))))
 		field = append(field, dopeui.Hiddenfield(dopeui.Name("replace_games"), dopeui.Value("1")))
 	}
-	field = append(field, dopeui.Selectfield(selectItems...), dopeui.Hint(dopeui.Text(s.Host.Multifest.KindHint())))
+	field = append(field, dopeui.Selectfield(selectItems...))
 	return dopeui.Field(field...)
 }
 

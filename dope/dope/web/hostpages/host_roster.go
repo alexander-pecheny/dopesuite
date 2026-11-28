@@ -171,11 +171,7 @@ func hostTeamsDoc(data hostFestRosterData) *dopeui.Doc {
 			page = append(page, dopeui.Row(dopeui.Button(dopeui.Href("/host/fest/"+ref+"/numbers"), dopeui.Text(s.Host.Roster.NumbersTools()))))
 		}
 		form := []dopeui.Item{dopeui.DirCol, dopeui.Method("post"), dopeui.Action(base + query), dopeui.Autocomplete("off"), dopeui.Data("dirty-submit", ""),
-			dopeui.Data("unique-values", s.Host.Venue.NumberDuplicate()), refusedForm(data.Numbers != nil),
-			dopeui.Note(dopeui.Text(s.Host.Roster.TeamsEditHint()))}
-		if numbered {
-			form = append(form, dopeui.Note(dopeui.Text(s.Host.Roster.NumbersHint())))
-		}
+			dopeui.Data("unique-values", s.Host.Venue.NumberDuplicate()), refusedForm(data.Numbers != nil)}
 		page = append(page, dopeui.Form(append(form,
 			dopeui.Note(dopeui.Text(s.Host.Roster.FlagsHint())),
 			dopeui.Table(append([]dopeui.Item{dopeui.Scroll()}, rows...)...),
@@ -206,7 +202,7 @@ func hostVenueTeamsTable(teams []hostFestTeam) *dopeui.Element {
 			dopeui.Cell(dopeui.Text(strconv.Itoa(t.Players))),
 		))
 	}
-	return dopeui.Col(dopeui.Note(dopeui.Text(s.Host.Roster.TeamsEditHintVenue())), dopeui.Table(append([]dopeui.Item{dopeui.Scroll()}, rows...)...))
+	return dopeui.Col(dopeui.Table(append([]dopeui.Item{dopeui.Scroll()}, rows...)...))
 }
 
 // teamFlagsField names one team's Flags input; the save handler reads the id

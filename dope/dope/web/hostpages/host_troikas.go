@@ -88,7 +88,6 @@ func hostTroikasDoc(data hostTroikasData) *dopeui.Doc {
 	if data.Notice != "" {
 		page = append(page, dopeui.Note(dopeui.Text(data.Notice)))
 	}
-	page = append(page, dopeui.Note(dopeui.Text(s.Host.Troikas.Hint())))
 	// How troikas reach the Troika Games, and where each such Game stands,
 	// read as one block.
 	games := []dopeui.Item{dopeui.SpaceSM, dopeui.Hint(dopeui.Text(s.Host.Troikas.GamesHint()))}
@@ -209,8 +208,7 @@ func hostTroikaDialog(action string, t roster.Assembled, teams []roster.FestTeam
 	}
 	fields = append(fields,
 		dopeui.Field(dopeui.Label(s.Host.Troikas.AppliedLabel()),
-			dopeui.Textfield(dopeui.Name("applied"), dopeui.Value(applied), dopeui.Inputmode("numeric"))),
-		dopeui.Hint(dopeui.Text(s.Host.Troikas.AppliedHint())))
+			dopeui.Textfield(dopeui.Name("applied"), dopeui.Value(applied), dopeui.Inputmode("numeric"))))
 	for i := 0; i < troikaPlayerFields; i++ {
 		value := ""
 		if i < len(t.Players) {
@@ -232,8 +230,7 @@ func hostTroikaDialog(action string, t roster.Assembled, teams []roster.FestTeam
 		teamOptions = append(teamOptions, option(idstr.Format(team.ID), team.Name, team.ID == t.HeadTeamID))
 	}
 	fields = append(fields,
-		dopeui.Field(dopeui.Label(s.Host.Troikas.ColTeam()), dopeui.Selectfield(teamOptions...)),
-		dopeui.Hint(dopeui.Text(s.Host.Troikas.TeamHint())))
+		dopeui.Field(dopeui.Label(s.Host.Troikas.ColTeam()), dopeui.Selectfield(teamOptions...)))
 
 	chosen := ""
 	if t.Division != nil {
