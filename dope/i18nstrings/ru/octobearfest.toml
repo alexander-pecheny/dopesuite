@@ -29,7 +29,7 @@ assorti_start = 'ассорти: игра {{.game}}, мини-игр {{.minigame
 # -db not given.
 db_missing = "укажите -db"
 # A fest with this slug already exists in the database.
-fest_exists = 'фест {{.slug}} в этой базе уже есть — удалите его или возьмите другой slug'
+fest_exists = 'фест {{.slug}} в этой базе уже есть. Удалите его или выберите другой slug'
 # No is_system user row to own the fest.
 no_system_user = "в базе нет системного пользователя"
 # The Троечка build step failed.

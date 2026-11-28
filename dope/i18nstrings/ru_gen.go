@@ -22,7 +22,7 @@ var RU = Strings{
 		PasswordReset: AdminPasswordResetStrings{
 			ColPassword: func() string { return "Пароль" },
 			Lead: func() string {
-				return "Ссылка позволяет задать новый пароль. Она работает один раз и в течение трёх суток. Старые ссылки этого пользователя перестают работать."
+				return "По ссылке можно один раз задать новый пароль. Она действует трое суток, а старые ссылки этого пользователя перестают работать."
 			},
 			LinkLabel: func() string { return "Ссылка" },
 			LinkLead: func(username string) string {
@@ -55,19 +55,27 @@ var RU = Strings{
 			CredentialsInvalid: func() string { return "неверное имя пользователя или пароль" },
 			CredentialsMissing: func() string { return "введите имя пользователя и пароль" },
 			PasswordWrong:      func() string { return "неверный пароль" },
-			SystemUser:         func() string { return "системная учётная запись не входит" },
-			TelegramLinked:     func() string { return "этот телеграм уже привязан" },
+			SystemUser: func() string {
+				return "под системной учётной записью войти нельзя"
+			},
+			TelegramLinked: func() string {
+				return "этот телеграм уже привязан к другому пользователю"
+			},
 			TgNotConfigured: func() string {
 				return "вход через Telegram на этом сервере не настроен"
 			},
 			UsernameInvalid: func() string {
-				return "Логин можно набрать только латинскими буквами и цифрами, ещё допустимы точка, дефис и подчёркивание. Длина от 2 до 32 знаков."
+				return "Логин может состоять из латинских букв, цифр, точки, дефиса и подчёркивания, от 2 до 32 знаков."
 			},
 		},
 		Password: AuthPasswordStrings{
 			CurrentWrong: func() string { return "текущий пароль неверен" },
-			TooLong:      func(n string) string { return fmt.Sprintf("пароль длиннее %s символов", n) },
-			TooShort:     func(n string) string { return fmt.Sprintf("пароль короче %s символов", n) },
+			TooLong: func(n string) string {
+				return fmt.Sprintf("пароль должен быть не длиннее %s символов", n)
+			},
+			TooShort: func(n string) string {
+				return fmt.Sprintf("пароль должен быть не короче %s символов", n)
+			},
 		},
 		Reset: AuthResetStrings{
 			ConfirmPlaceholder: func() string { return "Повторите новый пароль" },
@@ -87,8 +95,10 @@ var RU = Strings{
 		},
 		Username: AuthUsernameStrings{
 			AlreadySet: func() string { return "имя пользователя уже задано" },
-			Invalid:    func() string { return "недопустимое имя пользователя" },
-			Taken:      func() string { return "имя пользователя занято" },
+			Invalid: func() string {
+				return "такой логин не подходит: только латинские буквы, цифры, точка, дефис и подчёркивание"
+			},
+			Taken: func() string { return "имя пользователя занято" },
 		},
 	},
 	Boutslot: BoutslotStrings{
@@ -100,7 +110,7 @@ var RU = Strings{
 		},
 		Same: func() string { return "Выберите два разных боя" },
 		Twice: func(player string, other string, name string) string {
-			return fmt.Sprintf("%s уже играет в заходе бой %s: бой %s туда не переставить", player, other, name)
+			return fmt.Sprintf("%s уже играет в этом заходе (бой %s), поэтому бой %s туда не переставить", player, other, name)
 		},
 		Unknown: func(code string) string { return fmt.Sprintf("Боя %s нет в этой игре", code) },
 	},
@@ -136,7 +146,7 @@ var RU = Strings{
 			Conceded: func() string { return "Соперникам" },
 			Place:    func() string { return "М" },
 			Points:   func() string { return "Очки" },
-			Taken:    func() string { return "Взято" },
+			Taken:    func() string { return "Верных" },
 			Team:     func() string { return "Команда" },
 		},
 		Team: BrainTeamStrings{
@@ -186,7 +196,7 @@ var RU = Strings{
 				return "Сервер можно подменить переменной DOPE_URL, токен можно подменить переменной DOPE_TOKEN."
 			},
 			Fest: func() string {
-				return "  fest      фест целиком: настройки, игры, ростер (dope-cli fest <id|slug>)"
+				return "  fest      фест целиком: настройки, игры, составы (dope-cli fest <id|slug>)"
 			},
 			Fests: func() string { return "  fests     мои фесты" },
 			FlagFile: func() string {
@@ -222,7 +232,7 @@ var RU = Strings{
 		},
 		Roster: EditRosterStrings{
 			Immutable: func() string {
-				return "команды загружаются из rating.chgk.info; чтобы изменить список, переимпортируйте участников"
+				return "Список команд приходит с турнирного сайта. Чтобы его изменить, повторите импорт."
 			},
 		},
 	},
@@ -312,7 +322,7 @@ var RU = Strings{
 				return "Выберите участника из списка или впишите название."
 			},
 			Played: func(name string) string {
-				return fmt.Sprintf("«%s» уже играет в этой игре, поэтому его нельзя убрать, заменить, переименовать или передвинуть.", name)
+				return fmt.Sprintf("«%s» уже играет в начатом бою, поэтому в списке этого участника менять нельзя.", name)
 			},
 			RenameFest: func() string {
 				return "Переименовать здесь можно только разового участника. Команду феста переименуйте в списке команд феста, тройку на странице «Тройки»."
@@ -341,7 +351,7 @@ var RU = Strings{
 		},
 		Import: EntrantsImportStrings{
 			ConfirmFresh: func() string {
-				return "Загрузить список заново из источника без ваших правок? Правки пропадут."
+				return "Загрузить список заново? Ваши правки пропадут."
 			},
 			Done: func(n int) string {
 				return fmt.Sprintf("В списке %d %s.", n, core.Plural("ru", n, "участник", "участника", "участников"))
@@ -361,7 +371,7 @@ var RU = Strings{
 			KindAddTeam:      func() string { return "Добавить команду" },
 			KindCity:         func() string { return "Изменить город команды" },
 			KindFlags:        func() string { return "Изменить зачёты команды" },
-			KindMovePlayer:   func() string { return "Игрок за другую команду" },
+			KindMovePlayer:   func() string { return "Перевести игрока в другую команду" },
 			KindRemovePlayer: func() string { return "Убрать игрока" },
 			KindRemoveTeam:   func() string { return "Убрать команду" },
 			KindRename:       func() string { return "Переименовать команду" },
@@ -406,10 +416,10 @@ var RU = Strings{
 			Clear:        func() string { return "Очистить" },
 			ClearConfirm: func() string { return "Убрать из списка все команды?" },
 			Cycle: func() string {
-				return "Так не получится: эта игра сама берёт команды из выбранной."
+				return "Так нельзя: выбранная игра сама получает команды из этой. Выберите другой источник."
 			},
 			DropListConfirm: func() string {
-				return "Отдельный список пропадёт, и игра снова будет брать команды из источника. Продолжить?"
+				return "Удалить отдельный список? Игра снова будет получать команды из источника."
 			},
 			Edit:  func(team string) string { return fmt.Sprintf("Изменить «%s»", team) },
 			Empty: func() string { return "В игре пока нет команд." },
@@ -453,7 +463,7 @@ var RU = Strings{
 				return fmt.Sprintf("%d %s в игре", n, core.Plural("ru", n, "команда", "команды", "команд"))
 			},
 			Tethered: func() string {
-				return "Эта игра берёт составы из источника: игроков меняют оверрайды на вкладке «Участники»."
+				return "Составы этой игры приходят из источника. Чтобы поменять игроков, добавьте оверрайд на вкладке «Участники»."
 			},
 			XlsxImport: func() string { return "Загрузить из xlsx" },
 			XlsxSample: func() string { return "Скачать образец xlsx" },
@@ -471,10 +481,8 @@ var RU = Strings{
 			DeclinedLabel: func(name string) string { return fmt.Sprintf("Отказ: %s", name) },
 			Down:          func() string { return "Ниже" },
 			OneOff:        func() string { return "разовый" },
-			Played: func() string {
-				return "Уже играет: убрать, заменить, переименовать или передвинуть нельзя"
-			},
-			Remove: func() string { return "Убрать из списка" },
+			Played:        func() string { return "Уже играет в бою, менять нельзя" },
+			Remove:        func() string { return "Убрать из списка" },
 			RemoveConfirm: func(name string) string {
 				return fmt.Sprintf("Убрать «%s» из списка участников?", name)
 			},
@@ -513,7 +521,7 @@ var RU = Strings{
 				return fmt.Sprintf("Сетка осталась прежней: %s", reason)
 			},
 			MovesDropped: func(n string) string {
-				return fmt.Sprintf("Список загружен из другого источника, поэтому ручные перестановки (%s) не применены. Добавленные и убранные вручную участники учтены.", n)
+				return fmt.Sprintf("Список загружен из другого источника, а у него свой порядок, поэтому ручные перестановки (%s) сбросились. Участники, которых вы добавили или убрали вручную, остались как есть.", n)
 			},
 			Resizes: func() string {
 				return "Пока в игре нет результатов, сетка строится заново под список, если схема это позволяет. Если нет, сетка остаётся прежней, а лишние участники ждут в листе ожидания."
@@ -522,7 +530,7 @@ var RU = Strings{
 				return fmt.Sprintf("Мест в сетке: %s, занято %s. Всего в списке без отказавшихся: %s.", size, seated, active)
 			},
 			Unranked: func(names string) string {
-				return fmt.Sprintf("Посеяны последними, потому что никого из их игроков нет в составах фестиваля: %s.", names)
+				return fmt.Sprintf("Посеяны последними, потому что их игроков нет в составах феста: %s.", names)
 			},
 		},
 		Tab:         func() string { return "Участники" },
@@ -611,9 +619,9 @@ var RU = Strings{
 			Rating:      func() string { return "Р" },
 			Seed:        func() string { return "Посев" },
 			Stage:       func() string { return "Баллы" },
-			Taken:       func() string { return "Взятые" },
-			TakenBase:   func() string { return "Взятые б/п" },
-			TakenShare:  func() string { return "% взятых" },
+			Taken:       func() string { return "Верные" },
+			TakenBase:   func() string { return "Верные б/ш" },
+			TakenShare:  func() string { return "% верных" },
 			Tiebreak:    func() string { return "П" },
 			Wins:        func() string { return "Победы" },
 		},
@@ -655,7 +663,7 @@ var RU = Strings{
 			Add:            func() string { return "Добавить" },
 			AddPlaceholder: func() string { return "Имя и фамилия" },
 			Cancel:         func() string { return "Отмена" },
-			Empty:          func() string { return "В составе должен быть хотя бы один игрок." },
+			Empty:          func() string { return "Добавьте в состав хотя бы одного игрока." },
 			Failed:         func() string { return "Не удалось сохранить состав." },
 			Hint: func() string {
 				return "Изменения касаются только этой игры. Составы в фесте и в других играх остаются прежними."
@@ -663,11 +671,9 @@ var RU = Strings{
 			Label: func(team string) string {
 				return fmt.Sprintf("Изменить состав команды «%s»", team)
 			},
-			Locked: func() string {
-				return "Уже играл в этой игре, поэтому убрать нельзя"
-			},
+			Locked: func() string { return "Есть результаты в этой игре, убрать нельзя" },
 			PlayerHasResults: func(player string) string {
-				return fmt.Sprintf("%s уже играл в этой игре, поэтому из состава его не убрать.", player)
+				return fmt.Sprintf("%s: уже есть результаты в этой игре, поэтому из состава не убрать.", player)
 			},
 			PlayerTwice: func(player string) string { return fmt.Sprintf("%s уже есть в составе.", player) },
 			Remove:      func(player string) string { return fmt.Sprintf("Убрать: %s", player) },
@@ -703,7 +709,7 @@ var RU = Strings{
 			AddPlaceholder: func() string { return "Имя и фамилия" },
 			BaseRoster:     func() string { return "Добавить БС" },
 			BaseRosterFailed: func() string {
-				return "Не удалось получить базовый состав с rating.chgk.info."
+				return "Не удалось получить базовый состав с турнирного сайта. Попробуйте ещё раз."
 			},
 			Cancel: func() string { return "Отмена" },
 			City:   func() string { return "Город" },
@@ -724,13 +730,11 @@ var RU = Strings{
 				return "Эта команда добавлена вручную, импорт её не трогает."
 			},
 			HintRating: func() string {
-				return "Правки сохранятся при повторном импорте из rating.chgk.info."
+				return "Правки сохранятся при повторном импорте с турнирного сайта."
 			},
-			MovesFrom: func(team string) string { return fmt.Sprintf("сейчас в «%s»", team) },
-			Name:      func() string { return "Название" },
-			NameHint: func() string {
-				return "Можно указать разовое название — оно будет только в этом фесте."
-			},
+			MovesFrom:  func(team string) string { return fmt.Sprintf("сейчас в «%s»", team) },
+			Name:       func() string { return "Название" },
+			NameHint:   func() string { return "Название действует только в этом фесте." },
 			NoRatingId: func() string { return "без ID" },
 			OfflineHint: func() string {
 				return "Нет сети, поэтому поиск по турнирному сайту не работает. Добавьте игроков кнопкой «Добавить игрока без ID», организатор найдёт их потом."
@@ -742,7 +746,7 @@ var RU = Strings{
 			RatingId:    func(id string) string { return fmt.Sprintf("ID %s", id) },
 			RatingTeam:  func() string { return "Команда с турнирного сайта" },
 			RatingTeamHint: func() string {
-				return "Необязательно. Если команды нет на турнирном сайте, просто заполните название ниже."
+				return "Если команды нет на турнирном сайте, впишите название ниже."
 			},
 			RatingTeamOf:          func(id string) string { return fmt.Sprintf("ID на турнирном сайте: %s", id) },
 			RatingTeamPicked:      func(team string, id string) string { return fmt.Sprintf("%s, ID %s", team, id) },
@@ -768,8 +772,8 @@ var RU = Strings{
 	Festaccess: FestaccessStrings{
 		Add: FestaccessAddStrings{
 			CreatorExists:    func() string { return "создатель уже есть в доступе" },
-			NicknameRequired: func() string { return "введите никнейм" },
-			RoleInvalid:      func() string { return "для нового доступа выберите admin или host" },
+			NicknameRequired: func() string { return "впишите логин" },
+			RoleInvalid:      func() string { return "выберите роль: админ (admin) или ведущий (host)" },
 			UserNotFound: func(name string) string {
 				return fmt.Sprintf("пользователь \"%s\" не найден", name)
 			},
@@ -794,7 +798,7 @@ var RU = Strings{
 		Invite: FestaccessInviteStrings{
 			Broken: func() string { return "Ссылка не работает." },
 			Exhausted: func() string {
-				return "По этой ссылке уже вошло столько людей, сколько было можно. Попросите у организаторов новую."
+				return "По этой ссылке больше нельзя войти: места закончились. Попросите у организаторов новую."
 			},
 			Expired: func() string {
 				return "Срок действия ссылки истёк. Попросите у организаторов новую."
@@ -830,7 +834,9 @@ var RU = Strings{
 			JuryNeedsSynch: func() string {
 				return "Жюри бывает только у синхрона: на обычном фесте нет спорных ответов."
 			},
-			RoleInvalid: func() string { return "роль должна быть admin, host или game_jury" },
+			RoleInvalid: func() string {
+				return "роль бывает только такая: админ (admin), ведущий (host) или жюри игры (game_jury)"
+			},
 		},
 	},
 	Gallery: GalleryStrings{
@@ -892,9 +898,7 @@ var RU = Strings{
 			ParsePasted: func(err string) string {
 				return fmt.Sprintf("не удалось разобрать схему ЭК: %s", err)
 			},
-			Unsupported: func() string {
-				return "очистка не поддерживается для этого типа игры"
-			},
+			Unsupported: func() string { return "Игру этого типа очистить нельзя." },
 		},
 		Create: GamebuildCreateStrings{
 			KdTablesPrime: func(n string) string {
@@ -908,7 +912,7 @@ var RU = Strings{
 			},
 			SchemeRequired: func() string { return "опишите схему игры" },
 			SeedUnknown: func(seed string) string {
-				return fmt.Sprintf("seed: %s — не random, не xlsx, не players и не код игры этого феста", seed)
+				return fmt.Sprintf("seed: %s: такого источника нет. Нужен random, xlsx, players или код игры этого феста", seed)
 			},
 			WholeRoster: func(name string) string {
 				return fmt.Sprintf("В игре «%s» играют все команды феста, под теми же номерами. Снимите отметки в «Составе игры», а тех, кто не играет, отметьте во вкладке «Отказы» на странице игры.", name)
@@ -936,7 +940,7 @@ var RU = Strings{
 				return "Эта игра создана из вставленного JSON, у неё нет схемы. Её сетку поменять нельзя. Чтобы сыграть по другой сетке, создайте новую игру со схемой."
 			},
 			StartedBouts: func(names string) string {
-				return fmt.Sprintf("нельзя менять начатые бои: %s — уберите их изменения или снимите отметку «Закончен» и очистите протокол", names)
+				return fmt.Sprintf("Бои %s уже начались, их менять нельзя. Сотрите в них изменения или снимите отметку «Закончен» и очистите протокол.", names)
 			},
 		},
 		Seating: GamebuildSeatingStrings{
@@ -946,18 +950,16 @@ var RU = Strings{
 			KindTeam: func(name string) string {
 				return fmt.Sprintf("%s — команда, а в этой игре за столом сидят игроки", name)
 			},
-			NeedPlayers: func() string {
-				return "для личной игры нужны игроки в ростере феста"
-			},
+			NeedPlayers: func() string { return "для личной игры в фесте нужны игроки" },
 			NeedTroikas: func() string {
-				return "для Тройки нужны хотя бы две тройки — заведите их на странице «Тройки»"
+				return "для Тройки нужны хотя бы две тройки. Заведите их на странице «Тройки»"
 			},
 			NeedTwo: func() string {
 				return "для схемы нужны хотя бы два участника в фесте"
 			},
 			UnknownParticipant: func(n string) string { return fmt.Sprintf("участника %s нет в этом фесте", n) },
 			Unnumbered: func() string {
-				return "перед созданием игры пронумеруйте участников феста"
+				return "сначала пронумеруйте участников феста, потом создавайте игру"
 			},
 		},
 	},
@@ -1005,10 +1007,10 @@ var RU = Strings{
 			BarNoTasksBefore: func(n string, name string) string {
 				return fmt.Sprintf("строка %s, %s: «|» без заданий перед ним", n, name)
 			},
-			DomainEmpty: func() string { return "пустой домен {}" },
+			DomainEmpty: func() string { return "пустые скобки {}: впишите значения" },
 			Label:       func() string { return "Мультиигры" },
 			LabelRepeated: func(spec string) string {
-				return fmt.Sprintf("\"%s\" — название даётся одному заданию, без xN", spec)
+				return fmt.Sprintf("\"%s\": название даётся одному заданию, без xN", spec)
 			},
 			LineExpected: func(n string) string {
 				return fmt.Sprintf("строка %s: жду «Имя: {значения}xN»", n)
@@ -1017,42 +1019,42 @@ var RU = Strings{
 				return fmt.Sprintf("строка %s, %s: %s", n, name, msg)
 			},
 			MetricUnknown: func(metric string, known string) string {
-				return fmt.Sprintf("%s не считается — есть %s", metric, known)
+				return fmt.Sprintf("%s: такой метрики нет. Есть: %s", metric, known)
 			},
 			NoGames: func() string { return "ни одной мини-игры" },
 			NoTasks: func(n string, name string) string {
 				return fmt.Sprintf("строка %s, %s: ни одного задания", n, name)
 			},
 			NotANumber: func(domain string, item string) string {
-				return fmt.Sprintf("%s — \"%s\" не число", domain, item)
+				return fmt.Sprintf("%s: \"%s\" не число", domain, item)
 			},
 			RangeDescending: func(domain string) string {
-				return fmt.Sprintf("%s — диапазон читается снизу вверх", domain)
+				return fmt.Sprintf("%s: пишите диапазон от меньшего к большему", domain)
 			},
 			RangeTooWide: func(domain string, max string) string {
-				return fmt.Sprintf("%s — диапазон шире %s значений", domain, max)
+				return fmt.Sprintf("%s: диапазон шире %s значений", domain, max)
 			},
 			RepeatCount: func(spec string) string {
-				return fmt.Sprintf("\"%s\" — повтор xN считается от 1", spec)
+				return fmt.Sprintf("\"%s\": повтор xN считается от 1", spec)
 			},
 			ReshapeDropsGame: func(name string) string {
-				return fmt.Sprintf("Мини-игра «%s» с результатами исчезает. Её результаты нужно сначала стереть.", name)
+				return fmt.Sprintf("Мини-игры «%s» нет в новом списке, а результаты в ней есть. Сначала сотрите их.", name)
 			},
 			ReshapeDropsTask: func(name string, n string) string {
 				return fmt.Sprintf("В мини-игре «%s» есть результат в задании %s, а такого задания больше нет.", name, n)
 			},
 			ReshapeOutOfDomain: func(name string, n string, value string) string {
-				return fmt.Sprintf("В мини-игре «%s» в задании %s стоит %s, а теперь там нельзя столько.", name, n, value)
+				return fmt.Sprintf("В мини-игре «%s» в задании %s стоит %s, а новое описание такого значения не допускает. Сначала исправьте результат.", name, n, value)
 			},
 			SpecExpected: func(spec string) string {
-				return fmt.Sprintf("\"%s\" — жду {значения} или {a-b}, можно с xN", spec)
+				return fmt.Sprintf("\"%s\": нужно {значения} или {a-b}, можно с xN", spec)
 			},
 		},
 		MultiGuest: GamesMultiGuestStrings{
 			Entered: func(name string) string {
 				return fmt.Sprintf("У команды «%s» уже есть баллы или отказ. Чтобы убрать её, сначала сотрите баллы и снимите отказ.", name)
 			},
-			NameMissing: func() string { return "Напишите название команды." },
+			NameMissing: func() string { return "Впишите название команды." },
 			NameTaken: func(name string) string {
 				return fmt.Sprintf("В игре уже есть команда «%s».", name)
 			},
@@ -1064,7 +1066,7 @@ var RU = Strings{
 		Od: GamesOdStrings{
 			Label: func() string { return "ЧГК" },
 			ToursDropAnswers: func(total string, questions string) string {
-				return fmt.Sprintf("В новых турах %s вопросов, а ответы или отметки есть и на вопросах %s. Сначала очистите их.", total, questions)
+				return fmt.Sprintf("В новых турах вопросов: %s, а ответы или отметки есть и на вопросах %s. Сначала очистите их.", total, questions)
 			},
 		},
 		Si: GamesSiStrings{
@@ -1136,28 +1138,24 @@ var RU = Strings{
 			AuditLink:         func() string { return "История изменений" },
 			AuditMuted:        func() string { return "откат состояния" },
 			BulkApply:         func() string { return "Применить" },
-			BulkDataLabel:     func() string { return "Данные" },
-			BulkDoneNotice: func(n string) string {
-				return fmt.Sprintf("Массовое действие выполнено: %s.", n)
-			},
-			BulkLabel: func() string { return "Массовое действие" },
-			CancelBtn: func() string { return "Отмена" },
-			ClearBtn:  func() string { return "Очистить" },
+			BulkDataLabel:     func() string { return "Строки вида логин:роль" },
+			BulkDoneNotice:    func(n string) string { return fmt.Sprintf("Готово, применено строк: %s.", n) },
+			BulkLabel:         func() string { return "Доступ списком" },
+			CancelBtn:         func() string { return "Отмена" },
+			ClearBtn:          func() string { return "Очистить" },
 			ClearConfirm: func() string {
-				return "Очистить игру? Будут удалены все результаты, список участников вместе с отказами и посев: игра вернётся в исходное состояние, и отказы придётся отметить заново. Настройки и ссылка сохранятся."
+				return "Очистить игру? Удалятся результаты, посев и список участников с отказами. Настройки и ссылка останутся."
 			},
 			ColGames:            func() string { return "Игры" },
-			ColNickname:         func() string { return "Никнейм" },
+			ColNickname:         func() string { return "Логин" },
 			ColRole:             func() string { return "Роль" },
 			ColVenues:           func() string { return "Площадки" },
 			DeleteAccessConfirm: func(name string) string { return fmt.Sprintf("Удалить доступ для %s?", name) },
 			DeleteBtn:           func() string { return "Удалить" },
 			DeleteConfirm: func() string {
-				return "Удалить турнир? Все игры, команды и результаты будут удалены."
+				return "Удалить фест? Его игры, команды и результаты удалятся вместе с ним."
 			},
-			DeleteGameConfirm: func() string {
-				return "Удалить игру? Все результаты этой игры будут потеряны."
-			},
+			DeleteGameConfirm: func() string { return "Удалить игру вместе с результатами?" },
 			DeleteNote: func() string {
 				return "Удаление убирает фест со всеми играми, командами и результатами."
 			},
@@ -1172,7 +1170,7 @@ var RU = Strings{
 			ErrorKindInvalid:   func() string { return "Такого типа турнира нет." },
 			ErrorSlugInvalid:   func(err string) string { return fmt.Sprintf("Slug: %s", err) },
 			ErrorSlugTaken:     func() string { return "Slug уже занят." },
-			ErrorTitleRequired: func() string { return "Название обязательно." },
+			ErrorTitleRequired: func() string { return "Впишите название." },
 			GamesEmpty:         func() string { return "Игр пока нет." },
 			GamesEvery:         func() string { return "все игры" },
 			GamesNoneHint:      func() string { return "ничего не отмечено — ведёт все игры" },
@@ -1180,14 +1178,14 @@ var RU = Strings{
 			JumpLabel:          func() string { return "Страница зрителя" },
 			JumpTitle:          func() string { return "Открыть зрительскую страницу" },
 			KindImportFailed: func(err string) string {
-				return fmt.Sprintf("Тип турнира поменян, но площадки с rating.chgk.info не загрузились: %s Загрузите команды на странице «Команды».", err)
+				return fmt.Sprintf("Тип турнира изменился, но площадки с турнирного сайта не загрузились: %s Загрузите команды на странице «Команды».", err)
 			},
 			NewVenueNone:      func() string { return "Площадка ведущего" },
 			PageTitle:         func(title string) string { return fmt.Sprintf("%s · ведущий", title) },
 			PublicLabel:       func() string { return "Публичный" },
 			RatingExportLink:  func() string { return "Выгрузить на турнирный сайт" },
 			RatingExportMuted: func() string { return "составы и ответы ОД" },
-			RatingStatusNone:  func() string { return "нет rating ID" },
+			RatingStatusNone:  func() string { return "нет ID турнира" },
 			ReorderFailed: func() string {
 				return "Не удалось сохранить порядок игр. Обновите страницу и попробуйте ещё раз."
 			},
@@ -1263,7 +1261,7 @@ var RU = Strings{
 			ErrorShapeNotEditable: func(kind string) string { return fmt.Sprintf("У игры типа %s нет мини-игр.", kind) },
 			ErrorSlugInvalid:      func(err string) string { return fmt.Sprintf("Slug: %s", err) },
 			ErrorSlugTaken:        func() string { return "Slug уже занят в этом фесте." },
-			ErrorTitleRequired:    func() string { return "Название обязательно." },
+			ErrorTitleRequired:    func() string { return "Впишите название." },
 			ErrorTours: func(tours string, questions string) string {
 				return fmt.Sprintf("Впишите, сколько вопросов в каждом туре, через пробел, например «15 15 15». Туров не больше %s, вопросов в туре от 1 до %s.", tours, questions)
 			},
@@ -1271,9 +1269,7 @@ var RU = Strings{
 			EsHint: func() string {
 				return "Тот же язык схем, что у ЭК. players — сколько игроков команда выводит на тему (по умолчанию 3, можно по раундам: players.r3: 2)."
 			},
-			GridWidthLabel: func() string {
-				return "Ширина боя на Сетке, px (пусто — по умолчанию, 240)"
-			},
+			GridWidthLabel: func() string { return "Ширина боя на Сетке, px (по умолчанию 240)" },
 			HamsaHint: func() string {
 				return "Тот же язык схем. kind: placement — групповой этап, где команды не вылетают, а везут места дальше: раунд 1 сеет полосами посева, каждый следующий сажает за стол k места k всех столов, а остатки разыгрываются жребием на Сетке. Письменный отбор играется отдельной игрой КСИ; чтобы посеять отсюда, добавьте [init] seed: <код той игры>."
 			},
@@ -1281,7 +1277,7 @@ var RU = Strings{
 				return fmt.Sprintf("[defaults]\nvenues: [А, Б, В]\n\n[scheme]\ntitle: Групповой этап\nkind: placement\nparticipants: %s\nmatch_size: 4\nrounds: 2\ntitle.r1: Игра №1\ntitle.r2: Игра №2\nproceeding_participants: 4\nsorting: [place_sum, total, first, seed]\n---\ntitle: Финал\nkind: flat\nparticipants: 4\nreseed: true\nstats_from: [s1]\nsorting: [place_sum, total, first, seed]\nshootout: true\n", n)
 			},
 			KdHint: func() string {
-				return "Столы играют как команды ОД, а игроки пересаживаются по маршрутным листам. Число столов — простое (7, 11, 13, 17, 19, 23, 29…) и не меньше числа туров, иначе двое игроков встретятся за одним столом дважды. Игроков регистрируют после создания, на вкладке «Игроки»."
+				return "Столы играют как команды ОД, а игроки пересаживаются по маршрутным листам. Число столов должно быть простым (7, 11, 13, 17, 19, 23, 29…) и не меньше числа туров, иначе двое игроков встретятся за одним столом дважды. Игроков регистрируют после создания, на вкладке «Игроки»."
 			},
 			KdTablesLabel: func() string { return "Количество столов" },
 			MinigamesHint: func() string {
@@ -1300,7 +1296,7 @@ var RU = Strings{
 			MultiSortingLabel: func() string {
 				return "Что решает при равном итоге (необязательно)"
 			},
-			OdMinusBonusLabel: func() string { return "Бонус за взятый тур целиком" },
+			OdMinusBonusLabel: func() string { return "Бонус за тур, в котором все ответы верные" },
 			OdMinusWrongLabel: func() string { return "Штраф за неправильный ответ" },
 			OdQuestionsLabel:  func() string { return "Количество вопросов в туре" },
 			OdRatingLabel: func() string {
@@ -1312,7 +1308,7 @@ var RU = Strings{
 			},
 			OutsideLabel: func() string { return "Вне зачёта" },
 			RebuildHint: func() string {
-				return "Пересборка меняет только бои, в которых ещё ничего не внесено. Бой с внесёнными данными должен остаться таким же, иначе новая схема не применится."
+				return "Новая схема меняет только бои, в которых ещё ничего не внесено. Если она затронет бой с результатами, сохранить её не получится."
 			},
 			SaveSubmit:  func() string { return "Сохранить" },
 			SchemeLabel: func() string { return "Схема" },
@@ -1442,7 +1438,7 @@ var RU = Strings{
 		},
 		Multifest: HostMultifestStrings{
 			KindHint: func() string {
-				return "В строгом синхроне загрузка команд с rating.chgk.info раскладывает их по площадкам и заводит каждой площадке свою игру. Если поменять тип, игры турнира удалятся."
+				return "В строгом синхроне загрузка команд с турнирного сайта раскладывает их по площадкам и заводит каждой площадке свою игру. Если поменять тип, игры турнира удалятся."
 			},
 			KindLabel:   func() string { return "Тип турнира" },
 			KindMulti:   func() string { return "Несколько очных турниров" },
@@ -1512,7 +1508,7 @@ var RU = Strings{
 			DescriptionLabel:  func() string { return "Описание (markdown)" },
 			EndDateLabel:      func() string { return "Дата окончания" },
 			ErrorIntRange: func(field string, min string, max string) string {
-				return fmt.Sprintf("%s должно быть от %s до %s", field, min, max)
+				return fmt.Sprintf("%s: нужно число от %s до %s", field, min, max)
 			},
 			FestGamesEmpty:             func() string { return "В этом фесте пока нет игр." },
 			FestRowUnlisted:            func(title string) string { return fmt.Sprintf("%s · непубличный", title) },
@@ -1530,7 +1526,7 @@ var RU = Strings{
 			JumpTitle:                  func() string { return "Открыть зрительскую страницу" },
 			LandingCrumb:               func() string { return "Мои фесты" },
 			LandingTitle:               func(name string) string { return fmt.Sprintf("Мои фесты · %s", name) },
-			LogoutSubmit:               func() string { return "Разлогиниться" },
+			LogoutSubmit:               func() string { return "Выйти" },
 			MergedGame:                 func(title string) string { return fmt.Sprintf("%s (сводная)", title) },
 			PasswordChangeSubmit:       func() string { return "Сменить пароль" },
 			PasswordConfirmPlaceholder: func() string { return "Повторите новый пароль" },
@@ -1543,9 +1539,11 @@ var RU = Strings{
 			PublicIndexEmpty:           func() string { return "Нет публичных фестов." },
 			PublicIndexTitle:           func() string { return "Фесты" },
 			PublicLabel:                func() string { return "Публичный" },
-			RatingIdLabel:              func() string { return "rating.chgk.info ID (опционально)" },
-			RatingTokenEmpty:           func() string { return "Вставьте токен." },
-			RatingTokenForget:          func() string { return "Удалить токен" },
+			RatingIdLabel: func() string {
+				return "ID турнира на турнирном сайте (необязательно)"
+			},
+			RatingTokenEmpty:  func() string { return "Вставьте токен." },
+			RatingTokenForget: func() string { return "Удалить токен" },
 			RatingTokenForgetConfirm: func() string {
 				return "Удалить токен? dope больше не сможет выгружать ваши фесты на турнирный сайт."
 			},
@@ -1559,7 +1557,7 @@ var RU = Strings{
 				return fmt.Sprintf("Токен сохранён %s, его последние символы: %s.", at, tail)
 			},
 			RatingTokenSubhead:    func() string { return "Токен турнирного сайта" },
-			StartDateLabel:        func() string { return "Дата начала (YYYY-MM-DD)" },
+			StartDateLabel:        func() string { return "Дата начала (ГГГГ-ММ-ДД)" },
 			TitleLabel:            func() string { return "Название" },
 			TokenCreateSubmit:     func() string { return "Создать токен" },
 			TokenExpired:          func() string { return "срок истёк" },
@@ -1594,7 +1592,7 @@ var RU = Strings{
 			AskLabel:      func(team string, fact string) string { return fmt.Sprintf("%s, %s", team, fact) },
 			BackToPreview: func() string { return "Вернуться к выгрузке" },
 			BadChoice: func(name string) string {
-				return fmt.Sprintf("Для %s выбран непонятный вариант. Выберите его из списка.", name)
+				return fmt.Sprintf("Для %s выбран вариант не из списка. Выберите вариант из списка.", name)
 			},
 			ChoiceCandidate: func(name string, id string) string { return fmt.Sprintf("%s, ID %s", name, id) },
 			ChoiceDope:      func(value string) string { return fmt.Sprintf("Версия dope: %s", value) },
@@ -1628,7 +1626,7 @@ var RU = Strings{
 				return "Записать выбранные ID в составы? Новые команды и игроки появятся на турнирном сайте."
 			},
 			Lead: func() string {
-				return "dope сравнит составы, зачёты и ответы в ОД каждой команды с турнирным сайтом и отправит туда только то, что поменялось в dope. Что поменяли только на сайте, там и останется, а составы и зачёты dope загрузит к себе. Если команду поменяли и в dope, и на сайте, выберите, чья версия верна. Новые команды каждой площадки попадут в заявку её представителя. Сначала посмотрите, что уйдёт, а потом нажмите «Выгрузить»."
+				return "dope сравнит составы, зачёты и ответы ОД с турнирным сайтом. На сайт уйдёт то, что поменялось в dope, а в dope придут составы и зачёты, которые поменялись на сайте. Если команду меняли и там, и тут, выберите, чья версия верна. Новые команды площадки попадут в заявку её представителя. Проверьте список ниже и нажмите «Выгрузить»."
 			},
 			MoveLine: func(team string, venue string) string {
 				return fmt.Sprintf("%s уже есть на сайте в другой заявке. Её перенесут в заявку площадки %s.", team, venue)
@@ -1658,7 +1656,7 @@ var RU = Strings{
 			NoTown: func(team string) string {
 				return fmt.Sprintf("Чтобы создать команду %s на турнирном сайте, укажите в dope её город так, как он назван на сайте.", team)
 			},
-			NoVenue: func() string { return "Команда не на площадке." },
+			NoVenue: func() string { return "У команды не выбрана площадка." },
 			NotFestOd: func() string {
 				return "Выгрузить можно только ОД всех команд феста."
 			},
@@ -1668,18 +1666,18 @@ var RU = Strings{
 			OpenTournament: func() string { return "Открыть турнир на сайте" },
 			PlayerFlag:     func(name string, flag string) string { return fmt.Sprintf("%s (%s)", name, flag) },
 			QuestionsDiffer: func(dope string, site string) string {
-				return fmt.Sprintf("В игре %s вопросов, а на турнирном сайте %s. Пока число вопросов не совпадёт, результаты не выгрузить.", dope, site)
+				return fmt.Sprintf("Вопросов в игре: %s, на турнирном сайте: %s. Пока число не совпадёт, результаты не выгрузить.", dope, site)
 			},
 			Representative: func(name string, id string, request string) string {
 				return fmt.Sprintf("Представитель %s (ID %s), заявка %s", name, id, request)
 			},
 			ResultsNote: func(teams string, questions string) string {
-				return fmt.Sprintf("Ответы уйдут для %s команд, по %s вопросов у каждой.", teams, questions)
+				return fmt.Sprintf("Уйдут ответы команд: %s, вопросов у каждой: %s.", teams, questions)
 			},
 			RostersSubhead: func(tournament string) string { return fmt.Sprintf("Составы, турнир %s", tournament) },
 			Send:           func() string { return "Выгрузить" },
 			SendConfirm: func(teams string) string {
-				return fmt.Sprintf("Выгрузить составы и ответы %s команд на турнирный сайт?", teams)
+				return fmt.Sprintf("Выгрузить на турнирный сайт составы и ответы команд (%s)?", teams)
 			},
 			Sent: func(rosters string, flags string, results string) string {
 				return fmt.Sprintf("Отправлено составов: %s, зачётов: %s, ответов: %s.", rosters, flags, results)
@@ -1689,7 +1687,7 @@ var RU = Strings{
 			},
 			SentSubhead: func() string { return "Выгружено" },
 			SentTaken: func(n string) string {
-				return fmt.Sprintf("Составов и зачётов, которые dope взял с турнирного сайта: %s.", n)
+				return fmt.Sprintf("Загружено с турнирного сайта составов и зачётов: %s.", n)
 			},
 			SiteRefused: func(message string) string {
 				return fmt.Sprintf("Турнирный сайт отказал: %s", message)
@@ -1716,7 +1714,7 @@ var RU = Strings{
 				return fmt.Sprintf("Выберите версию во всех расхождениях: осталось %s.", n)
 			},
 			Unfinished: func(done string, total string) string {
-				return fmt.Sprintf("Закрыто %s вопросов из %s. Незакрытые вопросы уйдут как не взятые.", done, total)
+				return fmt.Sprintf("Закрыто вопросов: %s из %s. На остальные вопросы уйдут пустые ответы.", done, total)
 			},
 			UnknownHint: func() string {
 				return "Выберите, кто это на турнирном сайте, или создайте там новую команду или игрока. dope запишет ID в составы феста, и после этого они уйдут при выгрузке. Созданные команды и игроки останутся на турнирном сайте."
@@ -1725,7 +1723,7 @@ var RU = Strings{
 			UnknownSubhead: func() string { return "Нет ID турнирного сайта" },
 			UnknownTeam:    func(team string) string { return fmt.Sprintf("Команда «%s»", team) },
 			VenueUnfinished: func(venue string, done string, total string) string {
-				return fmt.Sprintf("Площадка %s закрыла %s вопросов из %s. Незакрытые вопросы уйдут как не взятые.", venue, done, total)
+				return fmt.Sprintf("Площадка %s: закрыто вопросов %s из %s. На остальные вопросы уйдут пустые ответы.", venue, done, total)
 			},
 		},
 		Roster: HostRosterStrings{
@@ -1742,14 +1740,14 @@ var RU = Strings{
 			ConflictChoiceDrop:  func() string { return "Удалить команду вместе с результатами" },
 			ConflictChoiceLabel: func() string { return "Что с ней сделать" },
 			ConflictChoiceMerge: func(id string, team string) string {
-				return fmt.Sprintf("Это она, новый ID %s: %s", id, team)
+				return fmt.Sprintf("Та же команда с новым ID %s: %s", id, team)
 			},
 			ConflictGames: func(games string) string { return fmt.Sprintf("Результаты есть: %s", games) },
 			ConflictHint: func() string {
-				return "Этих команд больше нет на турнирном сайте под тем же ID, а результаты у них уже есть. Если команде просто сменили ID, выберите её в списке новых команд — номер и результаты останутся. Если команда действительно снялась, выберите удаление."
+				return "Этих команд больше нет на турнирном сайте под тем же ID, а результаты у них уже есть. Если команде просто сменили ID, выберите её среди новых команд: номер и результаты перейдут к ней. Если команда снялась, выберите удаление."
 			},
 			ConflictNoCandidates: func() string {
-				return "В новом списке нет команд, которых ещё нет в фесте, — слить не с чем."
+				return "В новом списке нет новых команд, поэтому сопоставить её не с чем."
 			},
 			ConflictPlayer: func(player string, hand string, site string) string {
 				return fmt.Sprintf("%s: у вас в «%s», на сайте в «%s»", player, hand, site)
@@ -1759,15 +1757,15 @@ var RU = Strings{
 			ConflictTeam:     func(number string, team string) string { return fmt.Sprintf("№%s %s", number, team) },
 			ConflictTitle:    func() string { return "Команды с результатами уходят из списка" },
 			ConflictsHint: func() string {
-				return "На rating.chgk.info эти игроки теперь в других командах, а вы ставили их сами. Отмеченные перейдут в команду с сайта. Остальные останутся там, куда их поставили вы."
+				return "На турнирном сайте эти игроки теперь в других командах, а у вас они там, куда вы их поставили сами. Отмеченные перейдут в команду с сайта, остальные останутся на месте."
 			},
-			ConflictsTitle:        func() string { return "Спорные игроки" },
+			ConflictsTitle:        func() string { return "Игроки в разных командах" },
 			DeleteBtn:             func() string { return "Удалить" },
 			EditTeamLabel:         func(team string) string { return fmt.Sprintf("Изменить команду «%s»", team) },
 			ErrorFlagsForeignTeam: func(id string) string { return fmt.Sprintf("Команды %s нет в этом фесте.", id) },
 			ExportXlsxBtn:         func() string { return "Скачать xlsx" },
 			FlagsHint: func() string {
-				return "Зачёты команды пишутся через запятую: «Школ, Студ». На страницах ОД и КСИ по зачёту можно отфильтровать таблицу, а ЭС может брать в посев из ОД только команды одного зачёта. Зачёты, которые вы поменяли здесь, повторный импорт из rating.chgk.info не трогает."
+				return "Зачёты команды пишутся через запятую: «Школ, Студ». На страницах ОД и КСИ таблицу можно отфильтровать по зачёту, а посев ЭС из ОД можно ограничить одним зачётом. Зачёты, которые вы поменяли здесь, повторный импорт с турнирного сайта не трогает."
 			},
 			FlagsPlaceholder: func() string { return "Школ, Студ" },
 			FlagsSavedNotice: func() string { return "Зачёты сохранены." },
@@ -1782,7 +1780,7 @@ var RU = Strings{
 			},
 			ImportSubmit: func() string { return "Показать, что изменится" },
 			ImportUnchangedNotice: func(teams string, players string) string {
-				return fmt.Sprintf("Списки уже совпадают с турнирным сайтом — изменений нет. Команд: %s, игроков: %s.", teams, players)
+				return fmt.Sprintf("Списки уже совпадают с турнирным сайтом. Команд: %s, игроков: %s.", teams, players)
 			},
 			ImportVenuesNotice: func(n string) string { return fmt.Sprintf("Новых площадок: %s.", n) },
 			ImportXlsxBtn:      func() string { return "Загрузить из xlsx" },
@@ -1795,7 +1793,7 @@ var RU = Strings{
 			KeptRemovedTeams: func(n string) string { return fmt.Sprintf("убранных команд: %s", n) },
 			KeptRenamed:      func(n string) string { return fmt.Sprintf("переименований: %s", n) },
 			NeedRatingNote: func() string {
-				return "Сначала сохраните rating.chgk.info ID в свойствах феста."
+				return "Сначала укажите в свойствах феста ID турнира на турнирном сайте."
 			},
 			NumbersHint: func() string {
 				return "Номер команды стоит в столбце «№». Этот номер команда пишет на бланках. Чтобы поменять номер, исправьте его и нажмите «Сохранить»."
@@ -1824,10 +1822,10 @@ var RU = Strings{
 			PreviewTitle:      func() string { return "Что изменит импорт" },
 			RatingImportCrumb: func() string { return "Импорт участников" },
 			RatingImportNote: func() string {
-				return "Импорт обновит списки команд и игроков феста и список команд в ЧГК, КСИ и Мультииграх. Правки, которые вы сделали на странице команд, сохранятся. Сначала импорт покажет, что изменится, и только потом запишет. В ЭК и ЭС команды приходят из посева, поэтому их составы обновятся, когда вы снова импортируете посев. Оверрайды игроков сохранятся."
+				return "Импорт обновит команды и игроков феста и списки команд в ЧГК, КСИ и Мультииграх. Сначала он покажет, что изменится. Ваши правки на странице команд и оверрайды игроков сохранятся. Составы в ЭК и ЭС обновятся, когда вы снова загрузите посев."
 			},
 			RatingImportTitle: func(title string) string { return fmt.Sprintf("%s · импорт участников", title) },
-			RatingSource:      func(id string) string { return fmt.Sprintf("Источник: rating.chgk.info ID %s", id) },
+			RatingSource:      func(id string) string { return fmt.Sprintf("Источник: турнирный сайт, ID %s", id) },
 			SaveSubmit:        func() string { return "Сохранить" },
 			SavedNotice:       func() string { return "Номера и зачёты сохранены." },
 			SynchImportCrumb:  func() string { return "Импорт площадок" },
@@ -1838,13 +1836,13 @@ var RU = Strings{
 			TeamLabel:        func() string { return "Команда" },
 			TeamsCrumb:       func() string { return "Команды" },
 			TeamsEditHint: func() string {
-				return "Команду можно добавить, переименовать и поменять её состав прямо здесь. Повторный импорт из rating.chgk.info эти правки сохранит и перед записью покажет, что изменится."
+				return "Команду можно добавить, переименовать и поменять её состав прямо здесь. Повторный импорт с турнирного сайта эти правки сохранит и перед записью покажет, что изменится."
 			},
 			TeamsEditHintVenue: func() string {
 				return "Здесь команды ваших площадок. Чтобы поменять название или состав, нажмите на карандаш в строке команды. Номера команд меняются на странице площадки."
 			},
 			TeamsEmpty: func() string {
-				return "Команд пока нет. Загрузите их из rating.chgk.info или добавьте вручную."
+				return "Команд пока нет. Загрузите их с турнирного сайта или добавьте вручную."
 			},
 			TeamsEmptyVenue: func() string {
 				return "Команд пока нет. Добавьте их кнопкой «Добавить команду»."
@@ -1854,7 +1852,7 @@ var RU = Strings{
 				return "Импорт отменён: составы такие же, как до него."
 			},
 			UndoNote: func(at string) string {
-				return fmt.Sprintf("Последний импорт можно отменить, пока составы не правили вручную. Сохранено: %s.", at)
+				return fmt.Sprintf("Последний импорт (%s) можно отменить, пока составы не правили вручную.", at)
 			},
 			UndoSubmit: func() string { return "Отменить последний импорт" },
 		},
@@ -1867,7 +1865,7 @@ var RU = Strings{
 			AppliedHint: func() string {
 				return "Порядок подачи заявок: при равенстве средних и лучших сумм мест выше посев у тройки, подавшей заявку раньше. Новые тройки встают в конец в том порядке, в каком их добавили. Если этот номер занят другой тройкой, остальные сдвинутся."
 			},
-			AppliedInvalid: func() string { return "Номер заявки — целое число от 1." },
+			AppliedInvalid: func() string { return "Номер заявки должен быть целым числом от 1." },
 			AppliedLabel:   func() string { return "Номер заявки" },
 			ColApplied:     func() string { return "№ заявки" },
 			ColDivision:    func() string { return "Зачёт" },
@@ -1889,7 +1887,7 @@ var RU = Strings{
 			EditLabel: func() string { return "Изменить тройку" },
 			Empty:     func() string { return "Троек пока нет." },
 			GameFollows: func(game string, division string, n string) string {
-				return fmt.Sprintf("«%s» берёт %s. Сейчас их %s.", game, division, n)
+				return fmt.Sprintf("В «%s» играют %s, сейчас их %s.", game, division, n)
 			},
 			GameFrozen: func(game string) string {
 				return fmt.Sprintf("В «%s» уже есть результаты, поэтому новые тройки сами в неё не попадают. Добавить тройку можно на вкладке «Участники» этой игры. Замены игроков внутри тройки по-прежнему делаются здесь.", game)
@@ -1901,7 +1899,7 @@ var RU = Strings{
 				return fmt.Sprintf("Участников «%s» не удалось обновить: %s", game, problem)
 			},
 			GamesHint: func() string {
-				return "Игра «Тройка», в схеме которой есть строка division, сама берёт тройки своего зачёта: division: Студ — тройки зачёта «Студ», division: -Студ — все остальные. Пока в игре ничего не внесено, её участники меняются вместе с тройками на этой странице."
+				return "Игра «Тройка», в схеме которой есть строка division, сама загружает тройки своего зачёта: division: Студ — тройки зачёта «Студ», division: -Студ — все остальные. Пока в игре ничего не внесено, её участники меняются вместе с тройками на этой странице."
 			},
 			HeadTeamUnknown: func() string { return "Такой команды нет в фесте." },
 			Hint: func() string {
@@ -1919,7 +1917,7 @@ var RU = Strings{
 			},
 			NameMissing: func() string { return "У тройки нет названия." },
 			NameTaken: func(name string) string {
-				return fmt.Sprintf("Тройка «%s» уже есть — у двух троек названия не должны совпадать.", name)
+				return fmt.Sprintf("Тройка «%s» уже есть. Выберите другое название.", name)
 			},
 			PlayerN: func(n string) string { return fmt.Sprintf("Игрок %s", n) },
 			PlayerTwice: func(team string, player string) string {
@@ -1932,7 +1930,7 @@ var RU = Strings{
 			TeamHint: func() string {
 				return "Сначала здесь стоит команда, в которой играют хотя бы двое из тройки."
 			},
-			TeamNone: func() string { return "Ни за какую" },
+			TeamNone: func() string { return "Без команды" },
 			Title:    func(title string) string { return fmt.Sprintf("%s · тройки", title) },
 		},
 		Venue: HostVenueStrings{
@@ -1964,7 +1962,7 @@ var RU = Strings{
 		},
 		HandRoster: ImportsHandRosterStrings{
 			BaseRosterFailed: func() string {
-				return "Не удалось получить базовый состав с rating.chgk.info."
+				return "Не удалось получить базовый состав с турнирного сайта. Попробуйте ещё раз."
 			},
 			NameMissing: func() string { return "У команды нет названия." },
 			NameTaken: func(name string) string {
@@ -1974,10 +1972,10 @@ var RU = Strings{
 				return "Отменять нечего: импортов с сохранённым составом не было."
 			},
 			PlayerTwice: func(name string) string {
-				return fmt.Sprintf("%s записан в команду дважды.", name)
+				return fmt.Sprintf("%s: игрок записан в команду дважды.", name)
 			},
 			RatingTeamFixed: func() string {
-				return "У команды из импорта ID задаёт турнирный сайт."
+				return "ID этой команды меняется только на турнирном сайте."
 			},
 			RatingTeamTaken: func() string {
 				return "Эта команда с турнирного сайта уже есть в составах феста."
@@ -2007,7 +2005,7 @@ var RU = Strings{
 				return fmt.Sprintf("не удалось запросить турнирный сайт: %s", err)
 			},
 			MergeStale: func() string {
-				return "Список команд изменился, пока вы отвечали. Запустите импорт ещё раз."
+				return "Список команд изменился, пока вы выбирали. Запустите импорт ещё раз."
 			},
 			NoTeams: func() string { return "турнирный сайт не вернул команды" },
 			SquadTooBig: func(name string) string {
@@ -2041,7 +2039,7 @@ var RU = Strings{
 				return fmt.Sprintf("sorting: %s — игра %s такой метрики не считает", metric, code)
 			},
 			MultipleStandings: func(code string, n int) string {
-				return fmt.Sprintf("у игры %s %d %s — посев можно загрузить только из игры с одной таблицей", code, n, core.Plural("ru", n, "таблиц", "таблиц", "таблиц"))
+				return fmt.Sprintf("у игры %s %d %s, а посев можно загрузить только из игры с одной таблицей", code, n, core.Plural("ru", n, "таблица", "таблицы", "таблиц"))
 			},
 			NoNumberedTeams: func() string { return "в фесте нет пронумерованных команд" },
 			NoStandings:     func(code string) string { return fmt.Sprintf("у игры %s ещё нет таблицы", code) },
@@ -2050,7 +2048,7 @@ var RU = Strings{
 			PlayersUndeclared: func() string {
 				return "Посев по игрокам работает, только если схема игры его описывает ([init] seed: players)."
 			},
-			SchemeMissing: func() string { return "схема игры не объявляет посев ([init] seed)" },
+			SchemeMissing: func() string { return "в схеме игры не указан посев ([init] seed)" },
 			SchemeXlsx: func() string {
 				return "посев из xlsx: загрузите файл на вкладке посева"
 			},
@@ -2072,10 +2070,10 @@ var RU = Strings{
 			XlsxNoTeams:  func() string { return "в xlsx нет команд" },
 			XlsxOpen:     func(err string) string { return fmt.Sprintf("не удалось открыть xlsx: %s", err) },
 			XlsxPlayerUnknown: func(n string, name string) string {
-				return fmt.Sprintf("строка %s: игрок \"%s\" не найден в фесте", n, name)
+				return fmt.Sprintf("строка %s: в фесте нет игрока «%s»", n, name)
 			},
 			XlsxTeamUnknown: func(n string, name string) string {
-				return fmt.Sprintf("строка %s: команда \"%s\" не найдена в фесте", n, name)
+				return fmt.Sprintf("строка %s: в фесте нет команды «%s»", n, name)
 			},
 		},
 		SeedPlayers: ImportsSeedPlayersStrings{
@@ -2086,7 +2084,7 @@ var RU = Strings{
 				return fmt.Sprintf("seed.%s: %s — такой метрики игрока нет", name, over)
 			},
 			MetricUnknown: func(metric string, known string) string {
-				return fmt.Sprintf("sorting: %s не считается — есть %s", metric, known)
+				return fmt.Sprintf("sorting: %s: такой метрики нет. Есть: %s", metric, known)
 			},
 			MultipleStandings: func(code string) string {
 				return fmt.Sprintf("у игры %s несколько таблиц — посев по игрокам можно загрузить только из игры с одной таблицей", code)
@@ -2115,9 +2113,9 @@ var RU = Strings{
 		Term: ImportsTermStrings{
 			Rank:   func() string { return "место" },
 			Rating: func() string { return "рейтинг" },
-			Taken:  func() string { return "взятых" },
+			Taken:  func() string { return "верных" },
 			TakenTours: func(tours string, n int) string {
-				return fmt.Sprintf("взятых за %s %s", tours, core.Plural("ru", n, "тур", "тура", "туров"))
+				return fmt.Sprintf("верных за %s %s", tours, core.Plural("ru", n, "тур", "тура", "туров"))
 			},
 			Tour: func(n string) string { return fmt.Sprintf("в %s-м туре", n) },
 		},
@@ -2127,10 +2125,10 @@ var RU = Strings{
 			Answer: func(match string, team string, theme string, question string, mark string) string {
 				return fmt.Sprintf("%s%s, тема %s, вопрос %s: %s", match, team, theme, question, mark)
 			},
-			MatchFinished:  func() string { return "матч завершён" },
-			MatchPrefix:    func(code string) string { return fmt.Sprintf("матч %s, ", code) },
-			MatchReopened:  func() string { return "матч открыт заново" },
-			MatchUpdate:    func() string { return "редактирование матча" },
+			MatchFinished:  func() string { return "бой закончен" },
+			MatchPrefix:    func(code string) string { return fmt.Sprintf("бой %s, ", code) },
+			MatchReopened:  func() string { return "бой открыт заново" },
+			MatchUpdate:    func() string { return "правка боя" },
 			PlayerAssigned: func() string { return "назначен игрок" },
 			PlayerPlays:    func(name string) string { return fmt.Sprintf("играет %s", name) },
 			PlayerRemoved:  func() string { return "игрок снят" },
@@ -2148,12 +2146,12 @@ var RU = Strings{
 			GameClear:   func() string { return "игра очищена" },
 			GameCreate:  func() string { return "игра создана" },
 			GameDelete:  func() string { return "игра удалена" },
-			GameRevert:  func() string { return "откат игры к более раннему состоянию" },
+			GameRevert:  func() string { return "откат игры" },
 			MatchSlot: func(a string, b string) string {
 				return fmt.Sprintf("бои %s и %s поменялись местами", a, b)
 			},
-			PlayerOverride: func() string { return "переопределение игрока в составе" },
-			RatingImport:   func() string { return "импорт ростера из rating.chgk.info" },
+			PlayerOverride: func() string { return "оверрайд состава" },
+			RatingImport:   func() string { return "импорт составов с турнирного сайта" },
 			Reseed:         func() string { return "пересчёт посева этапа" },
 			SchemeImport:   func() string { return "импорт схемы" },
 			SeedDecline:    func() string { return "отказ команды от посева" },
@@ -2162,7 +2160,7 @@ var RU = Strings{
 			Venue:          func() string { return "изменена площадка" },
 		},
 		Index: JournalIndexStrings{
-			Empty: func() string { return "В этом фестивале пока нет игр." },
+			Empty: func() string { return "В этом фесте пока нет игр." },
 			Note: func() string {
 				return "История и откат ведутся отдельно по каждой игре."
 			},
@@ -2173,7 +2171,7 @@ var RU = Strings{
 				return fmt.Sprintf("тема %s, %s, вопрос %s: %s", theme, player, question, mark)
 			},
 			Declined:            func() string { return "отказ от участия" },
-			Finished:            func() string { return "завершение матча" },
+			Finished:            func() string { return "бой закончен" },
 			ParticipantFallback: func(n string) string { return fmt.Sprintf("участник %s", n) },
 			Rename: func(n string, name string) string {
 				return fmt.Sprintf("переименование участника %s → %s", n, name)
@@ -2213,7 +2211,7 @@ var RU = Strings{
 			RevertConfirm: func() string {
 				return "Откатить игру до состояния перед этим изменением? Все последующие изменения этой игры будут отменены."
 			},
-			RevertDone:   func() string { return "Откат выполнен." },
+			RevertDone:   func() string { return "Игра вернулась к выбранному состоянию." },
 			RevertFailed: func(err string) string { return fmt.Sprintf("Не удалось откатить: %s", err) },
 			RevertSubmit: func() string { return "откатить сюда" },
 			Title:        func(game string) string { return fmt.Sprintf("История игры · %s", game) },
@@ -2304,7 +2302,7 @@ var RU = Strings{
 				return fmt.Sprintf("Строка %s: номер %s уже указан в строке %s.", n, number, prev)
 			},
 			LineFormat: func(n string) string {
-				return fmt.Sprintf("Строка %s: ожидается «номер<таб>команда».", n)
+				return fmt.Sprintf("Строка %s: нужен формат «номер⇥команда».", n)
 			},
 			LineRange: func(n string, max string) string {
 				return fmt.Sprintf("Строка %s: номер должен быть целым от 1 до %s.", n, max)
@@ -2320,7 +2318,7 @@ var RU = Strings{
 			AssortiStep: func(err string) string { return fmt.Sprintf("ассорти: %s", err) },
 			DbMissing:   func() string { return "укажите -db" },
 			FestExists: func(slug string) string {
-				return fmt.Sprintf("фест %s в этой базе уже есть — удалите его или возьмите другой slug", slug)
+				return fmt.Sprintf("фест %s в этой базе уже есть. Удалите его или выберите другой slug", slug)
 			},
 			Finish:       func(at string, err string) string { return fmt.Sprintf("%s: доигрыш: %s", at, err) },
 			MultiBout:    func(err string) string { return fmt.Sprintf("бой мультиигр: %s", err) },
@@ -2357,7 +2355,7 @@ var RU = Strings{
 				return "Такой же ответ другой команды выберите из списка: жюри решает по нему один раз."
 			},
 			AnswerLabel:    func() string { return "Ответ команды" },
-			AnswerRequired: func() string { return "Нужны номер вопроса и текст ответа" },
+			AnswerRequired: func() string { return "Впишите номер вопроса и ответ" },
 			Cancel:         func() string { return "Отмена" },
 			ColAnswer:      func() string { return "Ответ" },
 			ColQuestion:    func() string { return "Вопрос" },
@@ -2367,7 +2365,7 @@ var RU = Strings{
 			},
 			DialogTitle:      func() string { return "Спорный ответ" },
 			DialogTitleVenue: func(venue string) string { return fmt.Sprintf("Спорный ответ, %s", venue) },
-			Edit:             func() string { return "Редактировать спорный" },
+			Edit:             func() string { return "Изменить спорный" },
 			Empty:            func() string { return "Спорных ответов пока нет." },
 			Given: func(n int) string {
 				return fmt.Sprintf("%d %s", n, core.Plural("ru", n, "команда", "команды", "команд"))
@@ -2405,7 +2403,7 @@ var RU = Strings{
 			Tour: func(n string) string { return fmt.Sprintf("Т%s", n) },
 		},
 		Guard: OdGuardStrings{
-			Lead:      func() string { return "Чтобы ввод работал, надо заполнить " },
+			Lead:      func() string { return "Чтобы вносить ответы, заполните " },
 			LeadVenue: func() string { return "Сначала добавьте команды и их номера " },
 			Missing:   func(names string) string { return fmt.Sprintf("Без номера: %s.", names) },
 			Numbers:   func() string { return "номера команд" },
@@ -2418,14 +2416,14 @@ var RU = Strings{
 			Total:      func() string { return "Σ" },
 		},
 		Invert: OdInvertStrings{
-			Label: func() string { return "Инвертировать" },
+			Label: func() string { return "Поменять отметки в столбце на обратные" },
 		},
 		Kd: OdKdStrings{
 			Add:         func() string { return "Добавить" },
 			AtTable:     func(n string) string { return fmt.Sprintf("Стол %s", n) },
 			BlankCount:  func() string { return "Сколько пустых листов напечатать" },
 			Card:        func() string { return "Лист" },
-			CardInvalid: func() string { return "Номер листа — целое число от 1." },
+			CardInvalid: func() string { return "Номер листа должен быть целым числом от 1." },
 			CardJoker: func(n string) string {
 				return fmt.Sprintf("Джокер: весь турнир за столом %s. Собирает команду, назначает капитана, следит за бланками.", n)
 			},
@@ -2442,7 +2440,7 @@ var RU = Strings{
 			CardTour:        func() string { return "Тур" },
 			Empty:           func() string { return "Игроков пока нет." },
 			NamePlaceholder: func() string { return "Фамилия Имя" },
-			NameRequired:    func() string { return "Нужны имя и фамилия игрока." },
+			NameRequired:    func() string { return "Впишите имя и фамилию игрока." },
 			Place:           func() string { return "Место" },
 			Player:          func() string { return "Игрок" },
 			Print:           func() string { return "Печать маршрутных листов" },
@@ -2452,10 +2450,10 @@ var RU = Strings{
 				return fmt.Sprintf("Столов: %s. Листы 1–%s — джокеры.", n, n)
 			},
 			Team:            func() string { return "Команда" },
-			TeamPlaceholder: func() string { return "Команда на фестивале" },
+			TeamPlaceholder: func() string { return "Команда в фесте" },
 			ToursTook:       func(n string) string { return fmt.Sprintf("по %s", n) },
 			ToursTookHint: func(n string) string {
-				return fmt.Sprintf("Туров, в которых стол игрока взял %s", n)
+				return fmt.Sprintf("Туров, в которых стол игрока набрал %s", n)
 			},
 		},
 		Progress: OdProgressStrings{
@@ -2779,7 +2777,7 @@ var RU = Strings{
 		},
 		Reseed: ResolverReseedStrings{
 			NotReady: func() string {
-				return "пересев можно рассчитать после завершения всех исходных боёв"
+				return "пересев можно рассчитать, когда закончатся все исходные бои"
 			},
 			Pending: func(n int, bouts string) string {
 				return fmt.Sprintf("%s %s %s", core.Plural("ru", n, "Бой", "Бои", "Бои"), bouts, core.Plural("ru", n, "не закончен", "не закончены", "не закончены"))
@@ -2831,7 +2829,7 @@ var RU = Strings{
 				return "Это команда другой площадки. Её правят ведущие той площадки и организаторы феста."
 			},
 			Unnumbered: func() string {
-				return "сначала присвойте номера всем командам — без номеров результаты нельзя редактировать"
+				return "сначала присвойте номера всем командам: без номеров результаты не вносятся"
 			},
 		},
 	},
@@ -2911,14 +2909,14 @@ var RU = Strings{
 			NotANumber: func(key string, item string) string { return fmt.Sprintf("%s: \"%s\" — не число", key, item) },
 			Separator:  func() string { return "--- разделяет блоки только внутри [scheme]" },
 			SortDirection: func(key string, dir string) string {
-				return fmt.Sprintf("%s: направление \"%s\" — жду asc или desc", key, dir)
+				return fmt.Sprintf("%s: направление \"%s\" не подходит, нужно asc или desc", key, dir)
 			},
 			SortToken: func(key string, item string) string { return fmt.Sprintf("%s: не понимаю \"%s\"", key, item) },
 			UnknownSection: func(name string) string {
 				return fmt.Sprintf("неизвестная секция [%s] — есть [defaults], [init], [scheme]", name)
 			},
 			UnparsedLine: func(raw string) string {
-				return fmt.Sprintf("не понимаю строку \"%s\" — жду key: value", raw)
+				return fmt.Sprintf("строка \"%s\" не разобрана: нужно key: value", raw)
 			},
 		},
 		Reseed: SchemeReseedStrings{
@@ -3014,7 +3012,7 @@ var RU = Strings{
 		Banner: ScreenBannerStrings{
 			Assign: func() string { return "Присвоить номера" },
 			UnassignedLead: func() string {
-				return "Командам не присвоены номера — редактирование результатов заблокировано. "
+				return "Не у всех команд есть номера, поэтому результаты пока нельзя вносить. "
 			},
 			Venue: func() string { return "Открыть страницу площадки" },
 		},
@@ -3044,7 +3042,7 @@ var RU = Strings{
 			Final:           func() string { return "Финал" },
 			Grid:            func() string { return "Сетка" },
 			GroupN:          func(n string) string { return fmt.Sprintf("Группа %s", n) },
-			IndividualStats: func() string { return "Индивидуальная статистика" },
+			IndividualStats: func() string { return "Статистика игроков" },
 			Input:           func() string { return "Ввод" },
 			Personal:        func() string { return "Личный зачёт" },
 			Players:         func() string { return "Игроки" },
@@ -3074,15 +3072,19 @@ var RU = Strings{
 	Server: ServerStrings{
 		Bot: ServerBotStrings{
 			Down: func() string {
-				return "Произошла ошибка. Попробуй еще раз через минуту."
+				return "Что-то сломалось на нашей стороне. Попробуйте ещё раз через минуту."
 			},
 			Help: func() string {
 				return "Этот бот подтверждает вход на dope.pecheny.me.\n\nОткройте https://dope.pecheny.me/login, нажмите «Войти через телеграм» и пришлите мне код, который покажет сайт."
 			},
 		},
 		Error: ServerErrorStrings{
-			BadRequest: func() string { return "Некорректный запрос." },
-			Internal:   func() string { return "ошибка сервера" },
+			BadRequest: func() string {
+				return "Сервер не понял запрос. Обновите страницу и попробуйте ещё раз."
+			},
+			Internal: func() string {
+				return "Сервер не справился с запросом. Попробуйте ещё раз через минуту."
+			},
 		},
 		Login: ServerLoginStrings{
 			Title: func() string { return "Вход · Фест" },
@@ -3096,7 +3098,7 @@ var RU = Strings{
 			Past:    func() string { return "Прошедшие" },
 		},
 		SeedImport: ServerSeedImportStrings{
-			FileMissing: func() string { return "нет файла" },
+			FileMissing: func() string { return "Выберите файл xlsx." },
 		},
 		StartsAt: ServerStartsAtStrings{
 			Bad: func(time string) string {
@@ -3394,25 +3396,25 @@ var RU = Strings{
 	Telegram: TelegramStrings{
 		Reply: TelegramReplyStrings{
 			CodeConsumed: func() string {
-				return "Этот код уже использован. Запроси новый на сайте."
+				return "Этот код уже использован. Запросите новый на сайте."
 			},
 			CodeExpired: func(url string) string {
-				return fmt.Sprintf("Срок действия кода истек. Запроси новый на %s.", url)
+				return fmt.Sprintf("Код устарел. Запросите новый на %s.", url)
 			},
 			CodeMissing: func() string {
-				return "Такого кода нет. Проверь, что скопировал его без пробелов и не дольше минуты прошло."
+				return "Такого кода нет. Проверьте, что скопировали его без пробелов. Код действует одну минуту."
 			},
 			CodeWrong: func(url string) string {
-				return fmt.Sprintf("Этот код не для входа. Открой %s и начни заново.", url)
+				return fmt.Sprintf("Этот код для другого шага. Откройте %s и начните заново.", url)
 			},
 			GenericError: func() string {
-				return "Произошла ошибка. Попробуй еще раз через минуту."
+				return "Что-то сломалось на нашей стороне. Попробуйте ещё раз через минуту."
 			},
 			LoginOnSite: func(url string) string {
 				return fmt.Sprintf("Пришлите код со страницы входа. Если его нет — откройте %s и нажмите «Войти через телеграм».", url)
 			},
 			RegisterSuccess: func() string {
-				return "Готово! Вернись на сайт — там уже видна твоя регистрация."
+				return "Готово. Вернитесь на сайт: регистрация уже там."
 			},
 		},
 	},
@@ -3485,7 +3487,7 @@ var RU = Strings{
 			Label: func() string { return "Цвет" },
 		},
 		Sync: UiSyncStrings{
-			Label: func() string { return "Синхронизация" },
+			Label: func() string { return "Сохранение" },
 		},
 	},
 	Widgets: WidgetsStrings{
@@ -3501,9 +3503,9 @@ var RU = Strings{
 		Keypad: WidgetsKeypadStrings{
 			Backspace:  func() string { return "Удалить" },
 			Minus:      func() string { return "Минус" },
-			NextColumn: func() string { return "Следующая колонка" },
+			NextColumn: func() string { return "Следующий столбец" },
 			NextRow:    func() string { return "Следующая строка" },
-			PrevColumn: func() string { return "Предыдущая колонка" },
+			PrevColumn: func() string { return "Предыдущий столбец" },
 			PrevRow:    func() string { return "Предыдущая строка" },
 		},
 		Menu: WidgetsMenuStrings{
@@ -3525,10 +3527,10 @@ var RU = Strings{
 			Close: func() string { return "Закрыть" },
 			More:  func(n string) string { return fmt.Sprintf("и ещё %s", n) },
 			Text: func(reason string) string {
-				return fmt.Sprintf("Правка не сохранилась: %s. Значение на экране вернулось к сохранённому — проверьте и введите ещё раз.", reason)
+				return fmt.Sprintf("Правка не сохранилась: %s. На экране снова сохранённое значение. Проверьте его и внесите правку ещё раз.", reason)
 			},
 			TextAt: func(places string, reason string) string {
-				return fmt.Sprintf("Правка не сохранилась (%s): %s. Значение на экране вернулось к сохранённому и обведено — проверьте и введите ещё раз.", places, reason)
+				return fmt.Sprintf("Правка не сохранилась (%s): %s. На экране снова сохранённое значение, оно обведено. Проверьте его и внесите правку ещё раз.", places, reason)
 			},
 		},
 		ScoreTable: WidgetsScoreTableStrings{
@@ -3536,9 +3538,9 @@ var RU = Strings{
 		},
 		Status: WidgetsStatusStrings{
 			Error:        func() string { return "Ошибка" },
-			Reconnecting: func() string { return "Переподключение" },
-			Saved:        func() string { return "Синхронизировано" },
-			Saving:       func() string { return "Синхронизация" },
+			Reconnecting: func() string { return "Нет связи, подключаемся…" },
+			Saved:        func() string { return "Всё сохранено" },
+			Saving:       func() string { return "Сохраняем…" },
 		},
 		TabPicker: WidgetsTabPickerStrings{
 			Label: func() string { return "Все вкладки" },

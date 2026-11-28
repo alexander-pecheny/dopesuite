@@ -19,7 +19,7 @@ grid = "Сетка"
 # The statistics tab (ЭК; also the троечка's stats tab).
 stats = "Статистика"
 # The брейн per-player statistics tab.
-individual_stats = "Индивидуальная статистика"
+individual_stats = "Статистика игроков"
 # The venues tab of every bout Game: the fest's venues as the Game shows them.
 venues = "Площадки"
 # The rosters tab (ЭК, КСИ, ОД, брейн).
@@ -85,7 +85,7 @@ viewer_title = "Открыть зрительскую страницу"
 # The sticky banner when some teams have no numbers (game-page.ts).
 [banner]
 # The warning text; the assign link follows it inline.
-unassigned_lead = "Командам не присвоены номера — редактирование результатов заблокировано. "
+unassigned_lead = "Не у всех команд есть номера, поэтому результаты пока нельзя вносить. "
 # The link to the fest's numbers page.
 assign = "Присвоить номера"
 # The link to a venue's page, where a venue's Game numbers its teams.

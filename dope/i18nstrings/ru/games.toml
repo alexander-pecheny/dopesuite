@@ -21,37 +21,37 @@ no_tasks = 'строка {{.n}}, {{.name}}: ни одного задания'
 no_games = "ни одной мини-игры"
 # A task spec that is neither {values} nor {a-b} with an xN repeat; spec is
 # the Go-quoted spec token.
-spec_expected = '"{{.spec}}" — жду {значения} или {a-b}, можно с xN'
+spec_expected = '"{{.spec}}": нужно {значения} или {a-b}, можно с xN'
 # An xN repeat smaller than one; spec is the Go-quoted spec token.
-repeat_count = '"{{.spec}}" — повтор xN считается от 1'
+repeat_count = '"{{.spec}}": повтор xN считается от 1'
 # A named task spec (`Корабли{0-10}`) with an xN repeat; spec is the
 # Go-quoted spec token.
-label_repeated = '"{{.spec}}" — название даётся одному заданию, без xN'
+label_repeated = '"{{.spec}}": название даётся одному заданию, без xN'
 # A domain with nothing between the braces.
-domain_empty = "пустой домен {}"
+domain_empty = "пустые скобки {}: впишите значения"
 # A range domain written high-to-low; domain is the braced spec as written.
-range_descending = '{{.domain}} — диапазон читается снизу вверх'
+range_descending = '{{.domain}}: пишите диапазон от меньшего к большему'
 # A range domain wider than the cap; domain is the braced spec, max the cap.
-range_too_wide = '{{.domain}} — диапазон шире {{.max}} значений'
+range_too_wide = '{{.domain}}: диапазон шире {{.max}} значений'
 # A domain list item that is not a number; domain is the braced spec, item
 # the Go-quoted token.
-not_a_number = '{{.domain}} — "{{.item}}" не число'
+not_a_number = '{{.domain}}: "{{.item}}" не число'
 # A new set of mini-games, on a Game under way, would drop a mini-game that
 # has results: it is gone, or renamed.
-reshape_drops_game = 'Мини-игра «{{.name}}» с результатами исчезает. Её результаты нужно сначала стереть.'
+reshape_drops_game = 'Мини-игры «{{.name}}» нет в новом списке, а результаты в ней есть. Сначала сотрите их.'
 # The new mini-game has fewer tasks than results entered in it; n is the
 # 1-based task that holds one.
 reshape_drops_task = 'В мини-игре «{{.name}}» есть результат в задании {{.n}}, а такого задания больше нет.'
 # A result entered in a task is not a value the task takes now.
-reshape_out_of_domain = 'В мини-игре «{{.name}}» в задании {{.n}} стоит {{.value}}, а теперь там нельзя столько.'
+reshape_out_of_domain = 'В мини-игре «{{.name}}» в задании {{.n}} стоит {{.value}}, а новое описание такого значения не допускает. Сначала исправьте результат.'
 # A sorting comparator naming no metric these mini-games measure; known is
 # the comma-joined list of countable names.
-metric_unknown = '{{.metric}} не считается — есть {{.known}}'
+metric_unknown = '{{.metric}}: такой метрики нет. Есть: {{.known}}'
 
 [multi_guest]
 # A team the host adds to one Мультиигры game by name alone (a guest team).
 # The host left the name empty.
-name_missing = "Напишите название команды."
+name_missing = "Впишите название команды."
 # Another team of this game already goes by that name.
 name_taken = 'В игре уже есть команда «{{.name}}».'
 # The team the request names is not one of this game's guest teams.
@@ -79,7 +79,7 @@ label = "ЧГК"
 # New tours with fewer questions than some answers sit on: {{.total}} is
 # how many questions the new tours have, {{.questions}} the numbers holding
 # something.
-tours_drop_answers = 'В новых турах {{.total}} вопросов, а ответы или отметки есть и на вопросах {{.questions}}. Сначала очистите их.'
+tours_drop_answers = 'В новых турах вопросов: {{.total}}, а ответы или отметки есть и на вопросах {{.questions}}. Сначала очистите их.'
 
 [mp]
 # The kind's display name (the games registry Label): a ChGK where a wrong

@@ -12,7 +12,7 @@ unknown_section = 'неизвестная секция [{{.name}}] — есть 
 # A `---` separator line outside the [scheme] section.
 separator = "--- разделяет блоки только внутри [scheme]"
 # A line that is not a `key: value` pair.
-unparsed_line = 'не понимаю строку "{{.raw}}" — жду key: value'
+unparsed_line = 'строка "{{.raw}}" не разобрана: нужно key: value'
 # The same key written twice in one section.
 duplicate_key = 'ключ {{.key}} уже задан на строке {{.n}}'
 # A `key: value` line before any section header.
@@ -24,7 +24,7 @@ list_expected = '{{.key}}: жду список в скобках [a, b, c]'
 # A numeric list item that is not a number.
 not_a_number = '{{.key}}: "{{.item}}" — не число'
 # A sorting token whose direction suffix is neither asc nor desc.
-sort_direction = '{{.key}}: направление "{{.dir}}" — жду asc или desc'
+sort_direction = '{{.key}}: направление "{{.dir}}" не подходит, нужно asc или desc'
 # A sorting token the parser cannot read.
 sort_token = '{{.key}}: не понимаю "{{.item}}"'
 

@@ -4,16 +4,16 @@
 
 [reply]
 # Any bot-side failure (database error etc.).
-generic_error = "Произошла ошибка. Попробуй еще раз через минуту."
+generic_error = "Что-то сломалось на нашей стороне. Попробуйте ещё раз через минуту."
 # The register code consumed successfully.
-register_success = "Готово! Вернись на сайт — там уже видна твоя регистрация."
+register_success = "Готово. Вернитесь на сайт: регистрация уже там."
 # /start or /login without a code: point the user back at the site's login page.
 login_on_site = 'Пришлите код со страницы входа. Если его нет — откройте {{.url}} и нажмите «Войти через телеграм».'
 # The code sent to the bot matches no pending code.
-code_missing = "Такого кода нет. Проверь, что скопировал его без пробелов и не дольше минуты прошло."
+code_missing = "Такого кода нет. Проверьте, что скопировали его без пробелов. Код действует одну минуту."
 # The code was already consumed by an earlier visit.
-code_consumed = "Этот код уже использован. Запроси новый на сайте."
+code_consumed = "Этот код уже использован. Запросите новый на сайте."
 # The code exists but is a login code, not a register code.
-code_wrong = 'Этот код не для входа. Открой {{.url}} и начни заново.'
+code_wrong = 'Этот код для другого шага. Откройте {{.url}} и начните заново.'
 # The code existed but its validity window has passed.
-code_expired = 'Срок действия кода истек. Запроси новый на {{.url}}.'
+code_expired = 'Код устарел. Запросите новый на {{.url}}.'
