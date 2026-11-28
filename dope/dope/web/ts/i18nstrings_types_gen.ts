@@ -1046,9 +1046,9 @@ export type Strings = {
       groupCurrent: () => string;
       groupFuture: () => string;
       groupPast: () => string;
+      groupUndated: () => string;
       homeCrumbLabel: () => string;
       identityUsernameLead: () => string;
-      landingCrumb: () => string;
       logoutSubmit: () => string;
       mergedGame: (title: string) => string;
       mineMark: () => string;
@@ -2030,6 +2030,7 @@ export type Strings = {
       current: () => string;
       future: () => string;
       past: () => string;
+      undated: () => string;
     };
     seedImport: {
       fileMissing: () => string;

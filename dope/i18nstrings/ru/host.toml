@@ -559,8 +559,6 @@ open_fest = "Открыть фест"
 [pages]
 # The home page (/), the profile page (/profile) and a fest's public page
 # (/fest/{ref}).
-# The heading over the visitor's own fests on the home page.
-landing_crumb = "Мои фесты"
 # The bar's switch between a fest's page as its host sees it and as a viewer
 # does (?viewer=1).
 view_as_viewer = "Как видит зритель"
@@ -572,6 +570,7 @@ mine_mark = "Вы ведёте этот фест"
 group_current = "Текущие"
 group_future = "Будущие"
 group_past = "Прошедшие"
+group_undated = "Без даты"
 # A fest row title on the landing marked not public.
 fest_row_unlisted = '{{.title}} · непубличный'
 # The create-fest disclosure on the landing and its form.

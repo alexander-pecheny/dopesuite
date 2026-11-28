@@ -954,38 +954,31 @@ order by case when t.start_date is null or t.start_date = '' then 1 else 0 end,
 
 // hostFestGroup is one collapsible bucket on the host landing page.
 type hostFestGroup struct {
-	Title string
-	Fests []view.HostFest
+	// Bucket is the util.Fest* date bucket the group holds.
+	Bucket int
+	Title  string
+	Fests  []view.HostFest
 }
 
-// groupHostFests partitions the host's fests into current/future/past buckets
-// relative to today ("YYYY-MM-DD"), sorts each bucket by start date descending
-// (then title ascending), and drops empty buckets.
+// groupHostFests partitions the host's fests into the date buckets relative
+// to today ("YYYY-MM-DD"), in util.FestBuckets order, sorts each bucket by
+// start date descending (then title ascending), and drops empty buckets.
 func groupHostFests(fests []view.HostFest, today string) []hostFestGroup {
 	s := dopestrings.Default
-	var current, future, past []view.HostFest
+	byBucket := map[int][]view.HostFest{}
 	for _, f := range fests {
-		switch util.ClassifyFestDate(f.StartDate, f.EndDate, today) {
-		case util.FestCurrent:
-			current = append(current, f)
-		case util.FestFuture:
-			future = append(future, f)
-		default:
-			past = append(past, f)
-		}
+		b := util.ClassifyFestDate(f.StartDate, f.EndDate, today)
+		byBucket[b] = append(byBucket[b], f)
 	}
-	sortHostFests(current)
-	sortHostFests(future)
-	sortHostFests(past)
-	all := []hostFestGroup{
-		{Title: s.Host.Pages.GroupCurrent(), Fests: current},
-		{Title: s.Host.Pages.GroupFuture(), Fests: future},
-		{Title: s.Host.Pages.GroupPast(), Fests: past},
+	titles := map[int]string{
+		util.FestCurrent: s.Host.Pages.GroupCurrent(), util.FestFuture: s.Host.Pages.GroupFuture(),
+		util.FestPast: s.Host.Pages.GroupPast(), util.FestUndated: s.Host.Pages.GroupUndated(),
 	}
-	groups := make([]hostFestGroup, 0, len(all))
-	for _, g := range all {
-		if len(g.Fests) > 0 {
-			groups = append(groups, g)
+	var groups []hostFestGroup
+	for _, b := range util.FestBuckets {
+		if len(byBucket[b]) > 0 {
+			sortHostFests(byBucket[b])
+			groups = append(groups, hostFestGroup{Bucket: b, Title: titles[b], Fests: byBucket[b]})
 		}
 	}
 	return groups

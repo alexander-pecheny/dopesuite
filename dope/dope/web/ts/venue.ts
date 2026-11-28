@@ -334,19 +334,25 @@ export function boutWhereWhen(options: BoutWhereWhenOptions): HTMLElement[] {
     edit.title = S.ek.venue.edit();
     edit.setAttribute("aria-label", S.ek.venue.edit());
     edit.replaceChildren(icon("pencil"));
-    const venue = options.venue && typeof options.venue === "object" ? options.venue as Venue : null;
-    edit.addEventListener("click", () => openVenueDialog({
-      title: options.title,
-      venues: host.venues,
-      rooms: host.rooms?.() || [],
-      current: normalizeVenue(options.venue)?.number || 0,
-      ownHosts: venue?.ownHosts || "",
-      onPick: host.pickVenue,
-      startsAt: {current: startsAt, onSave: host.saveStartsAt},
-    }));
+    edit.addEventListener("click", () => editBoutVenue(options.title, options.venue, startsAt, host));
     nodes.push(edit);
   }
   return nodes;
+}
+
+// editBoutVenue opens the dialog that moves a bout, names its own hosts and
+// sets its start time: from its protocol's pencil and from the bracket's card.
+export function editBoutVenue(title: string, venueValue: VenueLike, startsAt: string, host: NonNullable<BoutWhereWhenOptions["host"]>): void {
+  const venue = venueValue && typeof venueValue === "object" ? venueValue as Venue : null;
+  openVenueDialog({
+    title,
+    venues: host.venues,
+    rooms: host.rooms?.() || [],
+    current: normalizeVenue(venueValue)?.number || 0,
+    ownHosts: venue?.ownHosts || "",
+    onPick: host.pickVenue,
+    startsAt: {current: (startsAt || "").trim(), onSave: host.saveStartsAt},
+  });
 }
 
 // VenuePick is where a host moves a bout: one of its game's venues, or one

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"dope/dope/domain/view"
+	"dope/dope/platform/util"
 	dopeui "dope/dope/web/ui"
 )
 
@@ -123,4 +124,27 @@ func PublicFestDetailFixture() *dopeui.Doc {
 		Description: "<p>Привет <b>мир</b></p>",
 		Games:       []PublicFestGame{{ID: 1, Slug: "od", Title: "ОД", URL: "/fest/kubok/game/od"}},
 	})
+}
+
+// TestIndexDocBucketsByDate: the home page lists future, current, past and
+// undated fests in that order, the visitor's own first in each bucket.
+func TestIndexDocBucketsByDate(t *testing.T) {
+	mine := &MyFests{
+		Groups: []hostFestGroup{{Bucket: util.FestPast, Title: "Прошедшие", Fests: []view.HostFest{{ID: 1, Slug: "moi", Title: "Мой прошедший", IsPublic: true}}}},
+		IDs:    map[int64]bool{1: true},
+	}
+	body := renderPublic(t, IndexDoc([]PublicFestGroup{
+		{Bucket: util.FestCurrent, Title: "Текущие", Fests: []PublicFest{{ID: 2, Ref: "sei", Title: "Сейчас"}}},
+		{Bucket: util.FestPast, Title: "Прошедшие", Fests: []PublicFest{{ID: 3, Ref: "byl", Title: "Был"}}},
+		{Bucket: util.FestUndated, Title: "Без даты", Fests: []PublicFest{{ID: 4, Ref: "nikogda", Title: "Никогда"}}},
+		{Bucket: util.FestFuture, Title: "Будущие", Fests: []PublicFest{{ID: 5, Ref: "budet", Title: "Будет"}}},
+	}, mine))
+	last := -1
+	for _, want := range []string{"Будущие", "/fest/budet", "Текущие", "/fest/sei", "Прошедшие", "/fest/moi", "/fest/byl", "Без даты", "/fest/nikogda"} {
+		at := strings.Index(body, want)
+		if at <= last {
+			t.Fatalf("%q out of order (at %d, after %d)", want, at, last)
+		}
+		last = at
+	}
 }

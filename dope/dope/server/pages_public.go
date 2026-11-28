@@ -94,7 +94,7 @@ func (s *server) RenderIndex(w http.ResponseWriter, r *http.Request, errMsg stri
 		for _, f := range g.Fests {
 			fests = append(fests, hostpages.PublicFest{ID: f.ID, Ref: f.Ref(), Title: f.Title, Dates: f.Dates})
 		}
-		out = append(out, hostpages.PublicFestGroup{Title: g.Title, Fests: fests})
+		out = append(out, hostpages.PublicFestGroup{Bucket: g.Bucket, Title: g.Title, Fests: fests})
 	}
 	// The page differs by who is signed in: no shared cache keeps one.
 	w.Header().Set("Cache-Control", "private, no-cache")
@@ -103,38 +103,32 @@ func (s *server) RenderIndex(w http.ResponseWriter, r *http.Request, errMsg stri
 
 // publicFestGroup is one collapsible bucket on the public index.
 type publicFestGroup struct {
-	Title string
-	Fests []publicFestSummary
+	// Bucket is the util.Fest* date bucket the group holds.
+	Bucket int
+	Title  string
+	Fests  []publicFestSummary
 }
 
-// groupPublicFests partitions fests into the current/future/past buckets
-// (the Server.PublicFests headings) relative to today ("YYYY-MM-DD"), sorts
-// each bucket by start date descending (then title ascending), and drops
-// empty buckets. Fests without an effective start date land in the past.
+// groupPublicFests partitions fests into the date buckets (the
+// Server.PublicFests headings) relative to today ("YYYY-MM-DD"), in
+// util.FestBuckets order, sorts each bucket by start date descending (then
+// title ascending), and drops empty buckets.
 func groupPublicFests(fests []publicFestSummary, today string) []publicFestGroup {
-	var current, future, past []publicFestSummary
+	s := dopestrings.Default
+	byBucket := map[int][]publicFestSummary{}
 	for _, f := range fests {
-		switch util.ClassifyFestDate(f.StartDate, f.EndDate, today) {
-		case util.FestCurrent:
-			current = append(current, f)
-		case util.FestFuture:
-			future = append(future, f)
-		default:
-			past = append(past, f)
-		}
+		b := util.ClassifyFestDate(f.StartDate, f.EndDate, today)
+		byBucket[b] = append(byBucket[b], f)
 	}
-	sortPublicFests(current)
-	sortPublicFests(future)
-	sortPublicFests(past)
-	all := []publicFestGroup{
-		{Title: dopestrings.Default.Server.PublicFests.Current(), Fests: current},
-		{Title: dopestrings.Default.Server.PublicFests.Future(), Fests: future},
-		{Title: dopestrings.Default.Server.PublicFests.Past(), Fests: past},
+	titles := map[int]string{
+		util.FestCurrent: s.Server.PublicFests.Current(), util.FestFuture: s.Server.PublicFests.Future(),
+		util.FestPast: s.Server.PublicFests.Past(), util.FestUndated: s.Server.PublicFests.Undated(),
 	}
-	groups := make([]publicFestGroup, 0, len(all))
-	for _, g := range all {
-		if len(g.Fests) > 0 {
-			groups = append(groups, g)
+	var groups []publicFestGroup
+	for _, b := range util.FestBuckets {
+		if len(byBucket[b]) > 0 {
+			sortPublicFests(byBucket[b])
+			groups = append(groups, publicFestGroup{Bucket: b, Title: titles[b], Fests: byBucket[b]})
 		}
 	}
 	return groups

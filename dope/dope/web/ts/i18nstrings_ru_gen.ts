@@ -1068,9 +1068,9 @@ shootout: true
       groupCurrent: () => "Текущие",
       groupFuture: () => "Будущие",
       groupPast: () => "Прошедшие",
+      groupUndated: () => "Без даты",
       homeCrumbLabel: () => "Главная",
       identityUsernameLead: () => "Вы вошли как ",
-      landingCrumb: () => "Мои фесты",
       logoutSubmit: () => "Выйти",
       mergedGame: (title: string) => `${title} (сводная)`,
       mineMark: () => "Вы ведёте этот фест",
@@ -2052,6 +2052,7 @@ shootout: true
       current: () => "Текущие",
       future: () => "Будущие",
       past: () => "Прошедшие",
+      undated: () => "Без даты",
     },
     seedImport: {
       fileMissing: () => "Выберите файл xlsx.",

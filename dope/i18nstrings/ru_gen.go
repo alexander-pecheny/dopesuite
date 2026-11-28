@@ -1461,9 +1461,9 @@ var RU = Strings{
 			GroupCurrent:               func() string { return "Текущие" },
 			GroupFuture:                func() string { return "Будущие" },
 			GroupPast:                  func() string { return "Прошедшие" },
+			GroupUndated:               func() string { return "Без даты" },
 			HomeCrumbLabel:             func() string { return "Главная" },
 			IdentityUsernameLead:       func() string { return "Вы вошли как " },
-			LandingCrumb:               func() string { return "Мои фесты" },
 			LogoutSubmit:               func() string { return "Выйти" },
 			MergedGame:                 func(title string) string { return fmt.Sprintf("%s (сводная)", title) },
 			MineMark:                   func() string { return "Вы ведёте этот фест" },
@@ -2997,6 +2997,7 @@ var RU = Strings{
 			Current: func() string { return "Текущие" },
 			Future:  func() string { return "Будущие" },
 			Past:    func() string { return "Прошедшие" },
+			Undated: func() string { return "Без даты" },
 		},
 		SeedImport: ServerSeedImportStrings{
 			FileMissing: func() string { return "Выберите файл xlsx." },

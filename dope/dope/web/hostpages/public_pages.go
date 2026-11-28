@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"dope/dope/domain/multifest"
+	"dope/dope/domain/view"
+	"dope/dope/platform/util"
 
 	"dope/dope/web/pages"
 	ui "dope/dope/web/ui"
@@ -27,10 +29,12 @@ type PublicFest struct {
 	Dates string
 }
 
-// PublicFestGroup is a collapsible bucket (current / future / past).
+// PublicFestGroup is a collapsible date bucket (util.FestBuckets).
 type PublicFestGroup struct {
-	Title string
-	Fests []PublicFest
+	// Bucket is the util.Fest* date bucket the group holds.
+	Bucket int
+	Title  string
+	Fests  []PublicFest
 }
 
 // PublicFestDetail is one fest's own page.
@@ -51,8 +55,8 @@ type PublicFestDetail struct {
 }
 
 // MyFests is a signed-in visitor's own fests, which the home page lists
-// first, in one group in date order, each marked as theirs, with the form
-// that makes a new one.
+// first in each date bucket, each marked as theirs, with the form that makes
+// a new one.
 type MyFests struct {
 	Groups []hostFestGroup
 	// IDs are the fests listed, which the public list leaves out.
@@ -78,10 +82,11 @@ func (s *Server) LoadMyFests(r *http.Request, errMsg string) (*MyFests, error) {
 	return &MyFests{Groups: groupHostFests(fests, time.Now().Format("2006-01-02")), IDs: ids, Error: errMsg}, nil
 }
 
-// IndexDoc builds the home page at /: for a signed-in visitor their own
-// fests first, marked as theirs, and the form that makes one; then the
-// public fests they do not run. It is home, so its 🏠 crumb is the page you
-// are on rather than a link out.
+// IndexDoc builds the home page at /: the fests in date buckets (future,
+// current, past, undated), the signed-in visitor's own first in each, marked
+// as theirs, then the public ones they do not run; and above them the form
+// that makes a fest. It is home, so its 🏠 crumb is the page you are on
+// rather than a link out.
 func IndexDoc(groups []PublicFestGroup, mine *MyFests) *ui.Doc {
 	s := dopestrings.Default
 	page := []ui.Item{ui.Title(s.Host.Pages.PublicIndexTitle()), ui.PagePublic, ui.Classicscripts("dist/pageforms.js")}
@@ -89,12 +94,19 @@ func IndexDoc(groups []PublicFestGroup, mine *MyFests) *ui.Doc {
 		ui.Crumb(ui.Home(), ui.IconHouse, ui.Label(s.Host.Pages.HomeCrumbLabel())),
 		ui.Crumb(ui.Text(s.Host.Pages.PublicIndexCrumb())),
 	)))
+	titles := map[int]string{}
+	rows := map[int][]ui.Item{}
 	if mine != nil {
-		page = append(page, myFestsItems(mine)...)
+		page = append(page, createFestItems(mine)...)
+		for _, g := range mine.Groups {
+			titles[g.Bucket] = g.Title
+			for _, f := range g.Fests {
+				rows[g.Bucket] = append(rows[g.Bucket], myFestRow(f))
+			}
+		}
 	}
-	shown := 0
 	for _, g := range groups {
-		rows := make([]ui.Item, 0, len(g.Fests))
+		titles[g.Bucket] = g.Title
 		for _, f := range g.Fests {
 			if mine != nil && mine.IDs[f.ID] {
 				continue
@@ -103,10 +115,13 @@ func IndexDoc(groups []PublicFestGroup, mine *MyFests) *ui.Doc {
 			if f.Dates != "" {
 				row = append(row, ui.Muted(ui.Text(f.Dates)))
 			}
-			rows = append(rows, ui.Listrow(row...))
+			rows[g.Bucket] = append(rows[g.Bucket], ui.Listrow(row...))
 		}
-		if len(rows) > 0 {
-			page = append(page, ui.Festgroup(ui.Open(), ui.Title(g.Title), ui.List(rows...)))
+	}
+	shown := 0
+	for _, b := range util.FestBuckets {
+		if len(rows[b]) > 0 {
+			page = append(page, ui.Festgroup(ui.Open(), ui.Title(titles[b]), ui.List(rows[b]...)))
 			shown++
 		}
 	}
@@ -116,31 +131,28 @@ func IndexDoc(groups []PublicFestGroup, mine *MyFests) *ui.Doc {
 	return &ui.Doc{Nodes: []ui.Node{ui.Page(page...)}}
 }
 
-// myFestsItems is the visitor's own fests, grouped as the public ones are,
-// each row marked as theirs, and the create-fest form under them.
-func myFestsItems(mine *MyFests) []ui.Item {
+// myFestRow is one of the visitor's own fests, marked as theirs.
+func myFestRow(f view.HostFest) ui.Item {
+	s := dopestrings.Default
+	title := f.Title
+	if !f.IsPublic {
+		title = s.Host.Pages.FestRowUnlisted(f.Title)
+	}
+	row := []ui.Item{ui.Href("/fest/" + f.Ref()), ui.Listtitle(ui.Text(title)),
+		ui.Rowmark(ui.IconSettings, ui.Label(s.Host.Pages.MineMark()))}
+	if f.Dates != "" {
+		row = append(row, ui.Muted(ui.Text(f.Dates)))
+	}
+	return ui.Listrow(row...)
+}
+
+// createFestItems is a refused creation's error and the form that makes a
+// fest.
+func createFestItems(mine *MyFests) []ui.Item {
 	s := dopestrings.Default
 	var out []ui.Item
 	if mine.Error != "" {
 		out = append(out, ui.Empty(ui.Text(mine.Error)))
-	}
-	var fests []ui.Item
-	for _, g := range mine.Groups {
-		for _, f := range g.Fests {
-			title := f.Title
-			if !f.IsPublic {
-				title = s.Host.Pages.FestRowUnlisted(f.Title)
-			}
-			row := []ui.Item{ui.Href("/fest/" + f.Ref()), ui.Listtitle(ui.Text(title)),
-				ui.Rowmark(ui.IconSettings, ui.Label(s.Host.Pages.MineMark()))}
-			if f.Dates != "" {
-				row = append(row, ui.Muted(ui.Text(f.Dates)))
-			}
-			fests = append(fests, ui.Listrow(row...))
-		}
-	}
-	if len(fests) > 0 {
-		out = append(out, ui.Festgroup(ui.Open(), ui.Title(s.Host.Pages.LandingCrumb()), ui.List(fests...)))
 	}
 	out = append(out, ui.Section(ui.Details(
 		ui.Summary(ui.Btn(), ui.Text(s.Host.Pages.CreateFestSummary())),

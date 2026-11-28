@@ -13,9 +13,10 @@ title = "Вход · Фест"
 current = "Текущие"
 # Heading of the "not started yet" bucket on the public fests index.
 future = "Будущие"
-# Heading of the "over" bucket on the public fests index; fests without a
-# usable start date land here too.
+# Heading of the "over" bucket on the public fests index.
 past = "Прошедшие"
+# Heading of the bucket of fests with no dates on the public fests index.
+undated = "Без даты"
 
 [error]
 # route.WriteError's fallback: an internal failure whose real text goes to
