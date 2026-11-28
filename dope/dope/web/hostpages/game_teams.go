@@ -1,9 +1,9 @@
 package hostpages
 
 import (
-	"errors"
 	"context"
 	"database/sql"
+	"errors"
 	"net/http"
 
 	"dope/dope/domain/core"

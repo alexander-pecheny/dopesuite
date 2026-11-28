@@ -76,7 +76,9 @@ type ResultsNeeded struct {
 	Games []string `json:"games"`
 }
 
-func (e *ResultsNeeded) Error() string { return "results need a choice: " + strings.Join(e.Games, ", ") }
+func (e *ResultsNeeded) Error() string {
+	return "results need a choice: " + strings.Join(e.Games, ", ")
+}
 
 // JSON is the refusal as the page reads it.
 func (e *ResultsNeeded) JSON() string {

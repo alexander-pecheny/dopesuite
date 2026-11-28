@@ -121,7 +121,6 @@ func claimOldRow(oldParts []KSIParticipant, consumed []bool, p KSIParticipant) i
 	return idx
 }
 
-//
 // remap (an old number to its new one) renumbers the old rows first, so a team the host
 // renumbered takes its row along; without it a row stays with its number.
 func RemapAnswerMatrix[T any](values [][]T, oldParts, newParts []KSIParticipant, cols int, remap map[int]int) [][]T {
