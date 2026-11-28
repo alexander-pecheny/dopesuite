@@ -45,6 +45,10 @@
   --sheet-corner-row: 32px;
   --row-marker-col: 12px;
   --row-dates-w: 7.5rem;
+  /* A phone's game header: the trail's and the sheet picker's heights,
+     which with the gap between them make the buttons' height. */
+  --phone-crumbs-h: 16px;
+  --phone-picker-h: 20px;
   /* How far the cue that a sheet has scrolled under its pinned columns
      reaches past their edge. */
   --pin-fade-w: 28px;
@@ -3577,24 +3581,31 @@ body:not(.embedded-match) .grid-match {
     width: 100%;
   }
 
-  /* The actions stand as tall as the two lines beside them, the trail
-     and the sheet picker, which sit close together. */
   .game-host-top .host-actions {
     grid-column: 3;
     grid-row: 1 / -1;
-    align-self: stretch;
+    align-self: center;
     justify-self: end;
   }
 
+  /* The trail and the sheet picker shrink so the two lines together are
+     no taller than the buttons beside them. */
   .game-host-top:has(.match-tabs:not([hidden]):not(:empty)) {
     row-gap: var(--space-0-5);
   }
 
-  .game-host-top:has(.match-tabs:not([hidden]):not(:empty)) .host-actions > .action-icon,
-  .game-host-top:has(.match-tabs:not([hidden]):not(:empty)) .host-actions > .menu {
-    height: auto;
-    min-height: var(--control-h);
-    align-self: stretch;
+  .game-host-top .crumbs {
+    height: var(--phone-crumbs-h);
+  }
+
+  .game-host-top .crumb-home .ico {
+    width: var(--phone-crumbs-h);
+    height: var(--phone-crumbs-h);
+  }
+
+  .game-host-top .match-tabs .match-tab.tab-picker {
+    height: var(--phone-picker-h);
+    line-height: calc(var(--phone-picker-h) - 2px);
   }
 
   /* The зачёт tabs follow the header with little space between. */
