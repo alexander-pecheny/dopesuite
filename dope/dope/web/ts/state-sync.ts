@@ -23,7 +23,11 @@ function defaultEventSource(url: string): EventSource {
 }
 
 // Backoff between wake-recovery attempts, in ms; the last entry repeats.
-const WAKE_RETRY_MS = [3000, 6000, 12000, 30000];
+const WAKE_RETRY_MS = [1000, 3000, 6000, 12000, 30000];
+// A tab hidden longer than one server ping (sseKeepaliveInterval) may have
+// been frozen with its socket killed, which still reads OPEN when the tab
+// comes back: it is re-opened and re-seeded at once rather than trusted.
+const SUSPECT_HIDDEN_MS = 15000;
 
 // How long an unacknowledged op stays in local storage by default.
 const PENDING_OP_TTL_MS = 15 * 60 * 1000;
@@ -96,6 +100,9 @@ function createWakeRecovery(options: WakeRecoveryOptions): WakeRecovery {
   // failedMeanwhile records an error reported while an attempt ran: that
   // attempt's success is already out of date, and the chain goes on.
   let failedMeanwhile = false;
+  // When the tab was last hidden, by the wall clock, which goes on while a
+  // frozen tab sleeps; null while it is visible.
+  let hiddenAt: number | null = null;
 
   function cancelRetry(): void {
     if (timer !== null) {
@@ -165,11 +172,23 @@ function createWakeRecovery(options: WakeRecoveryOptions): WakeRecovery {
     if (timer === null) scheduleRetry();
   }
 
+  // wake is a tab or network event. A tab back from a long hide does not
+  // trust its stream: it recovers at once.
+  function wake(): void {
+    if (document.visibilityState !== "visible") {
+      if (hiddenAt === null) hiddenAt = Date.now();
+      return;
+    }
+    if (hiddenAt !== null && Date.now() - hiddenAt > SUSPECT_HIDDEN_MS) recovering = true;
+    hiddenAt = null;
+    kick();
+  }
+
   return {
     bind(): void {
-      document.addEventListener("visibilitychange", kick);
-      window.addEventListener("pageshow", kick);
-      window.addEventListener("online", kick);
+      document.addEventListener("visibilitychange", wake);
+      window.addEventListener("pageshow", wake);
+      window.addEventListener("online", wake);
     },
     kick,
     later,
@@ -1182,18 +1201,20 @@ export function createLiveEvents(options: LiveEventsOptions): LiveEvents {
     else void reload();
   }
 
-  async function reload(): Promise<void> {
+  // reload re-seeds every scope. A tab's own recovery skips the jitter, which
+  // is for a fleet of viewers that all gapped on the same event.
+  async function reload(jitter = true): Promise<void> {
     if (options.reload) return options.reload();
-    if (!(await resync())) throw new Error("resync failed");
+    if (!(await resync(undefined, jitter))) throw new Error("resync failed");
   }
 
   // resync refetches a scope's full state and realigns seq/epoch from the
   // headers so the next delta chains. Jittered so a fleet of viewers that all
   // gap on the same dropped event don't refetch in lockstep; deadlined because
   // a frozen tab can leave the fetch hanging, and deltas are dropped meanwhile.
-  async function resync(scope?: string): Promise<boolean> {
+  async function resync(scope?: string, jitter = true): Promise<boolean> {
     if (scope === undefined) {
-      const results = await Promise.all(options.scopes.filter((s) => s.stateURL).map((s) => resync(s.prefix)));
+      const results = await Promise.all(options.scopes.filter((s) => s.stateURL).map((s) => resync(s.prefix, jitter)));
       return results.every(Boolean);
     }
     const spec = specFor(scope);
@@ -1203,7 +1224,7 @@ export function createLiveEvents(options: LiveEventsOptions): LiveEvents {
     const abort = new AbortController();
     const deadline = window.setTimeout(() => abort.abort(), RESYNC_TIMEOUT_MS);
     try {
-      await new Promise((r) => window.setTimeout(r, Math.floor(Math.random() * RESYNC_JITTER_MS)));
+      if (jitter) await new Promise((r) => window.setTimeout(r, Math.floor(Math.random() * RESYNC_JITTER_MS)));
       const response = await fetch(spec.stateURL(scope), {signal: abort.signal});
       if (!response.ok) return false;
       const seq = Number(response.headers.get("X-State-Seq")) || 0;
@@ -1244,7 +1265,7 @@ export function createLiveEvents(options: LiveEventsOptions): LiveEvents {
     wake.settle();
     seeding = true;
     try {
-      await reload();
+      await reload(false);
     } catch (error: unknown) {
       options.onRecoverError?.(error);
       wake.later();
@@ -1373,7 +1394,7 @@ export function createLiveEvents(options: LiveEventsOptions): LiveEvents {
     seeding = true;
     connect();
     try {
-      await reload();
+      await reload(false);
     } catch (error: unknown) {
       options.onRecoverError?.(error);
       return false;
