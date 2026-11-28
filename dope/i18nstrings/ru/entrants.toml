@@ -157,6 +157,8 @@ not_flat = "У этой игры свой список участников: е�
 follows = "Сначала выберите «Отдельный список»."
 entered = '«{{.name}}» нельзя убрать: в игре уже есть её ответы. Сначала очистите их.'
 name_missing = 'Впишите название команды в строке {{.row}}.'
+# The button that saves the numbers typed in a tethered table, all at once.
+numbers_save = "Сохранить"
 number_missing = 'Впишите номер команды «{{.name}}».'
 number_taken = 'Номер {{.number}} у двух команд: «{{.first}}» и «{{.second}}».'
 has_list = "У игры отдельный список: правьте команды прямо в нём."

@@ -323,6 +323,7 @@ export const RU: Strings = {
       numberConflict: (number: string, held: string, team: string) => `Список не обновлён: номер ${number} нужен команде «${held}», у которой есть результаты, а его заняла «${team}».`,
       numberMissing: (name: string) => `Впишите номер команды «${name}».`,
       numberTaken: (number: string, first: string, second: string) => `Номер ${number} у двух команд: «${first}» и «${second}».`,
+      numbersSave: () => "Сохранить",
       overrideFailed: () => "Этот оверрайд не применить к командам игры.",
       own: () => "Отдельный список",
       players: () => "Игроки",

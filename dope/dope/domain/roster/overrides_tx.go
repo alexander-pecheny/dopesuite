@@ -61,8 +61,17 @@ func AddOverrideTx(ctx context.Context, tx *sql.Tx, festID, gameID int64, o Over
 	if BoutTeamGame(c.doc.GameType) && !boutOverride(o.Kind) {
 		return nil, corei18n.User(dopestrings.Default.Entrants.Own.OverrideFailed())
 	}
+	if o.Kind == OverrideNumber {
+		if err := c.renumber(ctx, tx, festID, map[string]int64{o.Team: o.Number}); err != nil {
+			return nil, err
+		}
+		return c.save(ctx, tx, festID)
+	}
 	if err := c.prepare(&o); err != nil {
 		return nil, err
+	}
+	if o.Kind == OverrideAddTeam && numberTaken(c.teams, o.Add.Number, -1) {
+		return nil, corei18n.User(dopestrings.Default.Entrants.Own.NumberTaken(fmt.Sprint(o.Add.Number), numberOwner(c.teams, o.Add.Number), o.Add.Name))
 	}
 	if _, ok := applyOverride(append([]OwnTeam(nil), c.teams...), o); !ok {
 		return nil, corei18n.User(dopestrings.Default.Entrants.Own.OverrideFailed())
@@ -153,37 +162,66 @@ func DeleteOverrideTx(ctx context.Context, tx *sql.Tx, festID, gameID, overrideI
 	return c.save(ctx, tx, festID)
 }
 
-// SetTeamNumberTx gives a team of a tethered Game a number of its own: a
-// number override, which replaces the team's earlier one. The source's own
-// number takes the override away.
-func SetTeamNumberTx(ctx context.Context, tx *sql.Tx, festID, gameID int64, key string, number int64) ([]GameStateBroadcast, error) {
+// SetTeamNumbersTx renumbers a tethered Game's teams at once: numbers maps a
+// team's key to its number, and a team it leaves out keeps the one it has.
+// The numbers are checked together, so teams may swap. Each team whose
+// number differs from the source's keeps one number override.
+func SetTeamNumbersTx(ctx context.Context, tx *sql.Tx, festID, gameID int64, numbers map[string]int64) ([]GameStateBroadcast, error) {
 	c, err := tetheredGame(ctx, tx, festID, gameID)
 	if err != nil {
 		return nil, err
 	}
+	if BoutTeamGame(c.doc.GameType) {
+		return nil, corei18n.User(dopestrings.Default.Entrants.Own.OverrideFailed())
+	}
+	if err := c.renumber(ctx, tx, festID, numbers); err != nil {
+		return nil, err
+	}
+	return c.save(ctx, tx, festID)
+}
+
+// renumber replaces the Game's number overrides with the ones that give its
+// teams these numbers.
+func (c *changed) renumber(ctx context.Context, tx *sql.Tx, festID int64, numbers map[string]int64) error {
+	final := make([]OwnTeam, len(c.teams))
+	copy(final, c.teams)
+	for key, number := range numbers {
+		at := teamAt(final, key)
+		if at < 0 {
+			return corei18n.User(dopestrings.Default.Entrants.Own.OverrideFailed())
+		}
+		final[at].Number = number
+	}
+	owner := map[int64]string{}
+	for _, team := range final {
+		if team.Number <= 0 {
+			return corei18n.User(dopestrings.Default.Entrants.Own.NumberMissing(team.Name))
+		}
+		if other, taken := owner[team.Number]; taken {
+			return corei18n.User(dopestrings.Default.Entrants.Own.NumberTaken(fmt.Sprint(team.Number), other, team.Name))
+		}
+		owner[team.Number] = team.Name
+	}
 	kept := c.src.overrides[:0:0]
 	for _, o := range c.src.overrides {
-		if o.Kind != OverrideNumber || o.Team != key {
+		if o.Kind != OverrideNumber {
 			kept = append(kept, o)
 		}
 	}
-	c.src.overrides = kept
-	before, _, err := resolveTeams(ctx, tx, festID, c.src, map[int64]bool{})
+	base := c.src
+	base.overrides = kept
+	before, _, err := resolveTeams(ctx, tx, festID, base, map[int64]bool{})
 	if err != nil {
-		return nil, err
+		return err
 	}
-	at := teamAt(before, key)
-	if at < 0 || number <= 0 {
-		return nil, corei18n.User(dopestrings.Default.Entrants.Own.NumberMissing(key))
-	}
-	if before[at].Number != number {
-		o := Override{ID: nextOverrideID(c.src.overrides), Kind: OverrideNumber, Team: key, Label: before[at].Name, Number: number}
-		if _, ok := applyOverride(append([]OwnTeam(nil), before...), o); !ok {
-			return nil, corei18n.User(dopestrings.Default.Entrants.Own.NumberTaken(fmt.Sprint(number), before[at].Name, numberOwner(before, number)))
+	for _, team := range final {
+		if at := teamAt(before, team.Key); at >= 0 && before[at].Number == team.Number {
+			continue
 		}
-		c.src.overrides = append(c.src.overrides, o)
+		kept = append(kept, Override{ID: nextOverrideID(kept), Kind: OverrideNumber, Team: team.Key, Label: team.Name, Number: team.Number})
 	}
-	return c.save(ctx, tx, festID)
+	c.src.overrides = kept
+	return nil
 }
 
 func numberOwner(teams []OwnTeam, number int64) string {

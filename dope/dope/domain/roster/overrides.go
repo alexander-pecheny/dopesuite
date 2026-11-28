@@ -61,18 +61,120 @@ func playerKey(player OwnPlayer) string {
 	return "n:" + strings.ToLower(strings.TrimSpace(player.Name))
 }
 
-// applyOverrides applies a Game's overrides in order to the teams its source
-// gives it. It marks each override applied or not and each team with the
-// fields an override changed.
+// applyOverrides applies a Game's overrides to the teams its source gives
+// it: every kind but the number in order, then the numbers all at once, as
+// one renumbering, so a swap or a cycle of numbers takes no order to type.
+// It marks each override applied or not and each team with the fields an
+// override changed.
 func applyOverrides(teams []OwnTeam, overrides []Override) []OwnTeam {
 	out := make([]OwnTeam, len(teams))
 	copy(out, teams)
 	for i := range overrides {
+		if overrides[i].Kind == OverrideNumber {
+			continue
+		}
 		var ok bool
 		out, ok = applyOverride(out, overrides[i])
 		overrides[i].Applied = ok
 	}
-	return out
+	return applyNumbers(out, overrides)
+}
+
+// applyNumbers gives each team the number of its last number override. Two
+// teams that would share a number keep their numbers from before, and those
+// overrides are not applied; a team added with a number another team keeps
+// is not added.
+func applyNumbers(teams []OwnTeam, overrides []Override) []OwnTeam {
+	last := map[string]int{}
+	for i, o := range overrides {
+		if o.Kind == OverrideNumber {
+			last[o.Team] = i
+		}
+	}
+	want := map[int]int{}
+	for key, i := range last {
+		if at := teamAt(teams, key); at >= 0 && overrides[i].Number > 0 {
+			want[at] = i
+		}
+	}
+	for {
+		byNumber := map[int64][]int{}
+		for at, team := range teams {
+			number := team.Number
+			if i, ok := want[at]; ok {
+				number = overrides[i].Number
+			}
+			byNumber[number] = append(byNumber[number], at)
+		}
+		dropped := map[int]bool{}
+		for _, ats := range byNumber {
+			if len(ats) < 2 {
+				continue
+			}
+			reverted := false
+			for _, at := range ats {
+				if _, ok := want[at]; ok {
+					delete(want, at)
+					reverted = true
+				}
+			}
+			if !reverted {
+				for _, at := range ats {
+					if added(teams[at]) {
+						dropped[at] = true
+					}
+				}
+			}
+		}
+		if len(dropped) == 0 {
+			break
+		}
+		teams, want = dropTeams(teams, want, overrides, dropped)
+	}
+	applied := map[string]bool{}
+	for at, i := range want {
+		teams[at].Number = overrides[i].Number
+		teams[at].Overridden = append(append([]string(nil), teams[at].Overridden...), OverrideNumber)
+		applied[teams[at].Key] = true
+	}
+	for i, o := range overrides {
+		if o.Kind == OverrideNumber {
+			overrides[i].Applied = applied[o.Team]
+		}
+	}
+	return teams
+}
+
+// added says an add_team override made the team.
+func added(team OwnTeam) bool {
+	for _, kind := range team.Overridden {
+		if kind == OverrideAddTeam {
+			return true
+		}
+	}
+	return false
+}
+
+// dropTeams takes added teams off, marks their add_team overrides not
+// applied, and keeps want pointing at the same teams.
+func dropTeams(teams []OwnTeam, want map[int]int, overrides []Override, dropped map[int]bool) ([]OwnTeam, map[int]int) {
+	out := make([]OwnTeam, 0, len(teams))
+	moved := map[int]int{}
+	for at, team := range teams {
+		if dropped[at] {
+			for i, o := range overrides {
+				if o.Kind == OverrideAddTeam && o.Team == team.Key {
+					overrides[i].Applied = false
+				}
+			}
+			continue
+		}
+		if i, ok := want[at]; ok {
+			moved[len(out)] = i
+		}
+		out = append(out, team)
+	}
+	return out, moved
 }
 
 func teamAt(teams []OwnTeam, key string) int {
@@ -169,7 +271,7 @@ func withoutPlayer(players []OwnPlayer, player OwnPlayer) []OwnPlayer {
 }
 
 func addTeam(teams []OwnTeam, o Override) ([]OwnTeam, bool) {
-	if o.Add == nil || teamAt(teams, o.Team) >= 0 || numberTaken(teams, o.Add.Number, -1) {
+	if o.Add == nil || teamAt(teams, o.Team) >= 0 {
 		return teams, false
 	}
 	team := *o.Add

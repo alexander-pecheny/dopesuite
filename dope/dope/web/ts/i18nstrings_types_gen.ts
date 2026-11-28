@@ -322,6 +322,7 @@ export type Strings = {
       numberConflict: (number: string, held: string, team: string) => string;
       numberMissing: (name: string) => string;
       numberTaken: (number: string, first: string, second: string) => string;
+      numbersSave: () => string;
       overrideFailed: () => string;
       own: () => string;
       players: () => string;

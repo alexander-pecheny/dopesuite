@@ -23,9 +23,8 @@ type gameTeamsMode struct {
 	From int64 `json:"from"`
 }
 
-type gameTeamNumber struct {
-	Team   string `json:"team"`
-	Number int64  `json:"number"`
+type gameTeamNumbers struct {
+	Numbers map[string]int64 `json:"numbers"`
 }
 
 type gameTeamsList struct {
@@ -75,15 +74,15 @@ func (s *Server) apiDeleteGameOverride(w http.ResponseWriter, r *http.Request, s
 	})
 }
 
-// apiSetGameTeamNumber is PUT …/teams/number {team, number}: a tethered
-// Game's number for a team, kept as a number override.
-func (s *Server) apiSetGameTeamNumber(w http.ResponseWriter, r *http.Request, sc route.Scope) error {
-	var req gameTeamNumber
+// apiSetGameTeamNumbers is PUT …/teams/numbers {numbers}: a tethered
+// Game's teams renumbered at once, a team's key to its number.
+func (s *Server) apiSetGameTeamNumbers(w http.ResponseWriter, r *http.Request, sc route.Scope) error {
+	var req gameTeamNumbers
 	if err := route.DecodeJSON(r, &req); err != nil {
 		return err
 	}
-	return s.writeGameTeams(w, r, sc, "game-teams:number", func(ctx context.Context, tx *sql.Tx) ([]roster.GameStateBroadcast, error) {
-		return roster.SetTeamNumberTx(ctx, tx, sc.FestID, sc.GameID, req.Team, req.Number)
+	return s.writeGameTeams(w, r, sc, "game-teams:numbers", func(ctx context.Context, tx *sql.Tx) ([]roster.GameStateBroadcast, error) {
+		return roster.SetTeamNumbersTx(ctx, tx, sc.FestID, sc.GameID, req.Numbers)
 	})
 }
 

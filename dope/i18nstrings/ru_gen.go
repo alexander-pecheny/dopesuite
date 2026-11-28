@@ -429,6 +429,7 @@ var RU = Strings{
 			NumberTaken: func(number string, first string, second string) string {
 				return fmt.Sprintf("Номер %s у двух команд: «%s» и «%s».", number, first, second)
 			},
+			NumbersSave: func() string { return "Сохранить" },
 			OverrideFailed: func() string {
 				return "Этот оверрайд не применить к командам игры."
 			},

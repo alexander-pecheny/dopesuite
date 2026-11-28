@@ -38,6 +38,10 @@ is «Добавить оверрайд». The words are the hosts': «оверр
 A change to a source reaches every game that follows it, in dependency
 order: a sync, an override of game X, X switching to a separate list.
 
+A number typed in the table waits for «Сохранить», and the numbers apply
+together as one renumbering after the other overrides, so teams can swap
+numbers; two teams that would share a number keep the ones they had.
+
 ### What a change upstream never does
 
 - **It never reseats.** Who sits where in a bout game (the seeding, the grid,
