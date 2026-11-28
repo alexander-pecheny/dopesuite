@@ -7,8 +7,8 @@ import (
 )
 
 // expandGameTopbar builds the game pages' header: the game-header-main column
-// (the breadcrumb nav the page scripts fill, the tabs mount, an optional OD
-// progress readout) and the host-actions sync-stack dot. It is self-contained —
+// (the breadcrumb nav the page scripts fill, the tabs mount) and the
+// host-actions sync-stack dot. It is self-contained —
 // the ids and class variants the game scripts bind to are fixed here, not
 // authored per page.
 func expandGameTopbar(c *base.ExpandCtx, p *base.Element) []base.Node {
@@ -19,10 +19,6 @@ func expandGameTopbar(c *base.ExpandCtx, p *base.Element) []base.Node {
 		base.El("nav", []base.Attr{base.ClassAttr("crumbs"), base.At("id", "gameBreadcrumbs"), base.At("aria-label", s.Ui.Crumbs.Label())}),
 	}
 	kids = append(kids, gameTopbarTabs(p))
-
-	if pid, ok := base.Get(p, "progressid"); ok {
-		kids = append(kids, base.El("span", []base.Attr{base.ClassAttr("od-header-progress"), base.At("id", pid)}))
-	}
 
 	headerMain := base.El("div", []base.Attr{base.ClassAttr(mainCls...)}, kids...)
 

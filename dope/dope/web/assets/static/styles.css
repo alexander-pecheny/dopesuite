@@ -183,6 +183,16 @@
   pointer-events: none;
 }
 
+/* A clipped name that is a link, opened by a click: the popover holds the
+   link, so it takes the click that follows it (widgets.ts, onClick). */
+.floating-name-popover.pinned {
+  pointer-events: auto;
+}
+
+.floating-name-popover.pinned a {
+  color: var(--blue);
+}
+
 /* One-line chrome text — headers, badges, previews — soft-clips: the mask
    bites only when the content reaches the edge, so long text fades where an
    «…» used to sit. Table names get the full fade+popover treatment instead. */
@@ -286,7 +296,9 @@
 
 
 
-.od-header-progress {
+/* «Введён вопрос N» over an ОД's sheet, after its зачёт tabs (od.ts,
+   sheetRow): the header has no room for it on a phone. */
+.od-sheet-progress {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -3529,17 +3541,6 @@ body:not(.embedded-match) .grid-match {
     grid-column: 1;
     grid-row: 1;
     min-width: 0;
-    max-width: 100%;
-    font-size: var(--text-xs);
-  }
-
-  .game-host-top .od-header-progress {
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: start;
-    /* The crumbs come first: the progress takes what they leave and clips
-       there. Without the cap a long game title («Кубок Дружбы») left its
-       column 0px wide and the progress ran past the screen's edge. */
     max-width: 100%;
     font-size: var(--text-xs);
   }

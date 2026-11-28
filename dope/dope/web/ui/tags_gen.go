@@ -330,10 +330,6 @@ func Tabshidden() Attr {
 	return Attr{Name: "tabshidden", Bare: true}
 }
 
-func Progressid(v string) Attr {
-	return Attr{Name: "progressid", Value: v}
-}
-
 func User(v string) Attr {
 	return Attr{Name: "user", Value: v}
 }

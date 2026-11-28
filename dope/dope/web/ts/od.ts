@@ -117,7 +117,6 @@ const odRoot = document.getElementById("odTable") as HTMLElement;
 const odTabsRoot = document.getElementById("odTabs") as HTMLElement;
 const statusNode = document.getElementById("status");
 const pageHeading = document.querySelector(".host-top h1");
-const progressNode = document.getElementById("odProgress");
 const breadcrumbsNode = document.getElementById("gameBreadcrumbs");
 
 const entryModel = DopeEntryModel;
@@ -796,10 +795,7 @@ function getTabPane(tab: string): HTMLElement {
       pane.appendChild(bar);
     }
   }
-  if (tab === "results" || tab === "detailed") {
-    const chips = sheetChips(tab);
-    if (chips) pane.appendChild(chips);
-  }
+  if (tab === "results" || tab === "detailed") pane.appendChild(sheetRow(tab));
   pane.appendChild(node);
   tabCache.set(tab, pane);
   return pane;
@@ -841,10 +837,20 @@ function toggleResultsShootout(roundIndex: number): void {
   render();
 }
 
-function updateHeaderProgress(): void {
-  if (!progressNode) return;
+// progressText is the last question entered, or that nothing is entered yet.
+function progressText(): string {
   const lastQ = lastEnteredQuestion();
-  progressNode.textContent = lastQ ? S.od.progress.entered(String(lastQ)) : S.od.progress.notStarted();
+  return lastQ ? S.od.progress.entered(String(lastQ)) : S.od.progress.notStarted();
+}
+
+// updateHeaderProgress writes the progress into every sheet row that shows
+// it (sheetRow), the cached panes' too.
+function updateHeaderProgress(): void {
+  const text = progressText();
+  for (const node of document.querySelectorAll<HTMLElement>("[data-od-progress]")) node.textContent = text;
+  for (const pane of tabCache.values()) {
+    for (const node of pane.querySelectorAll<HTMLElement>("[data-od-progress]")) node.textContent = text;
+  }
 }
 
 function renderTabs(): void {
@@ -2575,6 +2581,25 @@ function sheetChips(tab: string): HTMLElement | null {
   bar.className = "sheet-bar u-row u-gap-sm u-align-center";
   if (chips) bar.appendChild(chips);
   bar.appendChild(shootoutControlsPanel());
+  return bar;
+}
+
+// sheetRow is the row over the standings and the detailed sheet: its chips
+// and controls (sheetChips), then how far the game has got.
+function sheetRow(tab: string): HTMLElement {
+  const progress = document.createElement("span");
+  progress.className = "od-sheet-progress";
+  progress.dataset.odProgress = "";
+  progress.textContent = progressText();
+  const chips = sheetChips(tab);
+  if (chips?.classList.contains("sheet-bar")) {
+    chips.appendChild(progress);
+    return chips;
+  }
+  const bar = document.createElement("div");
+  bar.className = "sheet-bar u-row u-gap-sm u-align-center";
+  if (chips) bar.appendChild(chips);
+  bar.appendChild(progress);
   return bar;
 }
 
