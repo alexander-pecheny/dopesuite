@@ -1876,7 +1876,7 @@ body:not(.embedded-match) .grid-match {
    as wide as its chips and sticks to the frame's left edge. An ОД sheet's
    venue picker and buttons (.sheet-bar) stay put the same way, and wrap
    within the screen, not within the wide sheet under them. */
-.division-chips,
+.division-chips.tabs-segmented,
 .sheet-bar {
   position: sticky;
   left: 0;
@@ -2436,7 +2436,7 @@ body:not(.embedded-match) .grid-match {
 /* Over the minefield's detailed sheet the same buttons read across one row. */
 /* Division chips inside a bar with other controls: the bar pads and pins
    the row. */
-.sheet-bar .division-chips {
+.sheet-bar .division-chips.tabs-segmented {
   position: static;
   padding: 0;
 }
@@ -3265,8 +3265,9 @@ body:not(.embedded-match) .grid-match {
   .match-tabs { padding: 2px 0; }
 
   /* The frame sits closer to the screen's edge than the header does, so the
-     bar steps in to line up with the header's tab picker. */
-  .sheet-bar { padding-left: var(--space-3); }
+     bar and the зачёт tabs step in to line up with the header's tab strip. */
+  .sheet-bar,
+  .division-chips.tabs-segmented { padding-left: var(--space-3); }
 
   .match-tab { padding: 4px 10px; font-size: var(--text-xs); }
 
