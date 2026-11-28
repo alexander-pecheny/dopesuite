@@ -1170,9 +1170,13 @@ var RU = Strings{
 			RatingExportLink:  func() string { return "Выгрузить на турнирный сайт" },
 			RatingExportMuted: func() string { return "составы и ответы ОД" },
 			RatingStatusNone:  func() string { return "нет rating ID" },
-			RosterSubhead:     func() string { return "Участники" },
-			SaveSubmit:        func() string { return "Сохранить" },
-			SettingsBtn:       func() string { return "Свойства" },
+			ReorderFailed: func() string {
+				return "Не удалось сохранить порядок игр. Обновите страницу и попробуйте ещё раз."
+			},
+			ReorderHandle: func() string { return "Перетащить" },
+			RosterSubhead: func() string { return "Участники" },
+			SaveSubmit:    func() string { return "Сохранить" },
+			SettingsBtn:   func() string { return "Свойства" },
 			SlugLabel: func() string {
 				return "Slug (необязательно; задайте, чтобы получить URL вида /fest/{slug})"
 			},

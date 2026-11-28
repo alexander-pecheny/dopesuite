@@ -134,7 +134,7 @@ func hostDashVenuesSection(data hostFestDashData, ref string) *dopeui.Element {
 		// A synch fest plays its Games across the venues, none on one.
 		for _, g := range venue.Games {
 			if data.Kind != multifest.Synch {
-				rows = append(rows, hostDashGameRow(g, ref, data.CanManageGames, g.Type))
+				rows = append(rows, hostDashGameRow(g, ref, data.CanManageGames, false, g.Type))
 			}
 		}
 	}

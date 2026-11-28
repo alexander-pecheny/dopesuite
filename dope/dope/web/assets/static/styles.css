@@ -221,6 +221,30 @@
   .list-action-row .list-row {
     flex-basis: 100%;
   }
+
+  /* a row dragged by its handle keeps the handle beside its link */
+  .list-action-row:has([data-reorder-handle]) .list-row {
+    flex-basis: calc(100% - var(--control-h) - var(--space-2));
+  }
+}
+
+/* The handle a list row is dragged into order by (list-reorder.ts): the
+   pointer drags it, so the page must not scroll under a finger on it. */
+.action-icon[data-reorder-handle] {
+  align-self: center;
+  cursor: grab;
+  touch-action: none;
+}
+
+.list-action-row.is-dragging {
+  position: relative;
+  z-index: 1;
+  box-shadow: var(--shadow-modal);
+  border-radius: var(--radius-md);
+}
+
+.list-action-row.is-dragging [data-reorder-handle] {
+  cursor: grabbing;
 }
 
 .game-type-fieldset {

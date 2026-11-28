@@ -57,6 +57,7 @@ func (s *Server) APIRoutes(t *route.Table) {
 
 	t.Handle("GET "+fest+"/entrants", route.Manager, s.apiEntrants)
 	t.Handle("POST "+fest+"/games", route.Manager, s.apiCreateGame)
+	t.Handle("POST "+fest+"/games/order", route.Manager, s.apiOrderGames)
 	t.Handle("GET "+game+"/settings", route.Manager, s.apiGameSettings)
 	t.Handle("PATCH "+game+"/settings", route.Manager, s.apiUpdateGame)
 	t.Handle("POST "+game+"/tours", route.Manager, s.apiGameTours)

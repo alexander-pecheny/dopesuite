@@ -173,7 +173,7 @@ func hostDashFestForm(data hostFestDashData, ref string) *dopeui.Element {
 // hostDashGameRow links to one game and, for a host who manages games, offers
 // its settings, clear and delete. The note under the title is the game's slug
 // unless the caller gives another.
-func hostDashGameRow(g PublicFestGame, ref string, canManage bool, note string) *dopeui.Element {
+func hostDashGameRow(g PublicFestGame, ref string, canManage, reorder bool, note string) *dopeui.Element {
 	s := dopestrings.Default
 	base := "/host/fest/" + ref + "/game/" + g.Ref()
 	link := []dopeui.Item{dopeui.Href(base + "/"), dopeui.Listtitle(dopeui.Text(g.Title))}
@@ -184,6 +184,10 @@ func hostDashGameRow(g PublicFestGame, ref string, canManage bool, note string) 
 		link = append(link, dopeui.Muted(dopeui.Text(note)))
 	}
 	row := []dopeui.Item{dopeui.Rowlink(link...)}
+	if canManage && reorder {
+		row = append([]dopeui.Item{dopeui.Data("reorder-id", idstr.Format(g.ID)),
+			dopeui.Iconbtn(dopeui.IconGripVertical, dopeui.Label(s.Host.Dash.ReorderHandle()), dopeui.Data("reorder-handle", ""))}, row...)
+	}
 	if canManage {
 		row = append(row,
 			dopeui.Button(dopeui.Href(base+"/settings"), dopeui.Text(s.Host.Dash.SettingsBtn())),
@@ -202,11 +206,16 @@ func hostDashGamesSection(data hostFestDashData, ref string) *dopeui.Element {
 	s := dopestrings.Default
 	sect := []dopeui.Item{dopeui.Subhead(dopeui.Text(s.Host.Dash.GamesSubhead()))}
 	if len(data.Games) > 0 {
-		rows := make([]dopeui.Item, 0, len(data.Games))
+		rows := make([]dopeui.Item, 0, len(data.Games)+1)
+		// A manager drags the Games into order by their handles
+		// (pageforms.ts, data-reorder).
+		if data.CanManageGames {
+			rows = append(rows, dopeui.Data("reorder", "/api/fest/"+ref+"/games/order"), dopeui.Data("reorder-failed", s.Host.Dash.ReorderFailed()))
+		}
 		for _, g := range data.Games {
 			// A venue's Game is listed under its venue.
 			if g.MultiFestVenueID == 0 {
-				rows = append(rows, hostDashGameRow(g, ref, data.CanManageGames, ""))
+				rows = append(rows, hostDashGameRow(g, ref, data.CanManageGames, true, ""))
 			}
 		}
 		sect = append(sect, dopeui.Actionlist(rows...))

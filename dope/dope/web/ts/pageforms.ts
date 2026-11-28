@@ -28,7 +28,10 @@
 //   - [data-dialog-auto] on a <dialog>: showModal() it as the page loads. This
 //     is for the dialog a server-rendered page opens with, because asking it is
 //     why the page was rendered — the roster import's reconcile is one.
+//   - [data-reorder="url"] on a list: its rows dragged into order by their
+//     [data-reorder-handle] (list-reorder.ts).
 
+import {bindReorderLists} from "./list-reorder.js";
 import {unsentEverywhere} from "./offline.js";
 
 type SelectableField = HTMLElement & { select?: () => void };
@@ -167,6 +170,7 @@ function boot(): void {
   for (const form of document.querySelectorAll<HTMLFormElement>("form[data-dirty-submit]")) syncDirtySubmit(form);
   for (const el of document.querySelectorAll<FormControl>("[data-shown-for]")) if (el.form) syncShownFor(el.form);
   openAutoDialogs();
+  bindReorderLists();
 }
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", boot);

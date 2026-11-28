@@ -397,6 +397,10 @@ end_date_label = "Дата окончания"
 save_submit = "Сохранить"
 # The games list: subhead, per-row controls, empty state and the add button.
 games_subhead = "Игры"
+# The handle a manager drags a game by, and what the page says when the
+# new order did not save.
+reorder_handle = "Перетащить"
+reorder_failed = "Не удалось сохранить порядок игр. Обновите страницу и попробуйте ещё раз."
 settings_btn = "Свойства"
 clear_confirm = "Очистить игру? Будут удалены все результаты, список участников вместе с отказами и посев: игра вернётся в исходное состояние, и отказы придётся отметить заново. Настройки и ссылка сохранятся."
 clear_btn = "Очистить"
