@@ -1,6 +1,7 @@
 package store
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"time"
@@ -320,6 +321,14 @@ func ParseHiddenDivisions(raw string) []string {
 		return nil
 	}
 	return out
+}
+
+// LoadOutsideDivisions is the Divisions whose teams a game ranks out of
+// competition (games.outside_divisions).
+func LoadOutsideDivisions(ctx context.Context, q Queryer, gameID int64) ([]string, error) {
+	var raw string
+	err := q.QueryRowContext(ctx, `select coalesce(outside_divisions, '') from games where id = ?`, gameID).Scan(&raw)
+	return ParseHiddenDivisions(raw), err
 }
 
 // HiddenDivisionsValue is what games.hidden_divisions (or outside_divisions)

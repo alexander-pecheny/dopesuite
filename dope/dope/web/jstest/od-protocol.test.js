@@ -254,3 +254,18 @@ test("a minefield mark goes to the slot holding the team, else its own row's, el
   assert.equal(od.entryMark(state, 3, 1), "right");
   assert.equal(od.entryMark(state, 2, 1), "");
 });
+
+// The teams out of competition (a game's outside Divisions) play the
+// questions but count in no question's rating, and have none themselves:
+// here C coaches, so a question is worth n − k + 1 over A and B alone.
+test("the rating leaves the teams out of competition out", () => {
+  const coached = od.parseState({
+    teams: [{name: "A", number: 1}, {name: "B", number: 2}, {name: "C", number: 3, flags: ["Тренеры"]}],
+    entries: [[1, 2, 0], [1, 0, 0], [1, 2, 3]],
+    completed: [true, true, true],
+  }, {}, 3);
+  const rows = od.rows(coached, [3], undefined, null, ["Тренеры"]);
+  assert.deepEqual(rows.map((r) => [r.index, r.rating]), [[0, 1 + 2 + 1], [1, 1 + 1], [2, 0]]);
+  // Without the outside Division, C counts like anyone.
+  assert.deepEqual(od.rows(coached, [3]).map((r) => r.rating), [2 + 3 + 1, 2 + 1, 1]);
+});

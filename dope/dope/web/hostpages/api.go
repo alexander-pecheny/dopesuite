@@ -504,7 +504,7 @@ from games g join fests f on f.id = g.fest_id where g.id = ? and g.fest_id = ?`,
 	if g.OutsideDivisions == nil {
 		g.OutsideDivisions = []string{}
 	}
-	if g.Divisions, err = festops.OfferedDivisions(ctx, s.h.Engine().DB, festID, g.Type); err != nil {
+	if g.Divisions, err = festops.OfferedDivisions(ctx, s.h.Engine().DB, festID, gameID, g.Type); err != nil {
 		return g, err
 	}
 	if g.Divisions == nil {

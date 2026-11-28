@@ -104,6 +104,10 @@ type Definition struct {
 	// Results is the computed results view the results endpoint answers with;
 	// nil answers that the format has none.
 	Results func(schemeJSON, stateJSON string) (any, error)
+	// ResultsOutside is Results for a format that ranks some Divisions out of
+	// competition (OutsideDivisions): outside is those, which its numbers
+	// leave out. Nil reckons with Results alone.
+	ResultsOutside func(schemeJSON, stateJSON string, outside []string) (any, error)
 	// Sheets is the layout of the Game's xlsx export.
 	Sheets Sheets
 	// Journal is how the host's history page describes the Game's edits.

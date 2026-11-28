@@ -30,6 +30,28 @@ order by t.position, t.id, f.position`, []any{festID}, func(rows *sql.Rows) (str
 	return CleanDivisions(flags), nil
 }
 
+// GameDivisions is every Flag the teams a Game plays carry, in its list's
+// order: its source's teams with its overrides, or its separate list, so a
+// team an override added offers its Flag too (ADR-0038). A Game that seats no
+// such list, or none yet, offers the fest's.
+func GameDivisions(ctx context.Context, q store.Queryer, festID, gameID int64) ([]string, error) {
+	if _, err := teamsGame(ctx, q, festID, gameID); err != nil {
+		return FestDivisions(ctx, q, festID)
+	}
+	view, err := LoadGameTeams(ctx, q, festID, gameID)
+	if err != nil {
+		return nil, err
+	}
+	if len(view.Teams) == 0 {
+		return FestDivisions(ctx, q, festID)
+	}
+	var flags []string
+	for _, team := range view.Teams {
+		flags = append(flags, team.Flags...)
+	}
+	return CleanDivisions(flags), nil
+}
+
 // InDivision reports whether a Participant with these Flags plays in a
 // Division as a scheme writes it: a Flag it carries, or with a leading minus a
 // Flag it does not carry (ADR-0020).

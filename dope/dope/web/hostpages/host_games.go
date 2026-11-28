@@ -674,7 +674,7 @@ from games g join fests f on f.id = g.fest_id where g.id = ? and g.fest_id = ?`,
 		if _, ok := games.As[games.Contestable](gameType); ok && synch {
 			data.Contested = &contestedOn
 		}
-		divisions, err := festops.OfferedDivisions(r.Context(), s.h.Engine().DB, festID, gameType)
+		divisions, err := festops.OfferedDivisions(r.Context(), s.h.Engine().DB, festID, gameID, gameType)
 		if err != nil {
 			return nil, err
 		}

@@ -591,7 +591,11 @@ function tourSumsForTeam(teamIndex: number, stats: QuestionStat[] = questionStat
   return minus ? minusScore(teamIndex, stats, minus).tourPoints : od.tourSumsForTeam(stats, teamIndex, tourLengths);
 }
 function teamWrongOnQuestion(teamIndex: number, qIndex: number, stats: QuestionStat[] = questionStats()): boolean { return od.teamWrongOnQuestion(stats, teamIndex, qIndex); }
-function ratingForTeam(teamIndex: number, stats: QuestionStat[] = questionStats()): number { return od.ratingForTeam(state, stats, teamIndex); }
+function ratingForTeam(teamIndex: number, stats: QuestionStat[] = questionStats()): number { return od.ratingForTeam(state, stats, teamIndex, outsideRows()); }
+
+// outsideRows is the rows of the teams this game ranks out of competition,
+// which the rating leaves out.
+function outsideRows(): Set<number> { return od.outsideRows(state, fest?.outsideDivisions); }
 // What breaks a tie on the total: in a minus game its own tiebreakers first
 // (od.minusTiebreak), then the shootout.
 function shootoutTiebreakForTeam(teamIndex: number): number[] {
@@ -3464,6 +3468,7 @@ function buildResultsTableInner(): HTMLTableElement {
     state.shootoutRounds.map((__, roundIndex) => shootoutRoundTotalForTeam(teamIndex, roundIndex)));
   const tiebreaks = state.teams.map((_, i) => shootoutTiebreakForTeam(i));
   const ratings = state.teams.map((_, i) => ratingForTeam(i, stats));
+  const outsiders = outsideRows();
   const tourTotals = state.teams.map((_, i) => tourSumsForTeam(i, stats));
   const tourStarts = tourStartIndexes();
   const tourStarted = tourLengths.map((_, tourIndex) => tourHasStarted(tourIndex));
@@ -3548,7 +3553,7 @@ function buildResultsTableInner(): HTMLTableElement {
           }
         }
       }
-      tr.appendChild(td(ratings[index], "results-num"));
+      tr.appendChild(td(outsiders.has(index) ? "" : ratings[index], "results-num"));
       tbody.appendChild(tr);
     });
   });

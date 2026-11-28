@@ -392,7 +392,11 @@ order by st.stage_id, st.rank`, []any{festID, code}, func(rs *sql.Rows) (row, er
 // troika regulations seed on the question-game after its first two tours,
 // whatever has been played since.
 func odPlacesAfterTours(ctx context.Context, q store.Queryer, festID int64, code string, doc store.GameDoc, tours []int) (map[int64]float64, error) {
-	results, err := odResultsAfterTours(code, doc, odReading{tours: tours})
+	outside, err := store.LoadOutsideDivisions(ctx, q, doc.GameID)
+	if err != nil {
+		return nil, err
+	}
+	results, err := odResultsAfterTours(code, doc, odReading{tours: tours, outside: outside})
 	if err != nil {
 		return nil, err
 	}
@@ -425,6 +429,9 @@ func odPlacesAfterTours(ctx context.Context, q store.Queryer, festID int64, code
 type odReading struct {
 	tours         []int
 	beforeRulings bool
+	// outside is the Divisions the OD ranks out of competition, which its
+	// rating leaves out.
+	outside []string
 }
 
 // odResultsAfterTours is an OD's table as a reading sees it: the questions
@@ -478,7 +485,7 @@ func odResultsAfterTours(code string, doc store.GameDoc, reading odReading) (gam
 	if err != nil {
 		return games.ODResults{}, err
 	}
-	return games.ComputeODResults(schemeJSON, string(partial))
+	return games.ComputeODResultsOutside(schemeJSON, string(partial), reading.outside)
 }
 
 // samePlace reports whether two standings rows share a place: both carry

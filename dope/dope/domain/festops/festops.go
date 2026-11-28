@@ -330,7 +330,7 @@ func writeHiddenDivisionsTx(ctx context.Context, tx *sql.Tx, festID, gameID int6
 	var hidden []string
 	switch {
 	case g.ShownDivisions != nil:
-		offered, err := OfferedDivisions(ctx, tx, festID, stored.gameType)
+		offered, err := OfferedDivisions(ctx, tx, festID, gameID, stored.gameType)
 		if err != nil {
 			return err
 		}
@@ -366,13 +366,13 @@ func HiddenAfterShown(offered, hiddenBefore, shown []string) []string {
 }
 
 // OfferedDivisions is the Divisions a Game of this format offers to look at:
-// the fest's (roster.FestDivisions) for a format whose results carry the chips
-// (games.Definition.Divisions), and none for the rest.
-func OfferedDivisions(ctx context.Context, q store.Queryer, festID int64, gameType string) ([]string, error) {
+// those of the teams it plays (roster.GameDivisions) for a format whose
+// results carry the chips (games.Definition.Divisions), and none for the rest.
+func OfferedDivisions(ctx context.Context, q store.Queryer, festID, gameID int64, gameType string) ([]string, error) {
 	if def, ok := games.Lookup(gameType); !ok || !def.Divisions {
 		return nil, nil
 	}
-	return roster.FestDivisions(ctx, q, festID)
+	return roster.GameDivisions(ctx, q, festID, gameID)
 }
 
 // freeSlugTx checks a slug the host typed: well formed, and no other Game of
