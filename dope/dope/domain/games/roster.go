@@ -30,7 +30,7 @@ type VenueSheets interface {
 
 // RosterFolder is a flat Protocol whose scheme and document carry the fest
 // roster: OD's teams array and entries grid, KSI's participants and answer
-// rows. FoldRoster rewrites both for a new roster; entryRemap (old number →
+// rows. FoldRoster rewrites both for a new roster; entryRemap (old number to
 // new) renumbers the cells that key on a Number.
 type RosterFolder interface {
 	FoldRoster(schemeJSON, stateJSON string, teams []RosterTeam, entryRemap map[int]int) (scheme, state []byte, err error)
@@ -99,7 +99,8 @@ func resizeIntSlice(values []int, size int) []int {
 // row; teams that dropped out lose their row. Each old row is claimed at most
 // once. With no old participants at all, a plain positional resize is used.
 // claimOldRow finds the unclaimed old row that p was: by number first, then by
-// name. It marks the row consumed and returns its index, or -1.
+// name where either side has no number. It marks the row consumed and returns
+// its index, or -1.
 func claimOldRow(oldParts []KSIParticipant, consumed []bool, p KSIParticipant) int {
 	claim := func(match func(KSIParticipant) bool) int {
 		for i, o := range oldParts {
@@ -115,14 +116,27 @@ func claimOldRow(oldParts []KSIParticipant, consumed []bool, p KSIParticipant) i
 		idx = claim(func(o KSIParticipant) bool { return o.Number == p.Number })
 	}
 	if idx < 0 && p.Name != "" {
-		idx = claim(func(o KSIParticipant) bool { return o.Name == p.Name })
+		idx = claim(func(o KSIParticipant) bool { return o.Name == p.Name && (o.Number == 0 || p.Number == 0) })
 	}
 	return idx
 }
 
-func RemapAnswerMatrix[T any](values [][]T, oldParts, newParts []KSIParticipant, cols int) [][]T {
+//
+// remap (an old number to its new one) renumbers the old rows first, so a team the host
+// renumbered takes its row along; without it a row stays with its number.
+func RemapAnswerMatrix[T any](values [][]T, oldParts, newParts []KSIParticipant, cols int, remap map[int]int) [][]T {
 	if len(oldParts) == 0 {
 		return resizeMatrix(values, len(newParts), cols)
+	}
+	if len(remap) > 0 {
+		renumbered := make([]KSIParticipant, len(oldParts))
+		for i, o := range oldParts {
+			if n, ok := remap[o.Number]; ok && o.Number != 0 {
+				o.Number = n
+			}
+			renumbered[i] = o
+		}
+		oldParts = renumbered
 	}
 	consumed := make([]bool, len(oldParts))
 	out := make([][]T, len(newParts))

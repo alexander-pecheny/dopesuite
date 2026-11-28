@@ -1,4 +1,6 @@
 import S from "./i18nstrings.js";
+import {askResults} from "./results-choice.js";
+import type {ResultsMode} from "./results-choice.js";
 
 // Visible height, in lines, of the import box.
 const IMPORT_TEXTAREA_ROWS = 12;
@@ -32,6 +34,7 @@ interface ImportMatchResponse {
 interface ImportApplyResponse {
   ok: boolean;
   error?: string;
+  resultsChoice?: string[];
 }
 
 (() => {
@@ -285,16 +288,25 @@ interface ImportApplyResponse {
       }
       apply.disabled = true;
       err.hidden = true;
-      fetch(endpoint("/import/apply"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ assignments }),
-      })
-        .then((resp) => resp.json() as Promise<ImportApplyResponse>)
-        .then((res) => {
-          if (!res.ok) throw new Error(res.error || S.numbers.apply.saveFailed());
-          location.reload();
-        })
+      // A renumbering that touches results asks where they go and is sent
+      // again with the answer (results-choice.ts); a cancel sends nothing.
+      const send = async (results?: ResultsMode): Promise<void> => {
+        const resp = await fetch(endpoint("/import/apply"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ assignments, results }),
+        });
+        const res = await resp.json() as ImportApplyResponse;
+        if (res.resultsChoice?.length && !results) {
+          const mode = await askResults(res.resultsChoice);
+          if (mode) return send(mode);
+          apply.disabled = false;
+          return;
+        }
+        if (!res.ok) throw new Error(res.error || S.numbers.apply.saveFailed());
+        location.reload();
+      };
+      send()
         .catch((e: unknown) => {
           apply.disabled = false;
           err.textContent = (e instanceof Error && e.message) || S.numbers.apply.saveFailed();

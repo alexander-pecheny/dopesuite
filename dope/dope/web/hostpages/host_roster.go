@@ -880,7 +880,7 @@ func (s *Server) numberNewTeams(ctx context.Context, festID int64) error {
 	if len(assignments) == 0 {
 		return nil
 	}
-	return s.pages().AssignFestNumbers(ctx, festID, 0, assignments)
+	return s.pages().AssignFestNumbers(ctx, festID, 0, assignments, roster.ResultsTeams)
 }
 
 // importRatingVenues makes the venues a synch fest's tournament has accepted

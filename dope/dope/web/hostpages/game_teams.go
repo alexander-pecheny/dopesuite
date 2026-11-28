@@ -1,6 +1,7 @@
 package hostpages
 
 import (
+	"errors"
 	"context"
 	"database/sql"
 	"net/http"
@@ -43,22 +44,14 @@ func (s *Server) apiGameTeams(w http.ResponseWriter, r *http.Request, sc route.S
 // made from the teams it seats now, or follows a source (from: a Game, 0 for
 // the rating site).
 func (s *Server) apiSetGameTeamsMode(w http.ResponseWriter, r *http.Request, sc route.Scope) error {
-	var req gameTeamsMode
-	if err := route.DecodeJSON(r, &req); err != nil {
-		return err
-	}
-	return s.writeGameTeams(w, r, sc, "game-teams:mode", func(ctx context.Context, tx *sql.Tx) ([]roster.GameStateBroadcast, error) {
+	return writeGameTeamsJSON(s, w, r, sc, "game-teams:mode", func(ctx context.Context, tx *sql.Tx, req gameTeamsMode) ([]roster.GameStateBroadcast, error) {
 		return roster.SetTeamsSourceTx(ctx, tx, sc.FestID, sc.GameID, req.Own, req.From)
 	})
 }
 
 // apiAddGameOverride is POST …/teams/overrides {override}.
 func (s *Server) apiAddGameOverride(w http.ResponseWriter, r *http.Request, sc route.Scope) error {
-	var req roster.Override
-	if err := route.DecodeJSON(r, &req); err != nil {
-		return err
-	}
-	return s.writeGameTeams(w, r, sc, "game-teams:override", func(ctx context.Context, tx *sql.Tx) ([]roster.GameStateBroadcast, error) {
+	return writeGameTeamsJSON(s, w, r, sc, "game-teams:override", func(ctx context.Context, tx *sql.Tx, req roster.Override) ([]roster.GameStateBroadcast, error) {
 		return roster.AddOverrideTx(ctx, tx, sc.FestID, sc.GameID, req)
 	})
 }
@@ -77,11 +70,7 @@ func (s *Server) apiDeleteGameOverride(w http.ResponseWriter, r *http.Request, s
 // apiSetGameTeamNumbers is PUT …/teams/numbers {numbers}: a tethered
 // Game's teams renumbered at once, a team's key to its number.
 func (s *Server) apiSetGameTeamNumbers(w http.ResponseWriter, r *http.Request, sc route.Scope) error {
-	var req gameTeamNumbers
-	if err := route.DecodeJSON(r, &req); err != nil {
-		return err
-	}
-	return s.writeGameTeams(w, r, sc, "game-teams:numbers", func(ctx context.Context, tx *sql.Tx) ([]roster.GameStateBroadcast, error) {
+	return writeGameTeamsJSON(s, w, r, sc, "game-teams:numbers", func(ctx context.Context, tx *sql.Tx, req gameTeamNumbers) ([]roster.GameStateBroadcast, error) {
 		return roster.SetTeamNumbersTx(ctx, tx, sc.FestID, sc.GameID, req.Numbers)
 	})
 }
@@ -89,11 +78,7 @@ func (s *Server) apiSetGameTeamNumbers(w http.ResponseWriter, r *http.Request, s
 // apiSaveGameTeams is PUT …/teams/list {teams}: the whole separate list, as
 // the tab saves it after each edit.
 func (s *Server) apiSaveGameTeams(w http.ResponseWriter, r *http.Request, sc route.Scope) error {
-	var req gameTeamsList
-	if err := route.DecodeJSON(r, &req); err != nil {
-		return err
-	}
-	return s.writeGameTeams(w, r, sc, "game-teams:list", func(ctx context.Context, tx *sql.Tx) ([]roster.GameStateBroadcast, error) {
+	return writeGameTeamsJSON(s, w, r, sc, "game-teams:list", func(ctx context.Context, tx *sql.Tx, req gameTeamsList) ([]roster.GameStateBroadcast, error) {
 		return roster.SaveOwnTeamsTx(ctx, tx, sc.FestID, sc.GameID, req.Teams)
 	})
 }
@@ -158,10 +143,28 @@ func (s *Server) apiGameTeamsSheet(w http.ResponseWriter, r *http.Request, sc ro
 // writeGameTeams runs one write to the Game's teams, sends the documents it
 // rewrote (the Game's and its followers') to their open pages, and answers
 // the tab afresh.
+// writeGameTeamsJSON is writeGameTeams for a write the request's JSON body
+// describes.
+func writeGameTeamsJSON[T any](s *Server, w http.ResponseWriter, r *http.Request, sc route.Scope, event string,
+	write func(ctx context.Context, tx *sql.Tx, req T) ([]roster.GameStateBroadcast, error)) error {
+	var req T
+	if err := route.DecodeJSON(r, &req); err != nil {
+		return err
+	}
+	return s.writeGameTeams(w, r, sc, event, func(ctx context.Context, tx *sql.Tx) ([]roster.GameStateBroadcast, error) {
+		return write(ctx, tx, req)
+	})
+}
+
 func (s *Server) writeGameTeams(w http.ResponseWriter, r *http.Request, sc route.Scope, event string,
 	write func(ctx context.Context, tx *sql.Tx) ([]roster.GameStateBroadcast, error)) error {
+	mode := roster.ParseResults(r.URL.Query().Get("results"))
 	_, err := s.commit(r.Context(), sc.FestID, event, []int64{sc.GameID}, func(ctx context.Context, tx *sql.Tx) (core.FestWrite, error) {
+		ctx, check := roster.WithResults(ctx, mode)
 		updates, err := write(ctx, tx)
+		if err == nil {
+			err = check()
+		}
 		if err != nil {
 			return core.FestWrite{}, err
 		}
@@ -177,7 +180,19 @@ func (s *Server) writeGameTeams(w http.ResponseWriter, r *http.Request, sc route
 		return written, nil
 	})
 	if err != nil {
-		return route.BadUser(err)
+		return askingResults(err, route.BadUser)
 	}
 	return s.apiGameTeams(w, r, sc)
 }
+
+// askingResults answers a renumbering refused for want of the host's answer
+// with 409 and the games that need it (roster.ResultsNeeded), which the page
+// asks about and sends again; any other error goes to other.
+func askingResults(err error, other func(error) error) error {
+	if needed, ok := errors.AsType[*roster.ResultsNeeded](err); ok {
+		return &route.Status{Code: http.StatusConflict, Msg: needed.JSON()}
+	}
+	return other(err)
+}
+
+func asIs(err error) error { return err }

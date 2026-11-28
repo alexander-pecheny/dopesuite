@@ -202,7 +202,7 @@ func LoadGameTeams(ctx context.Context, q store.Queryer, festID, gameID int64) (
 		}
 		return GameTeamsView{From: src.from, Sources: sources, Teams: teams, Overrides: overrides, Bout: true}, err
 	}
-	plan, overrides, err := gamePlan(ctx, q, festID, doc)
+	plan, overrides, err := gamePlan(ctx, q, festID, doc, ResultsTeams)
 	if err != nil {
 		return GameTeamsView{}, err
 	}

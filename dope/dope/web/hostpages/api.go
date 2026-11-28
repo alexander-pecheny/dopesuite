@@ -148,8 +148,8 @@ func (s *Server) APIRoutes(t *route.Table) {
 		if err != nil {
 			return err
 		}
-		if err := p.AssignFestNumbers(r.Context(), sc.FestID, venue, assignments); err != nil {
-			return err
+		if err := p.AssignFestNumbers(r.Context(), sc.FestID, venue, assignments, roster.ParseResults(r.URL.Query().Get("results"))); err != nil {
+			return askingResults(err, asIs)
 		}
 		return s.apiNumbers(w, r, sc)
 	})

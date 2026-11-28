@@ -39,6 +39,9 @@ type hostFestNumbersData struct {
 	Error           string
 	Notice          string
 	HasNumbers      bool
+	// ResultsChoice is the Games whose results a refused save would move:
+	// the page asks where those results go (roster.Results).
+	ResultsChoice []string
 }
 
 // hostNumbersDoc builds the fest team-numbers editor: the read-only number list
@@ -101,6 +104,17 @@ func hostNumbersDoc(data hostFestNumbersData) *ui.Doc {
 	}
 
 	form := []ui.Item{ui.ID("numbers-form"), ui.Action(base + query), ui.Data("has-numbers", hasNum)}
+	if len(data.ResultsChoice) > 0 {
+		r := dopestrings.Default.Entrants.Results
+		form = append(form,
+			ui.Subhead(ui.Text(r.Title())),
+			ui.Note(ui.Text(r.Games(strings.Join(data.ResultsChoice, ", ")))),
+			ui.Row(ui.Wrap(),
+				ui.Button(ui.Submit(), ui.Name("results"), ui.Value(string(roster.ResultsNumbers)), ui.Text(r.Numbers())),
+				ui.Button(ui.Submit(), ui.Name("results"), ui.Value(string(roster.ResultsTeams)), ui.Text(r.Teams())),
+			),
+		)
+	}
 	form = append(form,
 		ui.Row(actions...),
 		ui.Note(ui.ID("numbers-help"), ui.Hidden(), ui.Text(s.Numbers.Help.Edit())),
@@ -115,6 +129,19 @@ func hostNumbersDoc(data hostFestNumbersData) *ui.Doc {
 }
 
 func (s *Server) RenderHostFestNumbers(w http.ResponseWriter, r *http.Request, sc route.Scope, errMsg, notice string, override []hostFestNumberRow) {
+	s.renderNumbers(w, r, sc, numbersShown{errMsg: errMsg, notice: notice, override: override})
+}
+
+// numbersShown is what the numbers page shows over the list: a refusal or a
+// notice, the numbers typed, and the games a save asks about (ResultsChoice).
+type numbersShown struct {
+	errMsg, notice string
+	override       []hostFestNumberRow
+	choice         []string
+}
+
+func (s *Server) renderNumbers(w http.ResponseWriter, r *http.Request, sc route.Scope, shown numbersShown) {
+	errMsg, notice, override := shown.errMsg, shown.notice, shown.override
 	festID := sc.FestID
 	fest, err := s.h.LoadHostFestHeader(r.Context(), festID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -136,7 +163,7 @@ func (s *Server) RenderHostFestNumbers(w http.ResponseWriter, r *http.Request, s
 		route.WriteError(w, r, err)
 		return
 	}
-	data.Fest = fest
+	data.Fest, data.ResultsChoice = fest, shown.choice
 	RenderDoc(w, s.h.Engine().AssetETags, hostNumbersDoc(data))
 }
 
@@ -315,8 +342,8 @@ func (s *Server) HandleHostSaveFestNumbers(w http.ResponseWriter, r *http.Reques
 		assignments[row.TeamID] = n
 	}
 
-	if err := s.SaveFestNumbers(r.Context(), festID, venue, assignments); err != nil {
-		s.RenderHostFestNumbers(w, r, sc, err.Error(), "", override)
+	if err := s.SaveFestNumbersAs(r.Context(), festID, venue, assignments, roster.ParseResults(r.FormValue("results"))); err != nil {
+		s.renderNumbers(w, r, sc, refusedNumbers(err, override))
 		return
 	}
 	notice := dopestrings.Default.Numbers.Notice.Saved()
@@ -324,6 +351,15 @@ func (s *Server) HandleHostSaveFestNumbers(w http.ResponseWriter, r *http.Reques
 		notice = dopestrings.Default.Numbers.Notice.SavedPartial(strconv.Itoa(len(teams) - len(assignments)))
 	}
 	s.RenderHostFestNumbers(w, r, sc, "", notice, nil)
+}
+
+// refusedNumbers is the page after a refused save: the numbers typed, with
+// the question where the results go when that is why.
+func refusedNumbers(err error, override []hostFestNumberRow) numbersShown {
+	if needed, ok := errors.AsType[*roster.ResultsNeeded](err); ok {
+		return numbersShown{override: override, choice: needed.Games}
+	}
+	return numbersShown{errMsg: err.Error(), override: override}
 }
 
 // AutoFestNumbers numbers every team of the fest, or of one venue, 1…n in
@@ -403,13 +439,22 @@ func (s *Server) purgeFestSoftDeletedTeams(reqCtx context.Context, festID int64)
 }
 
 // SaveFestNumbers numbers the fest's teams, or one venue's under the venue's
-// own numbers, as assignments says; a team left out has none.
+// own numbers, as assignments says; a team left out has none. A renumbered
+// team's results go with it.
 func (s *Server) SaveFestNumbers(reqCtx context.Context, festID, multiFestVenueID int64, assignments map[int64]int) error {
+	return s.SaveFestNumbersAs(reqCtx, festID, multiFestVenueID, assignments, roster.ResultsTeams)
+}
+
+// SaveFestNumbersAs is SaveFestNumbers with the host's answer to where the
+// results of a renumbered team go; ResultsAsk refuses with
+// roster.ResultsNeeded when a Game has results for a number that changes.
+func (s *Server) SaveFestNumbersAs(reqCtx context.Context, festID, multiFestVenueID int64, assignments map[int64]int, results roster.Results) error {
 	column, scope, args := "number", "fest_id = ?", []any{festID}
 	if multiFestVenueID > 0 {
 		column, scope, args = "venue_number", "fest_id = ? and multifest_venue_id = ?", []any{festID, multiFestVenueID}
 	}
 	_, err := s.Commit(reqCtx, festID, "fest-numbers", nil, func(ctx context.Context, tx *sql.Tx) (core.FestWrite, error) {
+		ctx, check := roster.WithResults(ctx, results)
 		oldTeams, err := numbering.LoadTeams(ctx, tx, festID, multiFestVenueID)
 		if err != nil {
 			return core.FestWrite{}, err
@@ -444,6 +489,9 @@ func (s *Server) SaveFestNumbers(reqCtx context.Context, festID, multiFestVenueI
 		// Every flat Protocol carries the universal Number, so a reassignment
 		// flows into each one's document; KSI's answers follow their team.
 		updates, err := roster.PropagateRosterTx(ctx, tx, festID, teams, roster.Remap{Venue: multiFestVenueID, Numbers: entryRemap})
+		if err == nil {
+			err = check()
+		}
 		if err != nil {
 			return core.FestWrite{}, err
 		}

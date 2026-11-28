@@ -39,54 +39,74 @@ async function save(list: HTMLElement, before: string[]): Promise<void> {
   }
 }
 
+const ARROW_STEPS: Record<string, number | undefined> = {ArrowUp: -1, ArrowDown: 1};
+
+// dragTo moves a row among its siblings to where the pointer is: above a
+// sibling once the pointer passes that sibling's middle going up, below it
+// going down.
+function dragTo(list: HTMLElement, row: HTMLElement, y: number): void {
+  for (const other of rowsOf(list)) {
+    if (other === row) continue;
+    const box = other.getBoundingClientRect();
+    const middle = box.top + box.height / 2;
+    const above = (row.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_PRECEDING) !== 0;
+    if (above && y < middle) {
+      list.insertBefore(row, other);
+      return;
+    }
+    if (!above && y > middle) other.after(row);
+  }
+}
+
+// step moves a row one place up (-1) or down (1).
+function step(list: HTMLElement, row: HTMLElement, by: number): void {
+  const rows = rowsOf(list);
+  const at = rows.indexOf(row);
+  const other = rows[at + by];
+  if (!other) return;
+  if (by < 0) list.insertBefore(row, other);
+  else other.after(row);
+}
+
+function bindHandle(list: HTMLElement, row: HTMLElement, handle: HTMLElement): void {
+  let pointer: number | null = null;
+  let before: string[] = [];
+  handle.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    pointer = event.pointerId;
+    before = orderOf(list);
+    handle.setPointerCapture(event.pointerId);
+    row.classList.add("is-dragging");
+  });
+  handle.addEventListener("pointermove", (event) => {
+    if (pointer !== event.pointerId) return;
+    event.preventDefault();
+    dragTo(list, row, event.clientY);
+  });
+  const drop = (event: PointerEvent) => {
+    if (pointer !== event.pointerId) return;
+    pointer = null;
+    row.classList.remove("is-dragging");
+    void save(list, before);
+  };
+  handle.addEventListener("pointerup", drop);
+  handle.addEventListener("pointercancel", drop);
+  handle.addEventListener("keydown", (event) => {
+    const by = ARROW_STEPS[event.key];
+    if (!by) return;
+    event.preventDefault();
+    const start = orderOf(list);
+    step(list, row, by);
+    handle.focus();
+    void save(list, start);
+  });
+}
+
 function bindList(list: HTMLElement): void {
   for (const handle of list.querySelectorAll<HTMLElement>("[data-reorder-handle]")) {
     const row = handle.closest<HTMLElement>("[data-reorder-id]");
-    if (!row || row.parentElement !== list) continue;
-    let pointer: number | null = null;
-    let before: string[] = [];
-    handle.addEventListener("pointerdown", (event) => {
-      if (event.button !== 0) return;
-      event.preventDefault();
-      pointer = event.pointerId;
-      before = orderOf(list);
-      handle.setPointerCapture(event.pointerId);
-      row.classList.add("is-dragging");
-    });
-    handle.addEventListener("pointermove", (event) => {
-      if (pointer !== event.pointerId) return;
-      event.preventDefault();
-      for (const other of rowsOf(list)) {
-        if (other === row) continue;
-        const box = other.getBoundingClientRect();
-        const middle = box.top + box.height / 2;
-        const above = (row.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_PRECEDING) !== 0;
-        if (above && event.clientY < middle) {
-          list.insertBefore(row, other);
-          break;
-        }
-        if (!above && event.clientY > middle) other.after(row);
-      }
-    });
-    const drop = (event: PointerEvent) => {
-      if (pointer !== event.pointerId) return;
-      pointer = null;
-      row.classList.remove("is-dragging");
-      void save(list, before);
-    };
-    handle.addEventListener("pointerup", drop);
-    handle.addEventListener("pointercancel", drop);
-    handle.addEventListener("keydown", (event) => {
-      if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-      event.preventDefault();
-      const start = orderOf(list);
-      const rows = rowsOf(list);
-      const at = rows.indexOf(row);
-      if (event.key === "ArrowUp" && at > 0) list.insertBefore(row, rows[at - 1]);
-      if (event.key === "ArrowDown" && at < rows.length - 1) rows[at + 1].after(row);
-      handle.focus();
-      void save(list, start);
-    });
+    if (row?.parentElement === list) bindHandle(list, row, handle);
   }
 }
 

@@ -142,7 +142,11 @@ type seatPlan struct {
 // planSeats keeps a team the Game holds answers for when it leaves the
 // source, under its last name and number, and moves the answers of a team
 // whose number changed.
-func planSeats(resolved []OwnTeam, prev map[string]int64, doc store.GameDoc) seatPlan {
+//
+// With ResultsNumbers a result stays with the number it was entered under:
+// nothing moves, and a team kept for its answers is one whose number no
+// team has now.
+func planSeats(resolved []OwnTeam, prev map[string]int64, doc store.GameDoc, mode Results) seatPlan {
 	plan := seatPlan{teams: resolved, remap: map[int]int{}, numbers: map[string]int64{}}
 	was := map[int64]bool{}
 	byNumber := map[int64]string{}
@@ -164,11 +168,15 @@ func planSeats(resolved []OwnTeam, prev map[string]int64, doc store.GameDoc) sea
 		byNumber[team.Number] = team.Name
 		plan.numbers[team.Key] = team.Number
 	}
+	if mode == ResultsNumbers {
+		plan.remap = map[int]int{}
+	}
 	for _, seat := range enteredSeats(doc) {
-		if was[seat.Number] {
+		_, taken := byNumber[seat.Number]
+		if mode == ResultsNumbers && taken || mode != ResultsNumbers && was[seat.Number] {
 			continue
 		}
-		if name, taken := byNumber[seat.Number]; taken {
+		if name := byNumber[seat.Number]; taken {
 			plan.conflict = dopestrings.Default.Entrants.Own.NumberConflict(fmt.Sprint(seat.Number), seat.Name, name)
 			return plan
 		}
@@ -207,7 +215,7 @@ func enteredSeats(doc store.GameDoc) []games.Seat {
 }
 
 // gamePlan works a Game's teams out as they would be seated now.
-func gamePlan(ctx context.Context, q store.Queryer, festID int64, doc store.GameDoc) (seatPlan, []Override, error) {
+func gamePlan(ctx context.Context, q store.Queryer, festID int64, doc store.GameDoc, mode Results) (seatPlan, []Override, error) {
 	src, err := loadSource(ctx, q, doc.GameID)
 	if err != nil {
 		return seatPlan{}, nil, err
@@ -216,16 +224,33 @@ func gamePlan(ctx context.Context, q store.Queryer, festID int64, doc store.Game
 	if err != nil {
 		return seatPlan{}, nil, err
 	}
-	return planSeats(resolved, src.numbers, doc), overrides, nil
+	return planSeats(resolved, src.numbers, doc, mode), overrides, nil
 }
 
 // refoldTx seats a Game's teams as they are now. A Game that cannot take the
 // change (a number its answers need is another team's) is left as it was;
 // its tab says why.
+//
+// A renumbering that touches the Game's results follows the host's answer
+// (results.go); without one the Game is noted and not folded.
 func refoldTx(ctx context.Context, tx *sql.Tx, festID int64, doc store.GameDoc) ([]GameStateBroadcast, error) {
-	plan, _, err := gamePlan(ctx, tx, festID, doc)
-	if err != nil || plan.conflict != "" {
+	plan, _, err := gamePlan(ctx, tx, festID, doc, ResultsTeams)
+	if err != nil {
 		return nil, err
+	}
+	if touches(plan.remap, doc) {
+		mode, err := askResults(ctx, tx, doc.GameID)
+		if err != nil || mode == ResultsAsk {
+			return nil, err
+		}
+		if mode == ResultsNumbers {
+			if plan, _, err = gamePlan(ctx, tx, festID, doc, ResultsNumbers); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if plan.conflict != "" {
+		return nil, nil
 	}
 	update, err := foldGameTx(ctx, tx, festID, doc, RosterTeams(importTeams(plan.teams)), Remap{Venue: doc.MultiFestVenueID, Numbers: plan.remap})
 	if err != nil {
@@ -237,7 +262,7 @@ func refoldTx(ctx context.Context, tx *sql.Tx, festID int64, doc store.GameDoc) 
 // keepNumbers records a Game's numbers as they stand before a change to its
 // teams, which the fold after it moves answers by.
 func keepNumbers(ctx context.Context, tx *sql.Tx, festID int64, doc store.GameDoc) error {
-	plan, _, err := gamePlan(ctx, tx, festID, doc)
+	plan, _, err := gamePlan(ctx, tx, festID, doc, ResultsTeams)
 	if err != nil {
 		return err
 	}

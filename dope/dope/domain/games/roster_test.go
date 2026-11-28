@@ -102,19 +102,19 @@ func TestRemapAnswerMatrixFollowsTeamsByNumber(t *testing.T) {
 	values := [][]string{{"a1", "a2"}, {"b1"}, {"c1"}}
 	// B (2) drops out, a new D joins, the other B keeps its number — and its row.
 	next := []KSIParticipant{{Number: 3, Name: "B"}, {Number: 4, Name: "D"}, {Number: 1, Name: "A"}}
-	got := RemapAnswerMatrix(values, old, next, 2)
+	got := RemapAnswerMatrix(values, old, next, 2, nil)
 	want := [][]string{{"c1", ""}, {"", ""}, {"a1", "a2"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v", got)
 	}
 	// Legacy states carry names only: match by name, once each.
 	legacy := []KSIParticipant{{Name: "A"}, {Name: "B"}}
-	got = RemapAnswerMatrix([][]string{{"a"}, {"b"}}, legacy, []KSIParticipant{{Number: 7, Name: "B"}, {Number: 8, Name: "B"}}, 1)
+	got = RemapAnswerMatrix([][]string{{"a"}, {"b"}}, legacy, []KSIParticipant{{Number: 7, Name: "B"}, {Number: 8, Name: "B"}}, 1, nil)
 	if !reflect.DeepEqual(got, [][]string{{"b"}, {""}}) {
 		t.Fatalf("legacy got %v", got)
 	}
 	// No old participants at all: a plain positional resize.
-	if got := RemapAnswerMatrix([][]string{{"a", "b", "c"}}, nil, next, 2); !reflect.DeepEqual(got, [][]string{{"a", "b"}, {"", ""}, {"", ""}}) {
+	if got := RemapAnswerMatrix([][]string{{"a", "b", "c"}}, nil, next, 2, nil); !reflect.DeepEqual(got, [][]string{{"a", "b"}, {"", ""}, {"", ""}}) {
 		t.Fatalf("resize got %v", got)
 	}
 }
@@ -122,7 +122,7 @@ func TestRemapAnswerMatrixFollowsTeamsByNumber(t *testing.T) {
 func TestApplyRosterToKSIStateRemapsEveryTheme(t *testing.T) {
 	state := `{"participants":[{"number":1,"name":"A"},{"number":2,"name":"B"}],"themes":[{"title":"t1","answers":[["+"],["-"]]},null]}`
 	teams := []RosterTeam{team("B", 2), team("A", 1)}
-	out, err := ksiRosterState(state, teams, 3)
+	out, err := ksiRosterState(state, teams, 3, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

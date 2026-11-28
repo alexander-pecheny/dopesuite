@@ -111,7 +111,7 @@ func SortedFestRosterImportTeams(teams []FestRosterImportTeam) []FestRosterImpor
 	return out
 }
 
-// Remap is a renumbering of one venue's teams (old Number → new), or of the
+// Remap is a renumbering of one venue's teams (an old Number to its new one), or of the
 // fest's for Venue 0.
 type Remap struct {
 	Venue   int64
@@ -146,7 +146,14 @@ func PropagateRosterTx(ctx context.Context, tx *sql.Tx, festID int64, teams []Fe
 		if !src.plain() {
 			continue
 		}
-		update, err := foldGameTx(ctx, tx, festID, doc, RosterTeams(OnVenue(teams, placement, doc.MultiFestVenueID)), remap)
+		gameRemap, fold, err := answeredRemap(ctx, tx, doc, remap)
+		if err != nil {
+			return nil, err
+		}
+		if !fold {
+			continue
+		}
+		update, err := foldGameTx(ctx, tx, festID, doc, RosterTeams(OnVenue(teams, placement, doc.MultiFestVenueID)), gameRemap)
 		if err != nil {
 			return nil, err
 		}
@@ -154,6 +161,23 @@ func PropagateRosterTx(ctx context.Context, tx *sql.Tx, festID int64, teams []Fe
 	}
 	more, err := refoldFollowersTx(ctx, tx, festID, 0, true)
 	return append(updates, more...), err
+}
+
+// answeredRemap is the renumbering a plain Game takes: when it touches the
+// Game's results, as the host answered (results.go), none for results that
+// stay with their numbers, and no fold at all while the answer is missing.
+func answeredRemap(ctx context.Context, tx *sql.Tx, doc store.GameDoc, remap Remap) (Remap, bool, error) {
+	if doc.MultiFestVenueID != remap.Venue || !touches(remap.Numbers, doc) {
+		return remap, true, nil
+	}
+	mode, err := askResults(ctx, tx, doc.GameID)
+	switch {
+	case err != nil || mode == ResultsAsk:
+		return remap, false, err
+	case mode == ResultsNumbers:
+		return Remap{}, true, nil
+	}
+	return remap, true, nil
 }
 
 // foldGameTx folds teams into one flat Game's document (its Protocol a
@@ -196,7 +220,7 @@ where id = ? and fest_id = ?`, string(schemeJSON), util.UtcNow(), doc.GameID, fe
 }
 
 // ScoredNumbers reports which team numbers already carry something a host
-// entered, and in which of the fest's games: number → the titles of those
+// entered, and in which of the fest's games: number to the titles of those
 // games, in the order the fest lists them.
 //
 // It looks only at the flat documents PropagateRosterTx rewrites, because those

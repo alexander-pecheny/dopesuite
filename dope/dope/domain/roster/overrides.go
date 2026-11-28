@@ -85,47 +85,9 @@ func applyOverrides(teams []OwnTeam, overrides []Override) []OwnTeam {
 // overrides are not applied; a team added with a number another team keeps
 // is not added.
 func applyNumbers(teams []OwnTeam, overrides []Override) []OwnTeam {
-	last := map[string]int{}
-	for i, o := range overrides {
-		if o.Kind == OverrideNumber {
-			last[o.Team] = i
-		}
-	}
-	want := map[int]int{}
-	for key, i := range last {
-		if at := teamAt(teams, key); at >= 0 && overrides[i].Number > 0 {
-			want[at] = i
-		}
-	}
+	want := numberWants(teams, overrides)
 	for {
-		byNumber := map[int64][]int{}
-		for at, team := range teams {
-			number := team.Number
-			if i, ok := want[at]; ok {
-				number = overrides[i].Number
-			}
-			byNumber[number] = append(byNumber[number], at)
-		}
-		dropped := map[int]bool{}
-		for _, ats := range byNumber {
-			if len(ats) < 2 {
-				continue
-			}
-			reverted := false
-			for _, at := range ats {
-				if _, ok := want[at]; ok {
-					delete(want, at)
-					reverted = true
-				}
-			}
-			if !reverted {
-				for _, at := range ats {
-					if added(teams[at]) {
-						dropped[at] = true
-					}
-				}
-			}
-		}
+		dropped := settleNumbers(teams, want, overrides)
 		if len(dropped) == 0 {
 			break
 		}
@@ -143,6 +105,60 @@ func applyNumbers(teams []OwnTeam, overrides []Override) []OwnTeam {
 		}
 	}
 	return teams
+}
+
+// numberWants is each team's place mapped to its last number override.
+func numberWants(teams []OwnTeam, overrides []Override) map[int]int {
+	last := map[string]int{}
+	for i, o := range overrides {
+		if o.Kind == OverrideNumber {
+			last[o.Team] = i
+		}
+	}
+	want := map[int]int{}
+	for key, i := range last {
+		if at := teamAt(teams, key); at >= 0 && overrides[i].Number > 0 {
+			want[at] = i
+		}
+	}
+	return want
+}
+
+// settleNumbers takes back the number overrides of teams that would share a
+// number, and answers the added teams to drop where no override can give way.
+func settleNumbers(teams []OwnTeam, want map[int]int, overrides []Override) map[int]bool {
+	byNumber := map[int64][]int{}
+	for at, team := range teams {
+		number := team.Number
+		if i, ok := want[at]; ok {
+			number = overrides[i].Number
+		}
+		byNumber[number] = append(byNumber[number], at)
+	}
+	dropped := map[int]bool{}
+	for _, ats := range byNumber {
+		if len(ats) > 1 && !revert(ats, want) {
+			for _, at := range ats {
+				if added(teams[at]) {
+					dropped[at] = true
+				}
+			}
+		}
+	}
+	return dropped
+}
+
+// revert takes back the number overrides of these teams, and says it found
+// one.
+func revert(ats []int, want map[int]int) bool {
+	reverted := false
+	for _, at := range ats {
+		if _, ok := want[at]; ok {
+			delete(want, at)
+			reverted = true
+		}
+	}
+	return reverted
 }
 
 // added says an add_team override made the team.

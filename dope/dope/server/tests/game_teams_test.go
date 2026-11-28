@@ -130,7 +130,7 @@ func TestAFlatGameKeepsASeparateTeamList(t *testing.T) {
 	list[0].Number = 7
 	list[1].Name = "Чёрный ЧГК"
 	list = append(list[:2], roster.OwnTeam{Number: 9, Name: "Гости", City: "Самара", Players: []roster.OwnPlayer{{Name: "Иван Петров"}}})
-	got = teamsOf(http.MethodPut, game, "/list", map[string]any{"teams": list})
+	got = teamsOf(http.MethodPut, game, "/list?results=teams", map[string]any{"teams": list})
 	if want := []string{"Участник 1", "Чёрный ЧГК", "Гости"}; !slices.Equal(ownNames(got.Teams), want) || !got.Teams[0].Entered {
 		t.Fatalf("after the edits: %+v", got)
 	}
@@ -177,7 +177,7 @@ func TestAFlatGameKeepsASeparateTeamList(t *testing.T) {
 
 	// Back to the fest's teams: the list goes, team 1's answer follows it back
 	// to number 1, and a separate list again is a fresh copy.
-	got = teamsOf(http.MethodPut, game, "", map[string]any{"own": false})
+	got = teamsOf(http.MethodPut, game, "?results=teams", map[string]any{"own": false})
 	if got.Own || !slices.Contains(ownNames(got.Teams), "Новички") {
 		t.Fatalf("back to the fest's teams: %+v", got)
 	}
@@ -363,7 +363,7 @@ func TestAGameFollowsAnotherWithOverrides(t *testing.T) {
 	answer(b, 0, 0, 2)
 	got := write(http.MethodGet, b, "", nil)
 	key2 := got.Teams[1].Key
-	write(http.MethodPut, b, "/numbers", map[string]any{"numbers": map[string]int64{key2: 20}})
+	write(http.MethodPut, b, "/numbers?results=teams", map[string]any{"numbers": map[string]int64{key2: 20}})
 	if e := entries(b); e[0][0] != 20 {
 		t.Fatalf("team 2's answer did not follow it to 20: %v", e)
 	}

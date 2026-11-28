@@ -160,12 +160,12 @@ func (ksi) ShapeOf(schemeJSON string) Shape {
 }
 
 // KSI's theme count rides on the scheme, so the state is resized to it.
-func (ksi) FoldRoster(schemeJSON, stateJSON string, teams []RosterTeam, _ map[int]int) ([]byte, []byte, error) {
+func (ksi) FoldRoster(schemeJSON, stateJSON string, teams []RosterTeam, entryRemap map[int]int) ([]byte, []byte, error) {
 	scheme, err := ksiRosterScheme(schemeJSON, teams)
 	if err != nil {
 		return nil, nil, err
 	}
-	state, err := ksiRosterState(stateJSON, teams, ksiThemeCountFromSchemeJSON(schemeJSON))
+	state, err := ksiRosterState(stateJSON, teams, ksiThemeCountFromSchemeJSON(schemeJSON), entryRemap)
 	return scheme, state, err
 }
 
@@ -199,7 +199,7 @@ func ksiRosterScheme(raw string, teams []RosterTeam) ([]byte, error) {
 	return json.Marshal(obj)
 }
 
-func ksiRosterState(raw string, teams []RosterTeam, targetThemeCount int) ([]byte, error) {
+func ksiRosterState(raw string, teams []RosterTeam, targetThemeCount int, entryRemap map[int]int) ([]byte, error) {
 	obj, err := RawJSONObject(raw)
 	if err != nil {
 		return nil, err
@@ -241,7 +241,7 @@ func ksiRosterState(raw string, teams []RosterTeam, targetThemeCount int) ([]byt
 		if rawAnswers, ok := themes[i]["answers"]; ok && len(rawAnswers) > 0 {
 			_ = json.Unmarshal(rawAnswers, &answers)
 		}
-		answers = RemapAnswerMatrix(answers, oldParticipants, participants, len(store.QuestionValues))
+		answers = RemapAnswerMatrix(answers, oldParticipants, participants, len(store.QuestionValues), entryRemap)
 		answersJSON, err := json.Marshal(answers)
 		if err != nil {
 			return nil, err

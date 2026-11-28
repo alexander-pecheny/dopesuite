@@ -449,6 +449,15 @@ var RU = Strings{
 			XlsxImport: func() string { return "Загрузить из xlsx" },
 			XlsxSample: func() string { return "Скачать образец xlsx" },
 		},
+		Results: EntrantsResultsStrings{
+			Cancel: func() string { return "Отмена" },
+			Games: func(games string) string {
+				return fmt.Sprintf("Номера меняются там, где уже есть результаты: %s.", games)
+			},
+			Numbers: func() string { return "Результаты остаются за номерами" },
+			Teams:   func() string { return "Результаты переходят вместе с командами" },
+			Title:   func() string { return "Где оставить результаты?" },
+		},
 		Row: EntrantsRowStrings{
 			DeclinedLabel: func(name string) string { return fmt.Sprintf("Отказ: %s", name) },
 			Down:          func() string { return "Ниже" },

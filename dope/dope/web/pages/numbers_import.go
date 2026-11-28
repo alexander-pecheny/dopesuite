@@ -3,12 +3,14 @@ package pages
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"sort"
 	"strconv"
 	"strings"
 
 	"dope/dope/domain/numbering"
+	"dope/dope/domain/roster"
 	"dope/dope/platform/util"
 	"dope/dope/web/route"
 	dopestrings "dope/i18nstrings"
@@ -274,18 +276,22 @@ type NumberAssignment struct {
 
 type importApplyRequest struct {
 	Assignments []NumberAssignment `json:"assignments"`
+	// Results is the host's answer to where a renumbered team's results go.
+	Results string `json:"results"`
 }
 
 type importApplyResponse struct {
 	OK       bool   `json:"ok"`
 	Error    string `json:"error,omitempty"`
 	Assigned int    `json:"assigned,omitempty"`
+	// ResultsChoice is the Games that need the host's answer first.
+	ResultsChoice []string `json:"resultsChoice,omitempty"`
 }
 
 // AssignFestNumbers gives the named teams their numbers and leaves every other
 // team's as it is, except that a number moved onto a team is taken from
 // whoever held it. The assignments are the authority, as printed blanks are.
-func (s *Server) AssignFestNumbers(ctx context.Context, festID, multiFestVenueID int64, assignments []NumberAssignment) error {
+func (s *Server) AssignFestNumbers(ctx context.Context, festID, multiFestVenueID int64, assignments []NumberAssignment, results roster.Results) error {
 	str := dopestrings.Default
 	teams, err := numbering.LoadTeams(ctx, s.h.Engine().DB, festID, multiFestVenueID)
 	if err != nil {
@@ -324,7 +330,7 @@ func (s *Server) AssignFestNumbers(ctx context.Context, festID, multiFestVenueID
 		}
 		final[a.TeamID] = a.Number
 	}
-	return s.SaveFestNumbers(ctx, festID, multiFestVenueID, final)
+	return s.SaveFestNumbersAs(ctx, festID, multiFestVenueID, final, results)
 }
 
 func (s *Server) HandleHostFestNumbersImportApply(w http.ResponseWriter, r *http.Request, sc route.Scope) {
@@ -338,7 +344,13 @@ func (s *Server) HandleHostFestNumbersImportApply(w http.ResponseWriter, r *http
 	}
 	venue, _, err := s.NumbersVenue(r, sc)
 	if err == nil {
-		err = s.AssignFestNumbers(r.Context(), festID, venue, req.Assignments)
+		err = s.AssignFestNumbers(r.Context(), festID, venue, req.Assignments, roster.ParseResults(req.Results))
+	}
+	if needed, ok := errors.AsType[*roster.ResultsNeeded](err); ok {
+		if err := route.JSON(w, importApplyResponse{ResultsChoice: needed.Games}); err != nil {
+			route.WriteError(w, r, err)
+		}
+		return
 	}
 	if err != nil {
 		msg, _ := corei18n.Reveal(err, dopestrings.Default.Server.Error.Internal())

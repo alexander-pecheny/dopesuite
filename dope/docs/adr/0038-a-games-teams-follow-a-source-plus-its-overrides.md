@@ -42,6 +42,20 @@ A number typed in the table waits for «Сохранить», and the numbers ap
 together as one renumbering after the other overrides, so teams can swap
 numbers; two teams that would share a number keep the ones they had.
 
+### Where a renumbered team's results go
+
+Hosts mostly type the number printed on a team's blank. When numbers were
+given to the wrong teams, the results are right for their numbers and must
+stay; when a team really took a new number, its results go with it. Only the
+host knows which. So a write that changes a number a game holds results for
+(the number a team leaves or the one it takes), in that game or in any game
+that follows it, is refused with the games' titles until the host answers:
+«Результаты остаются за номерами» or «Результаты переходят вместе с
+командами». The tab, the fest's «Номера» page and the API ask the same way;
+a write that touches no result asks nothing. КСИ and Мультиигры move their
+rows by the same old-to-new numbers as ОД, and match a numbered row by its
+number alone.
+
 ### What a change upstream never does
 
 - **It never reseats.** Who sits where in a bout game (the seeding, the grid,
@@ -51,7 +65,7 @@ numbers; two teams that would share a number keep the ones they had.
 - **It never drops results.** A team the game holds answers for stays seated
   when it leaves the source, under its last name and number, and the tab says
   it is not in the source. A team renumbered upstream takes its answers to
-  the new number, as a fest renumbering did. When the new number is taken by
+  the new number, or leaves them with the number, as the host answered. When the new number is taken by
   a team the game seats, the game is not refolded and the tab says why.
 - **It seats new teams only in a flat game**, which seats everyone. A bout
   game seats a team only through its entrant list.

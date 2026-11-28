@@ -20,6 +20,7 @@ import type {Answer, TeamDetail, TeamPlayer} from "./team-editor.js";
 import {openOverrideDialog, overridesList} from "./game-overrides.js";
 import type {Override} from "./game-overrides.js";
 import S from "./i18nstrings.js";
+import {askResults, resultsChoiceOf, withResults} from "./results-choice.js";
 
 // How long the tab waits after an edit before it saves, so a run of edits
 // goes as one write.
@@ -91,9 +92,21 @@ export function createGameTeamsTab(apiBase: string): GameTeamsTab {
     draft = next.teams.map((team) => ({...team, prev: team.number}));
   }
 
+  // call makes one request of the tab. A renumbering that touches results
+  // asks the host where they go and is sent again with the answer; a cancel
+  // reads the tab afresh, which drops the numbers typed.
   async function call(path: string, init: RequestInit): Promise<GameTeamsView> {
-    const response = await fetch(`${apiBase}/teams${path}`, init);
-    if (!response.ok) throw new Error((await response.text()).trim());
+    const url = `${apiBase}/teams${path}`;
+    let response = await fetch(url, init);
+    if (!response.ok) {
+      const text = (await response.text()).trim();
+      const games = resultsChoiceOf(response.status, text);
+      if (!games) throw new Error(text);
+      const mode = await askResults(games);
+      if (!mode) return await call("", {});
+      response = await fetch(withResults(url, mode), init);
+      if (!response.ok) throw new Error((await response.text()).trim());
+    }
     return await response.json() as GameTeamsView;
   }
 
@@ -276,6 +289,10 @@ export function createGameTeamsTab(apiBase: string): GameTeamsTab {
     save.disabled = busy;
     save.append(...iconed("check", S.entrants.own.numbersSave()));
     save.addEventListener("click", () => {
+      if (view?.own) {
+        void saveNow();
+        return;
+      }
       const numbers = Object.fromEntries(renumbered().map((team) => [team.key, team.number]));
       void send("/numbers", json("PUT", {numbers}));
     });
@@ -328,7 +345,8 @@ export function createGameTeamsTab(apiBase: string): GameTeamsTab {
     add.disabled = busy;
     add.append(...iconed("plus", S.entrants.own.addTeam()));
     add.addEventListener("click", () => void editTeam(null));
-    row.append(add, clear, upload, file, sample);
+    row.append(add, clear, upload, file, sample, numbersSlot);
+    drawNumbersSave();
     return row;
   }
 
@@ -418,7 +436,7 @@ export function createGameTeamsTab(apiBase: string): GameTeamsTab {
 
   function ownRow(team: GameTeam, index: number): HTMLTableRowElement {
     const tr = rowShell(index, draft.length);
-    const number = numberField(team, saveSoon);
+    const number = numberField(team, drawNumbersSave);
     const actions = document.createElement("div");
     actions.className = "u-row u-gap-xs";
     actions.append(

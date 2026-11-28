@@ -335,6 +335,13 @@ export const RU: Strings = {
       xlsxImport: () => "Загрузить из xlsx",
       xlsxSample: () => "Скачать образец xlsx",
     },
+    results: {
+      cancel: () => "Отмена",
+      games: (games: string) => `Номера меняются там, где уже есть результаты: ${games}.`,
+      numbers: () => "Результаты остаются за номерами",
+      teams: () => "Результаты переходят вместе с командами",
+      title: () => "Где оставить результаты?",
+    },
     row: {
       declinedLabel: (name: string) => `Отказ: ${name}`,
       down: () => "Ниже",

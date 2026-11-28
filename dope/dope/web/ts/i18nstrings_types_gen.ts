@@ -334,6 +334,13 @@ export type Strings = {
       xlsxImport: () => string;
       xlsxSample: () => string;
     };
+    results: {
+      cancel: () => string;
+      games: (games: string) => string;
+      numbers: () => string;
+      teams: () => string;
+      title: () => string;
+    };
     row: {
       declinedLabel: (name: string) => string;
       down: () => string;
