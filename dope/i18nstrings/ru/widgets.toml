@@ -85,8 +85,6 @@ schedule_time = "Время"
 schedule_game = "Игра"
 schedule_bout = "Бой"
 schedule_empty = "Боёв здесь нет."
-# The line over a game's venues tab, for a host.
-game_intro = "Номера площадок задаёт схема игры. Для каждой выберите, где она проходит, и впишите ведущих. Список площадок общий для феста."
 # The row over that tab that copies another game's rooms onto this game's
 # venues of the same numbers: its label and the select's first option.
 copy_from = "Скопировать из игры"

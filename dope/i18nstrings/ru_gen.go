@@ -298,18 +298,12 @@ var RU = Strings{
 	},
 	Entrants: EntrantsStrings{
 		Add: EntrantsAddStrings{
-			Hint: func() string {
-				return "Новый участник встаёт в конец списка. Если свободных мест нет, он ждёт в листе ожидания, пока кто-то не откажется."
-			},
 			HintTroika: func() string {
 				return "Новые тройки заводятся на странице «Тройки»."
 			},
 			Pick:       func() string { return "Выберите из феста или впишите название" },
 			PickTroika: func() string { return "Выберите тройку" },
-			ReplaceHint: func() string {
-				return "Если участник снялся, нажмите «Заменить» в его строке. Замена займёт его место в посеве и в боях, остальные участники останутся на своих местах. Если отметить отказ, все участники ниже сдвинутся на одно место вверх."
-			},
-			Submit: func() string { return "Добавить" },
+			Submit:     func() string { return "Добавить" },
 		},
 		Error: EntrantsErrorStrings{
 			AlreadyIn:   func(name string) string { return fmt.Sprintf("«%s» уже в списке.", name) },
@@ -514,17 +508,11 @@ var RU = Strings{
 				return "В списке пока никого нет. Загрузите его из источника или добавьте участников по одному."
 			},
 			Failed: func(err string) string { return fmt.Sprintf("Не получилось: %s", err) },
-			Fixed: func() string {
-				return "В игре уже есть результаты, поэтому сетка больше не меняется. Изменения списка затрагивают только бои, которые ещё не начались."
-			},
 			Kept: func(reason string) string {
 				return fmt.Sprintf("Сетка осталась прежней: %s", reason)
 			},
 			MovesDropped: func(n string) string {
 				return fmt.Sprintf("Список загружен из другого источника, а у него свой порядок, поэтому ручные перестановки (%s) сбросились. Участники, которых вы добавили или убрали вручную, остались как есть.", n)
-			},
-			Resizes: func() string {
-				return "Пока в игре нет результатов, сетка строится заново под список, если схема это позволяет. Если нет, сетка остаётся прежней, а лишние участники ждут в листе ожидания."
 			},
 			Summary: func(size string, seated string, active string) string {
 				return fmt.Sprintf("Мест в сетке: %s, занято %s. Всего в списке без отказавшихся: %s.", size, seated, active)
@@ -665,9 +653,6 @@ var RU = Strings{
 			Cancel:         func() string { return "Отмена" },
 			Empty:          func() string { return "Добавьте в состав хотя бы одного игрока." },
 			Failed:         func() string { return "Не удалось сохранить состав." },
-			Hint: func() string {
-				return "Изменения касаются только этой игры. Составы в фесте и в других играх остаются прежними."
-			},
 			Label: func(team string) string {
 				return fmt.Sprintf("Изменить состав команды «%s»", team)
 			},
@@ -689,13 +674,10 @@ var RU = Strings{
 			WrongFormat: func() string { return "В этой игре составы команд не меняются." },
 		},
 		RosterSheet: FestRosterSheetStrings{
-			AddedTeams: func(teams string) string { return fmt.Sprintf("Новые команды: %s", teams) },
-			Cancel:     func() string { return "Отмена" },
-			Confirm:    func() string { return "Загрузить" },
-			Failed:     func() string { return "Не удалось загрузить файл." },
-			Hint: func() string {
-				return "Команды из файла получат указанные в нём составы. Команды, которых нет в файле, останутся как есть."
-			},
+			AddedTeams:     func(teams string) string { return fmt.Sprintf("Новые команды: %s", teams) },
+			Cancel:         func() string { return "Отмена" },
+			Confirm:        func() string { return "Загрузить" },
+			Failed:         func() string { return "Не удалось загрузить файл." },
 			Nothing:        func() string { return "Файл ничего не изменит." },
 			PlayersAdded:   func(players string) string { return fmt.Sprintf("придут: %s", players) },
 			PlayersRemoved: func(players string) string { return fmt.Sprintf("уйдут: %s", players) },
@@ -2177,11 +2159,8 @@ var RU = Strings{
 			UniformPrice: func(name string, n string) string { return fmt.Sprintf("%s (по %s)", name, n) },
 		},
 		Guests: MultiGuestsStrings{
-			Add:    func() string { return "Добавить команду" },
-			Failed: func(error string) string { return fmt.Sprintf("Не получилось: %s", error) },
-			Hint: func() string {
-				return "Разовая команда играет только в этой игре. На турнирном сайте и в других играх феста её нет. Убрать её можно, пока у неё нет баллов и отказа."
-			},
+			Add:             func() string { return "Добавить команду" },
+			Failed:          func(error string) string { return fmt.Sprintf("Не получилось: %s", error) },
 			NamePlaceholder: func() string { return "Название разовой команды" },
 			RemoveConfirm: func(name string) string {
 				return fmt.Sprintf("Убрать команду «%s» из игры?", name)
@@ -3479,16 +3458,13 @@ var RU = Strings{
 			Label: func() string { return "Все вкладки" },
 		},
 		Venue: WidgetsVenueStrings{
-			Add:         func() string { return "Добавить" },
-			AddTitle:    func() string { return "Новая площадка" },
-			Battle:      func(n string, name string) string { return fmt.Sprintf("пл. %s (%s)", n, name) },
-			BattleShort: func(n string) string { return fmt.Sprintf("пл. %s", n) },
-			CopyFrom:    func() string { return "Скопировать из игры" },
-			CopyPick:    func() string { return "Выберите игру" },
-			Delete:      func() string { return "Удалить площадку" },
-			GameIntro: func() string {
-				return "Номера площадок задаёт схема игры. Для каждой выберите, где она проходит, и впишите ведущих. Список площадок общий для феста."
-			},
+			Add:          func() string { return "Добавить" },
+			AddTitle:     func() string { return "Новая площадка" },
+			Battle:       func(n string, name string) string { return fmt.Sprintf("пл. %s (%s)", n, name) },
+			BattleShort:  func(n string) string { return fmt.Sprintf("пл. %s", n) },
+			CopyFrom:     func() string { return "Скопировать из игры" },
+			CopyPick:     func() string { return "Выберите игру" },
+			Delete:       func() string { return "Удалить площадку" },
 			HostsColumn:  func() string { return "Ведущие" },
 			NameColumn:   func() string { return "Название" },
 			NoRoom:       func() string { return "Не выбрана" },

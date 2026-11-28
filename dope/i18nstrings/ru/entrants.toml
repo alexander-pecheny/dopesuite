@@ -83,16 +83,11 @@ one_off = "разовый"
 pick ="Выберите из феста или впишите название"
 pick_troika = "Выберите тройку"
 submit = "Добавить"
-# The hint under the form.
-hint = "Новый участник встаёт в конец списка. Если свободных мест нет, он ждёт в листе ожидания, пока кто-то не откажется."
+# Under the add form of a Тройка game: where troikas are made.
 hint_troika = "Новые тройки заводятся на странице «Тройки»."
-# The hint under the table: how to put somebody in another's place.
-replace_hint = "Если участник снялся, нажмите «Заменить» в его строке. Замена займёт его место в посеве и в боях, остальные участники останутся на своих местах. Если отметить отказ, все участники ниже сдвинутся на одно место вверх."
 
 [state]
-# The notes over the table. The Structure follows the list while nothing is
-# entered in a Game built for its entrants.
-resizes = "Пока в игре нет результатов, сетка строится заново под список, если схема это позволяет. Если нет, сетка остаётся прежней, а лишние участники ждут в листе ожидания."
+# The notes over the table.
 # The last write kept the Structure: the scheme takes no other count.
 # {{.reason}} is the scheme's message.
 kept = 'Сетка осталась прежней: {{.reason}}'
@@ -104,8 +99,6 @@ moves_dropped = 'Список загружен из другого источн�
 # fest roster. They were seeded last, in their order in the Game.
 # {{.names}} is the list, comma-separated.
 unranked = 'Посеяны последними, потому что их игроков нет в составах феста: {{.names}}.'
-# Once something is entered the Structure stays as it is.
-fixed = "В игре уже есть результаты, поэтому сетка больше не меняется. Изменения списка затрагивают только бои, которые ещё не начались."
 empty = "В списке пока никого нет. Загрузите его из источника или добавьте участников по одному."
 # The summary line: seated out of the seats, then everybody active.
 summary = 'Мест в сетке: {{.size}}, занято {{.seated}}. Всего в списке без отказавшихся: {{.active}}.'

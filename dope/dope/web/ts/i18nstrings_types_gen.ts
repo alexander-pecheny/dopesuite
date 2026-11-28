@@ -231,11 +231,9 @@ export type Strings = {
   };
   entrants: {
     add: {
-      hint: () => string;
       hintTroika: () => string;
       pick: () => string;
       pickTroika: () => string;
-      replaceHint: () => string;
       submit: () => string;
     };
     error: {
@@ -377,10 +375,8 @@ export type Strings = {
     state: {
       empty: () => string;
       failed: (err: string) => string;
-      fixed: () => string;
       kept: (reason: string) => string;
       movesDropped: (n: string) => string;
-      resizes: () => string;
       summary: (size: string, seated: string, active: string) => string;
       unranked: (names: string) => string;
     };
@@ -508,7 +504,6 @@ export type Strings = {
       cancel: () => string;
       empty: () => string;
       failed: () => string;
-      hint: () => string;
       label: (team: string) => string;
       locked: () => string;
       playerHasResults: (player: string) => string;
@@ -526,7 +521,6 @@ export type Strings = {
       cancel: () => string;
       confirm: () => string;
       failed: () => string;
-      hint: () => string;
       nothing: () => string;
       playersAdded: (players: string) => string;
       playersRemoved: (players: string) => string;
@@ -1502,7 +1496,6 @@ export type Strings = {
     guests: {
       add: () => string;
       failed: (error: string) => string;
-      hint: () => string;
       namePlaceholder: () => string;
       removeConfirm: (name: string) => string;
       removeLabel: () => string;
@@ -2375,7 +2368,6 @@ export type Strings = {
       copyFrom: () => string;
       copyPick: () => string;
       delete: () => string;
-      gameIntro: () => string;
       hostsColumn: () => string;
       nameColumn: () => string;
       noRoom: () => string;

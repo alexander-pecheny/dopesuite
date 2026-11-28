@@ -719,12 +719,6 @@ export function mountBoutPage<V extends BoutView, S>(spec: BoutPageSpec<V, S>): 
     });
     const box = document.createElement("div");
     box.className = "u-col u-gap-sm";
-    if (!viewer) {
-      const intro = document.createElement("p");
-      intro.className = "hint";
-      intro.textContent = S.widgets.venue.gameIntro();
-      box.appendChild(intro);
-    }
     const link = document.createElement("a");
     link.className = "btn";
     link.href = `/fest/${encodeURIComponent(String(route.festID || ""))}/venues`;

@@ -142,8 +142,6 @@ troikas_link = "Составы троек меняются на странице
 label = 'Изменить состав команды «{{.team}}»'
 # The dialog's heading.
 title = 'Состав команды «{{.team}}» в этой игре'
-# What the dialog says above the list.
-hint = "Изменения касаются только этой игры. Составы в фесте и в других играх остаются прежними."
 # The field that adds a player, and its button.
 add_placeholder = "Имя и фамилия"
 add = "Добавить"
@@ -236,7 +234,6 @@ failed = "Не удалось сохранить команду."
 # Loading the fest roster from an xlsx on the teams page (fest-teams.ts):
 # the preview dialog of what the file changes, then the confirm.
 title = "Что изменит файл"
-hint = "Команды из файла получат указанные в нём составы. Команды, которых нет в файле, останутся как есть."
 nothing = "Файл ничего не изменит."
 added_teams = 'Новые команды: {{.teams}}'
 renamed = 'Переименуется: «{{.from}}» → «{{.to}}»'

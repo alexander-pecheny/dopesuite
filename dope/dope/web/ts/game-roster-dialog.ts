@@ -36,9 +36,6 @@ export function openGameRosterDialog(team: RosterTeam, choices: FestPlayerChoice
 
   const title = document.createElement("h2");
   title.textContent = S.fest.rosterEdit.title(team.name || "");
-  const hint = document.createElement("p");
-  hint.className = "hint";
-  hint.textContent = S.fest.rosterEdit.hint();
 
   const list = document.createElement("div");
   list.className = "u-col u-gap-xs";
@@ -183,7 +180,7 @@ export function openGameRosterDialog(team: RosterTeam, choices: FestPlayerChoice
     });
   });
 
-  form.append(title, hint, list);
+  form.append(title, list);
   // A lock's title is a tooltip, which a phone never shows: say once, in
   // words, what the lock means.
   if (draft.some((p) => p.locked)) {

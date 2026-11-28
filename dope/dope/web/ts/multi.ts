@@ -542,10 +542,6 @@ function buildTeamsPanel(): HTMLElement {
     panel.appendChild(notice);
   }
   panel.appendChild(buildGuestAddForm());
-  const hint = document.createElement("p");
-  hint.className = "hint";
-  hint.textContent = S.multi.guests.hint();
-  panel.appendChild(hint);
   return panel;
 }
 
