@@ -316,6 +316,10 @@ func Richtext(items ...Item) *Element {
 	return base.New("richtext", items...)
 }
 
+func Rowmark(items ...Item) *Element {
+	return base.New("rowmark", items...)
+}
+
 // Prop constructors.
 
 func Tabsid(v string) Attr {
@@ -336,6 +340,14 @@ func User(v string) Attr {
 
 func Userlabel(v string) Attr {
 	return Attr{Name: "userlabel", Value: v}
+}
+
+func Switchhref(v string) Attr {
+	return Attr{Name: "switchhref", Value: v}
+}
+
+func Switchlabel(v string) Attr {
+	return Attr{Name: "switchlabel", Value: v}
 }
 
 func Newtab() Attr {

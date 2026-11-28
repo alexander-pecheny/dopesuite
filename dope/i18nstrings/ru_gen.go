@@ -1153,8 +1153,6 @@ var RU = Strings{
 			GamesEmpty:         func() string { return "Игр пока нет." },
 			GamesEvery:         func() string { return "все игры" },
 			GamesSubhead:       func() string { return "Игры" },
-			JumpLabel:          func() string { return "Страница зрителя" },
-			JumpTitle:          func() string { return "Открыть зрительскую страницу" },
 			KindImportFailed: func(err string) string {
 				return fmt.Sprintf("Тип турнира изменился, но площадки с турнирного сайта не загрузились: %s Загрузите команды на странице «Команды».", err)
 			},
@@ -1448,6 +1446,7 @@ var RU = Strings{
 			},
 		},
 		Pages: HostPagesStrings{
+			BackToHosting:     func() string { return "Вернуться к ведению" },
 			CreateFestSummary: func() string { return "Создать фест" },
 			CreateSubmit:      func() string { return "Создать" },
 			DescriptionLabel:  func() string { return "Описание (markdown)" },
@@ -1457,22 +1456,16 @@ var RU = Strings{
 			},
 			FestGamesEmpty:             func() string { return "В этом фесте пока нет игр." },
 			FestRowUnlisted:            func(title string) string { return fmt.Sprintf("%s · непубличный", title) },
-			FestsEmpty:                 func() string { return "Фестов пока нет." },
 			GamesSubhead:               func() string { return "Игры" },
 			GroupCurrent:               func() string { return "Текущие" },
 			GroupFuture:                func() string { return "Будущие" },
 			GroupPast:                  func() string { return "Прошедшие" },
 			HomeCrumbLabel:             func() string { return "Главная" },
 			IdentityUsernameLead:       func() string { return "Вы вошли как " },
-			JumpHostLabel:              func() string { return "Режим ведущего" },
-			JumpHostTitleFest:          func() string { return "Открыть в режиме ведущего" },
-			JumpHostTitleIndex:         func() string { return "Перейти в режим ведущего" },
-			JumpLabel:                  func() string { return "Страница зрителя" },
-			JumpTitle:                  func() string { return "Открыть зрительскую страницу" },
 			LandingCrumb:               func() string { return "Мои фесты" },
-			LandingTitle:               func(name string) string { return fmt.Sprintf("Мои фесты · %s", name) },
 			LogoutSubmit:               func() string { return "Выйти" },
 			MergedGame:                 func(title string) string { return fmt.Sprintf("%s (сводная)", title) },
+			MineMark:                   func() string { return "Вы ведёте этот фест" },
 			PasswordChangeSubmit:       func() string { return "Сменить пароль" },
 			PasswordConfirmPlaceholder: func() string { return "Повторите новый пароль" },
 			PasswordCurrentPlaceholder: func() string { return "Текущий пароль" },
@@ -1527,9 +1520,9 @@ var RU = Strings{
 			TokensLead: func() string {
 				return "Токен даёт программе или агенту те же права, что у вас: читать и менять ваши фесты через API. Он действует 30 дней. Смена пароля отзывает все токены."
 			},
-			TokensSubhead:    func() string { return "API-токены" },
-			UsernameFallback: func() string { return "Профиль" },
-			VenuesSubhead:    func() string { return "Площадки" },
+			TokensSubhead: func() string { return "API-токены" },
+			VenuesSubhead: func() string { return "Площадки" },
+			ViewAsViewer:  func() string { return "Как видит зритель" },
 		},
 		RatingExport: HostRatingExportStrings{
 			AllSite:       func() string { return "Везде выбрать версию сайта" },
@@ -1734,7 +1727,6 @@ var RU = Strings{
 			NeedRatingNote: func() string {
 				return "Сначала укажите в свойствах феста ID турнира на турнирном сайте."
 			},
-			NumbersTools: func() string { return "Номера списком или по алфавиту" },
 			PlanAddedGames: func(games string) string {
 				return fmt.Sprintf("Новая игра для всего турнира: %s", games)
 			},
@@ -2427,7 +2419,6 @@ var RU = Strings{
 			Admin:        func() string { return "Админка" },
 			FestFallback: func(n string) string { return fmt.Sprintf("Фест %s", n) },
 			Home:         func() string { return "Главная" },
-			Host:         func() string { return "Мои фесты" },
 		},
 	},
 	Replay: ReplayStrings{
@@ -2941,12 +2932,6 @@ var RU = Strings{
 			Xlsx:      func() string { return "Скачать XLSX" },
 			XlsxTitle: func() string { return "Скачать таблицу игры в формате XLSX" },
 		},
-		Jump: ScreenJumpStrings{
-			Edit:        func() string { return "Редактировать" },
-			EditTitle:   func() string { return "Открыть в режиме редактирования" },
-			Viewer:      func() string { return "Страница зрителя" },
-			ViewerTitle: func() string { return "Открыть зрительскую страницу" },
-		},
 		Tabs: ScreenTabsStrings{
 			BlockGroup:      func() string { return "Групповой этап" },
 			BlockRound:      func(n string) string { return fmt.Sprintf("Круг %s", n) },
@@ -2974,7 +2959,10 @@ var RU = Strings{
 		},
 		Trail: ScreenTrailStrings{
 			Home: func() string { return "Главная" },
-			Host: func() string { return "Мои фесты" },
+		},
+		ViewSwitch: ScreenViewSwitchStrings{
+			Back:   func() string { return "Вернуться к ведению" },
+			Viewer: func() string { return "Как видит зритель" },
 		},
 	},
 	Seat: SeatStrings{

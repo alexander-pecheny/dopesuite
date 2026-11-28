@@ -26,11 +26,11 @@ func TestFriendshipCupScoresPlayersByTheirRouteCards(t *testing.T) {
 
 	// A table count that is no prime is refused.
 	form := url.Values{"game_type": {"kd"}, "kd_tours": {"2"}, "kd_questions": {"2"}, "kd_tables": {"4"}}
-	req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/host/fest/%d/game/new", festID), strings.NewReader(form.Encode()))
+	req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/fest/%d/game/new", festID), strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 	resp := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(resp, req)
+	srv.HandleFestRouter(resp, req)
 	if resp.Code == http.StatusSeeOther || !strings.Contains(resp.Body.String(), "простым") {
 		t.Fatalf("4 tables: %d, want the prime refusal", resp.Code)
 	}
@@ -304,11 +304,11 @@ func TestFriendshipCupRefusesMoreToursThanTables(t *testing.T) {
 	festID, _ := scopedAPITestIDs(t, srv)
 	token := createTestSession(t, srv, systemUserID(t, srv.Eng().DB))
 	form := url.Values{"game_type": {"kd"}, "kd_tours": {"4"}, "kd_questions": {"2"}, "kd_tables": {"3"}}
-	req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/host/fest/%d/game/new", festID), strings.NewReader(form.Encode()))
+	req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/fest/%d/game/new", festID), strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 	resp := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(resp, req)
+	srv.HandleFestRouter(resp, req)
 	if resp.Code == http.StatusSeeOther || !strings.Contains(resp.Body.String(), "не меньше, чем туров") {
 		t.Fatalf("4 tours at 3 tables: %d, want the refusal", resp.Code)
 	}

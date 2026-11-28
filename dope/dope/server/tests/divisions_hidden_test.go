@@ -86,11 +86,11 @@ func TestAGameHidesTheDivisionsItDoesNotRank(t *testing.T) {
 	// The settings page: a box per offered зачёт, ticked when shown. Ticking
 	// ЧР and leaving Студ unticked swaps them.
 	form := url.Values{"title": {"КСИ отбора"}, "divisions_present": {"1"}, "division_shown": {"ЧР"}}
-	req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/host/fest/%d/game/%d/settings", festID, game.ID), strings.NewReader(form.Encode()))
+	req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/fest/%d/game/%d/settings", festID, game.ID), strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 	resp := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(resp, req)
+	srv.HandleFestRouter(resp, req)
 	if resp.Code != http.StatusSeeOther {
 		t.Fatalf("settings form: %d %s", resp.Code, resp.Body.String())
 	}
@@ -104,10 +104,10 @@ func TestAGameHidesTheDivisionsItDoesNotRank(t *testing.T) {
 	if s := read(); !reflect.DeepEqual(s.Hidden, []string{"ЧР"}) {
 		t.Fatalf("after shown_divisions: %+v, want ЧР hidden", s)
 	}
-	page := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/host/fest/%d/game/%d/settings", festID, game.ID), nil)
+	page := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/fest/%d/game/%d/settings", festID, game.ID), nil)
 	page.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 	resp = httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(resp, page)
+	srv.HandleFestRouter(resp, page)
 	if body := resp.Body.String(); !strings.Contains(body, `name="division_shown"`) || !strings.Contains(body, "Зачёты") {
 		t.Fatalf("the settings page has no зачёты field: %d", resp.Code)
 	}
@@ -176,16 +176,16 @@ func TestAnODRanksADivisionOutside(t *testing.T) {
 	host := func(req *http.Request) *httptest.ResponseRecorder {
 		req.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 		resp := httptest.NewRecorder()
-		srv.HostPageServer().HandleHostRouter(resp, req)
+		srv.HandleFestRouter(resp, req)
 		return resp
 	}
-	page := host(httptest.NewRequest(http.MethodGet, fmt.Sprintf("/host/fest/%d/game/%d/settings", festID, game.ID), nil))
+	page := host(httptest.NewRequest(http.MethodGet, fmt.Sprintf("/fest/%d/game/%d/settings", festID, game.ID), nil))
 	if body := page.Body.String(); !strings.Contains(body, `name="division_outside"`) || !strings.Contains(body, "Вне зачёта") {
 		t.Fatalf("the settings page has no вне-зачёта field: %d", page.Code)
 	}
 	// Unticking every box clears them; the зачёты shown stay as they were.
 	form := url.Values{"title": {"Вопросики"}, "divisions_present": {"1"}, "division_shown": {"Ш", "Тр"}, "outside_present": {"1"}}
-	req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/host/fest/%d/game/%d/settings", festID, game.ID), strings.NewReader(form.Encode()))
+	req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/fest/%d/game/%d/settings", festID, game.ID), strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	if resp := host(req); resp.Code != http.StatusSeeOther {
 		t.Fatalf("settings form: %d %s", resp.Code, resp.Body.String())

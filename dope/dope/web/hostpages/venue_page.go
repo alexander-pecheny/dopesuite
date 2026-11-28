@@ -27,7 +27,7 @@ import (
 
 // venuePageURL is the page of one venue of the fest.
 func venuePageURL(festRef string, venueID int64) string {
-	return "/host/fest/" + festRef + "/venue/" + idstr.Format(venueID)
+	return "/fest/" + festRef + "/venue/" + idstr.Format(venueID)
 }
 
 type hostVenuePageData struct {
@@ -183,7 +183,7 @@ func mustJSON(v any) string {
 // venueGameURL is a Game's page as the venue plays it: a Game of the whole
 // synch fest opens on the venue's sheet.
 func venueGameURL(g PublicFestGame, venueID int64, ref string) string {
-	href := "/host/fest/" + ref + "/game/" + g.Ref() + "/"
+	href := "/fest/" + ref + "/game/" + g.Ref() + "/"
 	if g.MultiFestVenueID == 0 {
 		href += "?venue=" + idstr.Format(venueID)
 	}

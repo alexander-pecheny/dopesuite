@@ -192,8 +192,6 @@ flags_placeholder = "Школ, Студ"
 flags_saved_notice = "Зачёты сохранены."
 # The teams page of a fest without venues saves the numbers too.
 saved_notice = "Номера и зачёты сохранены."
-# The way to the numbers page, for numbering from a pasted list or by name.
-numbers_tools = "Номера списком или по алфавиту"
 # Flags were sent for a team id this fest does not have.
 error_flags_foreign_team = 'Команды {{.id}} нет в этом фесте.'
 # Players page title and crumb: "<fest title> · игроки".
@@ -359,10 +357,6 @@ sync_submit = "Загрузить с турнирного сайта"
 # access section, the participants links and the delete section.
 # Dashboard page title: "<fest title> · ведущий".
 page_title = '{{.title}} · ведущий'
-# Body data-jump-* attrs menu.js reads to offer the jump to this fest's viewer
-# page.
-jump_label = "Страница зрителя"
-jump_title = "Открыть зрительскую страницу"
 # The delete-fest section.
 delete_subhead = "Удаление"
 delete_confirm = "Удалить фест? Его игры, команды и результаты удалятся вместе с ним."
@@ -563,15 +557,16 @@ other_venue = "Эту площадку ведёт другой ведущий. �
 open_fest = "Открыть фест"
 
 [pages]
-# The host landing (/host), the profile page (/profile) and the two public
-# viewer pages (/, /fest/{ref}).
-# Body data-jump-* attrs menu.js reads to offer the jump to the viewer page
-# from the host landing.
-jump_label = "Страница зрителя"
-jump_title = "Открыть зрительскую страницу"
-# Host landing title and crumb: "Мои фесты · <username>".
-landing_title = 'Мои фесты · {{.name}}'
+# The home page (/), the profile page (/profile) and a fest's public page
+# (/fest/{ref}).
+# The heading over the visitor's own fests on the home page.
 landing_crumb = "Мои фесты"
+# The bar's switch between a fest's page as its host sees it and as a viewer
+# does (?viewer=1).
+view_as_viewer = "Как видит зритель"
+back_to_hosting = "Вернуться к ведению"
+# The mark on a fest of the home page the visitor runs.
+mine_mark = "Вы ведёте этот фест"
 # The landing page's fest-group headings, authored by groupHostFests in
 # host_dash.go.
 group_current = "Текущие"
@@ -579,8 +574,6 @@ group_future = "Будущие"
 group_past = "Прошедшие"
 # A fest row title on the landing marked not public.
 fest_row_unlisted = '{{.title}} · непубличный'
-# Empty state of the landing's fest list.
-fests_empty = "Фестов пока нет."
 # The create-fest disclosure on the landing and its form.
 create_fest_summary = "Создать фест"
 title_label = "Название"
@@ -603,8 +596,6 @@ password_confirm_placeholder = "Повторите новый пароль"
 # Profile page title and crumb.
 profile_title = "Профиль"
 profile_crumb = "Профиль"
-# The landing title's fallback username when the account has none.
-username_fallback = "Профиль"
 # Logout button.
 logout_submit = "Выйти"
 # The API tokens section of /profile: tokens a script or an agent uses to act
@@ -643,13 +634,10 @@ rating_token_empty = "Вставьте токен."
 error_int_range = '{{.field}}: нужно число от {{.min}} до {{.max}}'
 # The public fest index (/): title, jump-to-host nav, crumbs, empty state.
 public_index_title = "Фесты"
-jump_host_label = "Режим ведущего"
-jump_host_title_index = "Перейти в режим ведущего"
 home_crumb_label = "Главная"
 public_index_crumb = "Фесты"
 public_index_empty = "Нет публичных фестов."
-# A fest's public page: jump-to-host nav, empty games state, games subhead.
-jump_host_title_fest = "Открыть в режиме ведущего"
+# A fest's public page: empty games state, games subhead.
 fest_games_empty = "В этом фесте пока нет игр."
 games_subhead = "Игры"
 # A multi-site fest's площадки, each with its games: its view of the fest's

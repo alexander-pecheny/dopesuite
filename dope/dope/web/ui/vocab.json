@@ -145,6 +145,16 @@
         },
         {
           "name": "userlabel"
+        },
+        {
+          "name": "switchhref"
+        },
+        {
+          "name": "switchlabel"
+        },
+        {
+          "name": "icon",
+          "enum": "icon-name"
         }
       ],
       "children": [
@@ -180,6 +190,21 @@
       "name": "richtext",
       "props": [],
       "children": "any"
+    },
+    {
+      "name": "rowmark",
+      "props": [
+        {
+          "name": "icon",
+          "enum": "icon-name",
+          "required": true
+        },
+        {
+          "name": "label",
+          "required": true
+        }
+      ],
+      "children": "none"
     }
   ]
 }

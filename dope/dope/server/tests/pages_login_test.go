@@ -25,18 +25,18 @@ func TestLoginStampsNext(t *testing.T) {
 		}
 		return resp.Body.String()
 	}
-	for _, next := range []string{"/fest/spring", "/host/1"} {
+	for _, next := range []string{"/fest/spring", "/fest/spring/teams"} {
 		if got := page("?next=" + url.QueryEscape(next)); !strings.Contains(got, `data-login-redirect="`+next+`"`) {
 			t.Errorf("login page did not carry %q", next)
 		}
 	}
 	for _, bad := range []string{"https://evil.example", "//evil.example", `/x" data-login-redirect="/y`} {
-		if got := page("?next=" + url.QueryEscape(bad)); !strings.Contains(got, `data-login-redirect="/host"`) {
+		if got := page("?next=" + url.QueryEscape(bad)); !strings.Contains(got, `data-login-redirect="/"`) {
 			t.Errorf("next=%q was honoured, want dope's own destination", bad)
 		}
 	}
-	// No `next` at all is the page compiled at startup, /host and all.
-	if got := page(""); !strings.Contains(got, `data-login-redirect="/host"`) {
+	// No `next` at all is the page compiled at startup, home and all.
+	if got := page(""); !strings.Contains(got, `data-login-redirect="/"`) {
 		t.Error("the plain login page lost its default destination")
 	}
 }

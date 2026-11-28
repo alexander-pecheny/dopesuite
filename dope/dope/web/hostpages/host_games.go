@@ -198,7 +198,7 @@ func hostGameCreateDoc(data hostGameCreateData) *dopeui.Doc {
 		sel = games.All()[0].Code
 		data.SelectedType = sel
 	}
-	form := []dopeui.Item{dopeui.DirCol, dopeui.Method("post"), dopeui.Action("/host/fest/" + ref + "/game/new"),
+	form := []dopeui.Item{dopeui.DirCol, dopeui.Method("post"), dopeui.Action("/fest/" + ref + "/game/new"),
 		dopeui.Autocomplete("off"), dopeui.Data("game-create-form", ""),
 		dopeui.Field(dopeui.Label(s.Host.Games.TypeLabel()), dopeui.Selectfield(append([]dopeui.Item{dopeui.Name("game_type")}, typeOptions(sel)...)...)),
 		// An empty title is the format's, which the placeholder shows
@@ -575,7 +575,7 @@ func hostGameSettingsDoc(data hostGameSettingsData) *dopeui.Doc {
 		page = append(page, dopeui.Empty(dopeui.Text(data.Error)))
 	}
 	form := []dopeui.Item{dopeui.DirCol, dopeui.Method("post"),
-		dopeui.Action("/host/fest/" + festRef + "/game/" + data.Game.Ref() + "/settings"), dopeui.Autocomplete("off"),
+		dopeui.Action("/fest/" + festRef + "/game/" + data.Game.Ref() + "/settings"), dopeui.Autocomplete("off"),
 		dopeui.Field(dopeui.Label(s.Host.Games.TypeLabel()), dopeui.Textfield(dopeui.Value(data.Game.Type), dopeui.Disabled())),
 		dopeui.Field(dopeui.Label(s.Host.Games.TitleLabel()), dopeui.Textfield(dopeui.Name("title"), dopeui.Value(data.Game.Title), dopeui.Required())),
 		dopeui.Field(dopeui.Label(s.Host.Games.SlugLabel()), dopeui.Textfield(dopeui.Name("slug"), dopeui.Value(data.Slug), dopeui.Pattern("[a-z0-9-]+"))),
@@ -787,7 +787,7 @@ func (s *Server) settingsWritten(w http.ResponseWriter, r *http.Request, festID,
 		s.renderHostGameSettings(w, r, festID, gameID, err.Error())
 		return
 	}
-	http.Redirect(w, r, fmt.Sprintf("/host/fest/%s/game/%s/settings", s.festRefOrID(r.Context(), festID), gameRef), http.StatusSeeOther)
+	http.Redirect(w, r, fmt.Sprintf("/fest/%s/game/%s/settings", s.festRefOrID(r.Context(), festID), gameRef), http.StatusSeeOther)
 }
 
 // DeleteGame deletes one game of the fest and moves the active-game pointer
@@ -804,7 +804,7 @@ func (s *Server) handleHostDeleteGame(w http.ResponseWriter, r *http.Request, fe
 		route.WriteError(w, r, err)
 		return
 	}
-	http.Redirect(w, r, fmt.Sprintf("/host/fest/%s", s.festRefOrID(r.Context(), festID)), http.StatusSeeOther)
+	http.Redirect(w, r, fmt.Sprintf("/fest/%s", s.festRefOrID(r.Context(), festID)), http.StatusSeeOther)
 }
 
 // ClearGame resets a game to its just-created state (festops.ClearGameTx)
@@ -825,7 +825,7 @@ func (s *Server) handleHostClearGame(w http.ResponseWriter, r *http.Request, fes
 		route.WriteError(w, r, err)
 		return
 	}
-	http.Redirect(w, r, fmt.Sprintf("/host/fest/%s", s.festRefOrID(r.Context(), festID)), http.StatusSeeOther)
+	http.Redirect(w, r, fmt.Sprintf("/fest/%s", s.festRefOrID(r.Context(), festID)), http.StatusSeeOther)
 }
 
 func (s *Server) renderHostCreateGamePage(w http.ResponseWriter, r *http.Request, festID int64, errMsg string, selectedType string) {
@@ -1073,7 +1073,7 @@ func (s *Server) handleHostCreateGame(w http.ResponseWriter, r *http.Request, fe
 		s.renderHostCreateGamePage(w, r, festID, err.Error(), gameType)
 		return
 	}
-	http.Redirect(w, r, fmt.Sprintf("/host/fest/%s/game/%s/", s.festRefOrID(r.Context(), festID), s.gameRefOrID(r.Context(), gameID)), http.StatusSeeOther)
+	http.Redirect(w, r, fmt.Sprintf("/fest/%s/game/%s/", s.festRefOrID(r.Context(), festID), s.gameRefOrID(r.Context(), gameID)), http.StatusSeeOther)
 }
 
 // gameSpecFromForm reads the creation form into what gamebuild needs: the

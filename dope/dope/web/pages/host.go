@@ -41,6 +41,9 @@ type Host interface {
 	// ServeGameHTMLWithInit serves a game page (od/si) HTML with the bootstrap
 	// init payload for the given scope.
 	ServeGameHTMLWithInit(w http.ResponseWriter, r *http.Request, htmlPath string, scope core.FestScope)
+	// RenderIndex renders the home page, with a refused fest creation above
+	// its form (errMsg).
+	RenderIndex(w http.ResponseWriter, r *http.Request, errMsg string)
 }
 
 // Server binds the page handlers to a Host. Construct with New.

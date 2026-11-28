@@ -32,7 +32,7 @@ func festAuditIndexDoc(festID int64, festTitle string, games []auditGameRow) *ui
 		rows := make([]ui.Item, 0, len(games))
 		for _, g := range games {
 			row := []ui.Item{
-				ui.Href(fmt.Sprintf("/host/fest/%d/audit/%d", festID, g.ID)),
+				ui.Href(fmt.Sprintf("/fest/%d/audit/%d", festID, g.ID)),
 				ui.Listtitle(ui.Text(g.Title)),
 			}
 			if g.Code != "" {

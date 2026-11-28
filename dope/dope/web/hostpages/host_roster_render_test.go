@@ -114,7 +114,7 @@ func TestHostTeamsDocRendersFlagEditor(t *testing.T) {
 	}
 	body := string(html)
 	for _, want := range []string{
-		`action="/host/fest/5/teams"`, `method="post"`,
+		`action="/fest/5/teams"`, `method="post"`,
 		`name="flags_7"`, `value="Школ, Е"`, `name="flags_8"`,
 	} {
 		if !strings.Contains(body, want) {

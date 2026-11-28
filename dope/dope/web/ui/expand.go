@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"code.pecheny.me/pecheny/dopesuite/dopeuikit/icons"
 	dopestrings "dope/i18nstrings"
 
 	base "code.pecheny.me/pecheny/dopesuite/dopeuikit/kit"
@@ -70,6 +71,14 @@ func expandPublicTopbar(c *base.ExpandCtx, p *base.Element) []base.Node {
 	if user, ok := base.Get(p, "user"); ok {
 		label, _ := base.Get(p, "userlabel")
 		kids = append(kids, base.Inl("a", []base.Attr{base.ClassAttr("public-user"), base.At("href", user)}, &base.TextNode{Value: label}))
+	}
+	// The switch between a page as its host sees it and as a viewer does
+	// (?viewer=1): an icon link at the bar's end, always in view.
+	if href, ok := base.Get(p, "switchhref"); ok {
+		label, _ := base.Get(p, "switchlabel")
+		name, _ := base.Get(p, "icon")
+		kids = append(kids, base.Inl("a", []base.Attr{base.ClassAttr("action-icon", "view-switch"), base.At("href", href),
+			base.At("aria-label", label), base.At("title", label)}, iconSVG(name)))
 	}
 	return one(base.El("header", []base.Attr{base.ClassAttr("public-top")}, kids...))
 }
@@ -151,6 +160,23 @@ func expandSwatchradio(c *base.ExpandCtx, p *base.Element) []base.Node {
 	boxAttrs = append(boxAttrs, base.CopyFlags(p, "checked")...)
 	dot := base.El("span", []base.Attr{base.ClassAttr("swatch-dot"), base.At("data-color", color)})
 	return one(base.El("label", labelAttrs, base.El("input", boxAttrs), dot))
+}
+
+// expandRowmark is a small glyph a list row carries to say something of the
+// row at a glance (a fest the visitor runs, on the home page), read out by
+// its label.
+func expandRowmark(c *base.ExpandCtx, p *base.Element) []base.Node {
+	name, _ := base.Get(p, "icon")
+	label, _ := base.Get(p, "label")
+	return one(base.Inl("span", []base.Attr{base.ClassAttr("row-mark"), base.At("title", label), base.At("aria-label", label), base.At("role", "img")}, iconSVG(name)))
+}
+
+// iconSVG is a named glyph as the kit draws its own, for the overlay's
+// primitives that carry one.
+func iconSVG(name string) base.Item {
+	body, _ := icons.Body(name)
+	return base.Raw(`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" ` +
+		`stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` + body + `</svg>`)
 }
 
 // expandFestgroup is the fest-list collapsible bucket (current/upcoming/past)

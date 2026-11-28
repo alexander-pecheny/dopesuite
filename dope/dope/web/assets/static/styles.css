@@ -202,6 +202,22 @@
   mask-image: linear-gradient(to right, var(--paper) calc(100% - var(--inline-fade-width)), transparent);
 }
 
+/* A fest of the home page the visitor runs: a glyph right after its title,
+   the dates kept at the row's end. */
+.list-row .row-mark {
+  display: inline-flex;
+  align-self: center;
+  margin-right: auto;
+  color: var(--muted);
+}
+
+/* The switch between a page as its host sees it and as a viewer does: at
+   the end of a page's bar, by the game header's sync dot. */
+.public-top .view-switch {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
 .list-action-row {
   display: flex;
   align-items: stretch;

@@ -291,7 +291,7 @@ update password_resets set used_at = ? where token_hash = ?`, now.Format(time.RF
 		return
 	}
 	session.SetCookie(w, sessionToken)
-	http.Redirect(w, r, "/host", http.StatusSeeOther)
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 // lookupPasswordReset resolves a token to its account. A token that is

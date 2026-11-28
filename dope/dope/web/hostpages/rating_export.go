@@ -443,7 +443,7 @@ func (s *Server) apiRatingIdentify(w http.ResponseWriter, r *http.Request, sc ro
 func ratingExportDoc(data ratingExportData) *dopeui.Doc {
 	s := dopestrings.Default
 	ref := data.Fest.Ref()
-	action := "/host/fest/" + ref + "/rating/export"
+	action := "/fest/" + ref + "/rating/export"
 	page := []dopeui.Item{
 		dopeui.Title(s.Host.RatingExport.Title(data.Fest.Title)), dopeui.PagePublic, dopeui.Classicscripts("dist/pageforms.js"),
 		dopeui.Publictopbar(pages.Trail(pages.FestCrumbs(ref, data.Fest.Title), s.Host.RatingExport.Crumb())),

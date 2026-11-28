@@ -23,7 +23,7 @@ func TestVenueSectionsRender(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-		if !strings.Contains(string(html), `href="/host/fest/km/venue/7"`) {
+		if !strings.Contains(string(html), `href="/fest/km/venue/7"`) {
 			t.Fatalf("%s does not link the venue's page: %s", name, html)
 		}
 	}
@@ -33,7 +33,7 @@ func TestVenueSectionsRender(t *testing.T) {
 	if err != nil {
 		t.Fatalf("venue page: %v", err)
 	}
-	for _, want := range []string{`&quot;ref&quot;:5`, `data-team-row`, `data-unique`, `href="/host/fest/1/game/3/"`, `data-offline-prepare`} {
+	for _, want := range []string{`&quot;ref&quot;:5`, `data-team-row`, `data-unique`, `href="/fest/1/game/3/"`, `data-offline-prepare`} {
 		if !strings.Contains(string(html), want) {
 			t.Fatalf("the venue page lacks %s: %s", want, html)
 		}

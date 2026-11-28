@@ -97,15 +97,9 @@ func hostFestDashDoc(data hostFestDashData) *dopeui.Doc {
 	page := []dopeui.Item{
 		dopeui.Title(s.Host.Dash.PageTitle(data.Fest.Title)), dopeui.PagePublic, dopeui.Classicscripts("dist/pageforms.js"),
 	}
-	if data.Fest.IsPublic {
-		page = append(page,
-			dopeui.Data("jump-label", s.Host.Dash.JumpLabel()),
-			dopeui.Data("jump-href", "/fest/"+ref),
-			dopeui.Data("jump-title", s.Host.Dash.JumpTitle()),
-			dopeui.Data("jump-icon", "eye"),
-		)
-	}
-	page = append(page, dopeui.Publictopbar(pages.Trail(pages.HostCrumbs(), data.Fest.Title)))
+	// The same address shows the fest's page as anyone else sees it.
+	page = append(page, dopeui.Publictopbar(pages.Trail(pages.HostCrumbs(), data.Fest.Title),
+		dopeui.Switchhref("/fest/"+ref+"?viewer=1"), dopeui.Switchlabel(s.Host.Pages.ViewAsViewer()), dopeui.IconEye))
 	if data.Error != "" {
 		page = append(page, dopeui.Empty(dopeui.Text(data.Error)))
 	}
@@ -132,7 +126,7 @@ func hostFestDashDoc(data hostFestDashData) *dopeui.Doc {
 	if data.CanDeleteFest {
 		page = append(page, dopeui.Section(
 			dopeui.Subhead(dopeui.Text(s.Host.Dash.DeleteSubhead())),
-			dopeui.Form(dopeui.DirCol, dopeui.Method("post"), dopeui.Action("/host/fest/"+ref+"/delete"), dopeui.Autocomplete("off"),
+			dopeui.Form(dopeui.DirCol, dopeui.Method("post"), dopeui.Action("/fest/"+ref+"/delete"), dopeui.Autocomplete("off"),
 				dopeui.Data("confirm", s.Host.Dash.DeleteConfirm()),
 				dopeui.Row(dopeui.Button(dopeui.Danger, dopeui.Submit(), dopeui.Text(s.Host.Dash.DeleteSubmit()))),
 			),
@@ -151,7 +145,7 @@ func hostDashFestForm(data hostFestDashData, ref string) *dopeui.Element {
 	if data.Fest.IsPublic {
 		pub = dopeui.Checkbox(dopeui.Name("is_public"), dopeui.Value("1"), dopeui.Checked(), dopeui.Text(s.Host.Dash.PublicLabel()))
 	}
-	return dopeui.Form(dopeui.DirCol, dopeui.Method("post"), dopeui.Action("/host/fest/"+ref), dopeui.Autocomplete("off"),
+	return dopeui.Form(dopeui.DirCol, dopeui.Method("post"), dopeui.Action("/fest/"+ref), dopeui.Autocomplete("off"),
 		dopeui.Field(dopeui.Label(s.Host.Dash.TitleLabel()), dopeui.Textfield(dopeui.Name("title"), dopeui.Value(data.Fest.Title), dopeui.Required())),
 		dopeui.Field(dopeui.Label(s.Host.Dash.DescriptionLabel()), dopeui.Editor(dopeui.Name("description"), dopeui.Rows("6"), dopeui.Text(data.Description))),
 		dopeui.Field(dopeui.Label(s.Host.Dash.SlugLabel()),
@@ -174,7 +168,7 @@ func hostDashFestForm(data hostFestDashData, ref string) *dopeui.Element {
 // unless the caller gives another.
 func hostDashGameRow(g PublicFestGame, ref string, canManage, reorder bool, note string) *dopeui.Element {
 	s := dopestrings.Default
-	base := "/host/fest/" + ref + "/game/" + g.Ref()
+	base := "/fest/" + ref + "/game/" + g.Ref()
 	link := []dopeui.Item{dopeui.Href(base + "/"), dopeui.Listtitle(dopeui.Text(g.Title))}
 	if note == "" {
 		note = g.Slug
@@ -223,7 +217,7 @@ func hostDashGamesSection(data hostFestDashData, ref string) *dopeui.Element {
 	}
 	buttons := []dopeui.Item{dopeui.SpaceSM, dopeui.Wrap()}
 	if data.CanManageGames {
-		buttons = append(buttons, dopeui.Button(dopeui.Href("/host/fest/"+ref+"/game/new"), dopeui.Text(s.Host.Dash.AddGameBtn())))
+		buttons = append(buttons, dopeui.Button(dopeui.Href("/fest/"+ref+"/game/new"), dopeui.Text(s.Host.Dash.AddGameBtn())))
 	}
 	if len(data.Games) > 0 {
 		buttons = append(buttons, dopeui.Button(dopeui.Href("/fest/"+ref+"/venues"), dopeui.Text(s.Host.FestVenues.Link())))
@@ -246,7 +240,7 @@ func hostDashAccessSection(data hostFestDashData, ref string) *dopeui.Element {
 	sect = append(sect,
 		dopeui.Row(dopeui.Button(dopeui.Data("dialog-open", "bulkAccessDialog"), dopeui.Text(s.Host.Dash.BulkLabel()))),
 		dopeui.Dialog(dopeui.ID("bulkAccessDialog"),
-			dopeui.Form(dopeui.DirCol, dopeui.Method("post"), dopeui.Action("/host/fest/"+ref+"/access#access"), dopeui.Autocomplete("off"),
+			dopeui.Form(dopeui.DirCol, dopeui.Method("post"), dopeui.Action("/fest/"+ref+"/access#access"), dopeui.Autocomplete("off"),
 				dopeui.Subhead(dopeui.Text(s.Host.Dash.BulkLabel())),
 				dopeui.Hiddenfield(dopeui.Name("bulk_access"), dopeui.Value("1")),
 				dopeui.Field(dopeui.Label(s.Host.Dash.BulkDataLabel()),
@@ -290,7 +284,7 @@ func hostDashAccessSection(data hostFestDashData, ref string) *dopeui.Element {
 		dopeui.Cell(dopeui.Button(dopeui.Submit(), dopeui.Name("add_access"), dopeui.Value("1"), dopeui.Text(s.Host.Dash.AddBtn()))),
 	))
 	sect = append(sect,
-		dopeui.Form(dopeui.Method("post"), dopeui.Action("/host/fest/"+ref+"/access#access"), dopeui.Autocomplete("off"),
+		dopeui.Form(dopeui.Method("post"), dopeui.Action("/fest/"+ref+"/access#access"), dopeui.Autocomplete("off"),
 			dopeui.Table(append([]dopeui.Item{dopeui.Scroll()}, rows...)...),
 		),
 	)
@@ -399,13 +393,13 @@ func hostDashRosterSection(data hostFestDashData, ref string) *dopeui.Element {
 		if data.RatingID != 0 {
 			ratingStatus = "rating " + idstr.Format(data.RatingID)
 		}
-		rows = append(rows, dopeui.Listrow(dopeui.Href("/host/fest/"+ref+"/rating/import"),
+		rows = append(rows, dopeui.Listrow(dopeui.Href("/fest/"+ref+"/rating/import"),
 			dopeui.Listtitle(dopeui.Text(s.Host.Dash.SynchImportLink())), dopeui.Muted(dopeui.Text(ratingStatus))))
 	}
 	rows = append(rows,
-		dopeui.Listrow(dopeui.Href("/host/fest/"+ref+"/rating/export"),
+		dopeui.Listrow(dopeui.Href("/fest/"+ref+"/rating/export"),
 			dopeui.Listtitle(dopeui.Text(s.Host.Dash.RatingExportLink())), dopeui.Muted(dopeui.Text(s.Host.Dash.RatingExportMuted()))),
-		dopeui.Listrow(dopeui.Href("/host/fest/"+ref+"/audit"),
+		dopeui.Listrow(dopeui.Href("/fest/"+ref+"/audit"),
 			dopeui.Listtitle(dopeui.Text(s.Host.Dash.AuditLink())), dopeui.Muted(dopeui.Text(s.Host.Dash.AuditMuted()))),
 	)
 	sect = append(sect, dopeui.List(rows...))
@@ -512,14 +506,14 @@ func (s *Server) handleHostCreateFest(w http.ResponseWriter, r *http.Request, us
 	}
 	festID, err := s.CreateFest(r.Context(), user.UserID, festSettingsFromForm(r.Form))
 	if msg, ok := corei18n.AsUser(err); ok {
-		s.renderHostLanding(w, r, msg)
+		s.h.RenderIndex(w, r, msg)
 		return
 	}
 	if err != nil {
 		route.WriteError(w, r, err)
 		return
 	}
-	http.Redirect(w, r, fmt.Sprintf("/host/fest/%d", festID), http.StatusSeeOther)
+	http.Redirect(w, r, fmt.Sprintf("/fest/%d", festID), http.StatusSeeOther)
 }
 
 // LoadFestSettings reads a fest's header as the settings form shows it.
@@ -644,7 +638,7 @@ func (s *Server) handleHostUpdateFest(w http.ResponseWriter, r *http.Request, fe
 	if redirectRef == "" {
 		redirectRef = fmt.Sprintf("%d", festID)
 	}
-	http.Redirect(w, r, fmt.Sprintf("/host/fest/%s", redirectRef), http.StatusSeeOther)
+	http.Redirect(w, r, fmt.Sprintf("/fest/%s", redirectRef), http.StatusSeeOther)
 }
 
 // saveAccess runs one change to the fest's access through the commit step,
@@ -743,7 +737,7 @@ func (s *Server) handleHostDeleteFest(w http.ResponseWriter, r *http.Request, fe
 		route.WriteError(w, r, err)
 		return
 	}
-	http.Redirect(w, r, "/host", http.StatusSeeOther)
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 func (s *Server) renderHostFestDashboard(w http.ResponseWriter, r *http.Request, festID int64, msgs hostDashMessages) {
@@ -804,7 +798,7 @@ from fests where id = ?`, festID).Scan(&title, &slug, &description, &startDate, 
 			Code:             g.Code,
 			Title:            g.Title,
 			Type:             games.Label(g.Type),
-			URL:              fmt.Sprintf("/host/fest/%s/game/%s/", festRef, g.Ref()),
+			URL:              fmt.Sprintf("/fest/%s/game/%s/", festRef, g.Ref()),
 			MultiFestVenueID: g.MultiFestVenueID,
 		})
 	}

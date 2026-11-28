@@ -1,7 +1,8 @@
 // The game shell: what every game page mounts before it draws its own thing.
 // One call takes the page's identity (app, route, the init payload's common
 // flags) and gives back the handles the four pages used to build by hand:
-// the ☰ menu's jump links and downloads, the unnumbered-teams banner, the
+// the switch between the host's page and the viewer's, the ☰ menu's
+// downloads, the unnumbered-teams banner, the
 // status dot and viewer counter, the client recorder, the header trail and
 // document title, and host presence — whose cursors are declared as a list of
 // element kinds, the same data-* keys the sheet cursor addresses cells by.
@@ -14,7 +15,7 @@ import {bindNameCells} from "./name-cell.js";
 import {bindPinnedScroll} from "./sheet-pins.js";
 import {createStatusReporter, createViewerCounter, floatingPopover, outlineRefused, refusedPlaces, showWriteRefused} from "./widgets.js";
 import type {EditPlace} from "./widgets.js";
-import {createGameDataLoader, fetchGameData, gameVenue, mountEditorLink, mountGameDownloads, mountUnnumberedBanner, mountViewerLink, renderGameBreadcrumbs} from "./game-page.js";
+import {createGameDataLoader, fetchGameData, gameVenue, hostsGame, mountGameDownloads, mountUnnumberedBanner, mountViewSwitch, previewing, renderGameBreadcrumbs} from "./game-page.js";
 import type {GameDataSnapshot, GameRoute} from "./game-page.js";
 import {cssEscape} from "./cells.js";
 
@@ -74,8 +75,6 @@ export interface GameShell {
   readonly recorder: ClientRecorder | null;
   // Repaint the header trail and the document title from spec.chrome().
   renderChrome(): void;
-  // Re-point the menu's jump link after an in-page navigation.
-  refreshLinks(): void;
   presence: {connect(): void; apply(message: unknown): void; refresh(): void; publish(): void; fromElement(element: Element | EventTarget | null): void};
 }
 
@@ -96,13 +95,14 @@ export function mountGamePage(spec: GameShellSpec): GameShell {
   // for it on every page.
   bindPinnedScroll(spec.root.closest(".sheet-frame"));
 
-  let jumpLink: {refresh(): void} | null = null;
   if (!embedded) {
-    if (viewer) {
-      if (canEdit) jumpLink = mountEditorLink();
-    } else {
-      jumpLink = mountViewerLink();
+    // A host sees the page as a viewer does through the switch by the sync
+    // dot, and comes back through it (?viewer=1).
+    if (!viewer) {
+      mountViewSwitch(false);
       if (spec.init?.teamsUnnumbered) mountUnnumberedBanner(spec.festID, gameVenue(spec.init));
+    } else if (previewing() && hostsGame(spec.init)) {
+      mountViewSwitch(true);
     }
     if (spec.apiBase && spec.downloads !== false) {
       mountGameDownloads({apiBase: spec.apiBase, canEdit, venuesHref: spec.venues && spec.festID ? `/fest/${spec.festID}/venues` : ""});
@@ -127,8 +127,7 @@ export function mountGamePage(spec: GameShellSpec): GameShell {
     document.title = festTitle ? `${currentTitle || gameTitle} · ${festTitle}` : currentTitle || gameTitle;
     if (!spec.breadcrumbsNode || !spec.festID) return;
     renderGameBreadcrumbs(spec.breadcrumbsNode, {
-      host: !viewer,
-      festHref: viewer ? `/fest/${spec.festID}` : `/host/fest/${spec.festID}`,
+      festHref: `/fest/${spec.festID}`,
       festTitle: festTitle || S.screen.title.fest(),
       gameHref: chrome.gameHref || "",
       gameTitle,
@@ -186,7 +185,6 @@ export function mountGamePage(spec: GameShellSpec): GameShell {
     viewerCounter,
     recorder,
     renderChrome,
-    refreshLinks: () => jumpLink?.refresh(),
     presence: {
       connect: connectPresence,
       apply: (message) => presence?.apply(message),

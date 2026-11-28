@@ -30,10 +30,10 @@ func TestIndividualGamePicksRatingPlayers(t *testing.T) {
 		id, _ := res.LastInsertId()
 		ids = append(ids, id)
 	}
-	get := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/host/fest/%d/game/new", festID), nil)
+	get := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/fest/%d/game/new", festID), nil)
 	get.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 	page := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(page, get)
+	srv.HandleFestRouter(page, get)
 	if !strings.Contains(page.Body.String(), fmt.Sprintf(`value="fp%d"`, ids[2])) {
 		t.Fatalf("the picker does not offer rating player fp%d", ids[2])
 	}
@@ -41,11 +41,11 @@ func TestIndividualGamePicksRatingPlayers(t *testing.T) {
 	create := func(refs ...string) int64 {
 		t.Helper()
 		form := url.Values{"game_type": {"si"}, "si_dsl": {"[scheme]\nkind: flat\nthemes: 1\n"}, "entrant_id": refs}
-		req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/host/fest/%d/game/new", festID), strings.NewReader(form.Encode()))
+		req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/fest/%d/game/new", festID), strings.NewReader(form.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 		resp := httptest.NewRecorder()
-		srv.HostPageServer().HandleHostRouter(resp, req)
+		srv.HandleFestRouter(resp, req)
 		if resp.Code != http.StatusSeeOther {
 			t.Fatalf("create = %d, body %s", resp.Code, resp.Body.String())
 		}

@@ -207,6 +207,7 @@ func Main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", srv.handlePublicIndex)
 	mux.HandleFunc("/fest/", srv.handleFestRouter)
+	mux.HandleFunc("/fest", srv.handleFestRouter)
 	mux.HandleFunc("/register", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/login", http.StatusMovedPermanently)
 	})
@@ -223,8 +224,8 @@ func Main() {
 	mux.HandleFunc("/profile/rating-token/forget", srv.hostPageServer().HandleProfileRatingToken)
 	mux.HandleFunc("/join/", srv.hostPageServer().HandleJoin)
 	mux.Handle("/api/join/", srv.api().Mux)
-	mux.HandleFunc("/host", srv.hostPageServer().HandleHostLanding)
-	mux.HandleFunc("/host/", srv.hostPageServer().HandleHostRouter)
+	mux.HandleFunc("/host", srv.hostPageServer().HandleHostRedirect)
+	mux.HandleFunc("/host/", srv.hostPageServer().HandleHostRedirect)
 	mux.HandleFunc("/admin", srv.pageServer().HandleAdminLanding)
 	mux.HandleFunc("/admin/create_users", srv.pageServer().HandleAdminCreateUsers)
 	mux.HandleFunc("/admin/users", srv.pageServer().HandleAdminUsers)

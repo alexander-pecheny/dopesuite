@@ -138,11 +138,11 @@ func TestAGamesToursSaveWithItsTitle(t *testing.T) {
 	}
 	post := func(fields url.Values) *httptest.ResponseRecorder {
 		t.Helper()
-		req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/host/fest/%d/game/%d/settings", festID, game.ID), strings.NewReader(fields.Encode()))
+		req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/fest/%d/game/%d/settings", festID, game.ID), strings.NewReader(fields.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 		out := httptest.NewRecorder()
-		srv.HostPageServer().HandleHostRouter(out, req)
+		srv.HandleFestRouter(out, req)
 		return out
 	}
 	stored := func() (title string, tours []int) {

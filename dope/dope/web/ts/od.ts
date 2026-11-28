@@ -697,7 +697,7 @@ function invalidateShootoutCaches(): void {
 function numbersPageURL(): string {
   if (!route.festID) return "#";
   const venue = gameVenue(gameInit) || (od.isSynch(docState) ? {id: sheetVenue, title: "", gameLabel: ""} : null);
-  return venue ? venuePageURL(route.festID, venue) : `/host/fest/${route.festID}/numbers`;
+  return venue ? venuePageURL(route.festID, venue) : "#entrants";
 }
 
 function invalidateTabCache(...tabs: string[]): void {

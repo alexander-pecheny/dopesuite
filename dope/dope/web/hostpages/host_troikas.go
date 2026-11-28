@@ -52,16 +52,16 @@ type troikasGame struct {
 // troikasBase is where the page's forms post.
 func (d hostTroikasData) troikasBase() string {
 	if d.Game != nil {
-		return "/host/fest/" + d.Fest.Ref() + "/game/" + d.Game.Ref + "/troikas"
+		return "/fest/" + d.Fest.Ref() + "/game/" + d.Game.Ref + "/troikas"
 	}
-	return "/host/fest/" + d.Fest.Ref() + "/troikas"
+	return "/fest/" + d.Fest.Ref() + "/troikas"
 }
 
 // troikasTrail is the page's breadcrumb trail.
 func (d hostTroikasData) troikasTrail() dopeui.Item {
 	prefix := pages.FestCrumbs(d.Fest.Ref(), d.Fest.Title)
 	if d.Game != nil {
-		prefix = append(prefix, dopeui.Crumb(dopeui.Href("/host/fest/"+d.Fest.Ref()+"/game/"+d.Game.Ref+"/"), dopeui.Text(d.Game.Title)))
+		prefix = append(prefix, dopeui.Crumb(dopeui.Href("/fest/"+d.Fest.Ref()+"/game/"+d.Game.Ref+"/"), dopeui.Text(d.Game.Title)))
 	}
 	return pages.Trail(prefix, dopestrings.Default.Host.Troikas.Crumb())
 }

@@ -34,12 +34,12 @@ insert into fest_teams(fest_id, name, city, position, number) values(?, ?, '', ?
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 		resp := httptest.NewRecorder()
-		srv.HostPageServer().HandleHostRouter(resp, req)
+		srv.HandleFestRouter(resp, req)
 		return resp
 	}
 
 	dsl5 := "[defaults]\nquestions: 5\n\n[scheme]\nkind: roundrobin\ngroup_size: 4\n"
-	if resp := post(fmt.Sprintf("/host/fest/%d/game/new", festID), url.Values{"game_type": {"brain"}, "brain_dsl": {dsl5}}); resp.Code != http.StatusSeeOther {
+	if resp := post(fmt.Sprintf("/fest/%d/game/new", festID), url.Values{"game_type": {"brain"}, "brain_dsl": {dsl5}}); resp.Code != http.StatusSeeOther {
 		t.Fatalf("create status = %d, body %s", resp.Code, resp.Body.String())
 	}
 	var gameID int64
@@ -55,7 +55,7 @@ insert into fest_teams(fest_id, name, city, position, number) values(?, ?, '', ?
 		t.Fatalf("patch status = %d, body %s", resp.Code, resp.Body.String())
 	}
 
-	settingsPath := fmt.Sprintf("/host/fest/%d/game/%d/settings", festID, gameID)
+	settingsPath := fmt.Sprintf("/fest/%d/game/%d/settings", festID, gameID)
 	dsl7 := "[defaults]\nquestions: 7\n\n[scheme]\nkind: roundrobin\ngroup_size: 4\n"
 	if resp := post(settingsPath, url.Values{"title": {"Брейн"}, "scheme_dsl": {dsl7}}); resp.Code != http.StatusSeeOther {
 		t.Fatalf("recompile status = %d, body %s", resp.Code, resp.Body.String())

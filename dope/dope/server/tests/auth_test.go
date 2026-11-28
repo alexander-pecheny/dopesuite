@@ -120,19 +120,17 @@ values(null, null, ?, 0, ?, ?)`, "profile_user", now, now)
 	userID, _ := res.LastInsertId()
 	cookie := createTestSession(t, srv, userID)
 
-	hostReq := httptest.NewRequest(http.MethodGet, "/host", nil)
+	hostReq := httptest.NewRequest(http.MethodGet, "/", nil)
 	hostReq.AddCookie(&http.Cookie{Name: session.CookieName, Value: cookie})
 	hostResp := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostLanding(hostResp, hostReq)
+	srv.HandleIndex(hostResp, hostReq)
 	if hostResp.Code != http.StatusOK {
 		t.Fatalf("host: status %d, body %s", hostResp.Code, hostResp.Body.String())
 	}
-	// The profile link was folded into the ☰ appearance menu (loaded via
-	// menu.js, which fetches /api/auth/me), so it is no longer in the
-	// server HTML. The username still appears in the title, and the menu script
-	// must be present to reach the profile.
-	if body := hostResp.Body.String(); !strings.Contains(body, "profile_user") || !strings.Contains(body, "/static/menu.js") {
-		t.Fatalf("host page missing username/appearance menu: %s", body)
+	// The home page offers a signed-in visitor the form that makes a fest; the
+	// profile is behind the ☰ menu (menu.js, which fetches /api/auth/me).
+	if body := hostResp.Body.String(); !strings.Contains(body, `action="/fest"`) || !strings.Contains(body, "/static/menu.js") {
+		t.Fatalf("home page missing the create-fest form/appearance menu: %s", body)
 	}
 
 	profileReq := httptest.NewRequest(http.MethodGet, "/profile", nil)
@@ -153,8 +151,8 @@ values(null, null, ?, 0, ?, ?)`, "profile_user", now, now)
 	if logoutResp.Code != http.StatusSeeOther {
 		t.Fatalf("profile logout status = %d, want 303", logoutResp.Code)
 	}
-	if got := logoutResp.Header().Get("Location"); got != "/host" {
-		t.Fatalf("profile logout location = %q, want /host", got)
+	if got := logoutResp.Header().Get("Location"); got != "/" {
+		t.Fatalf("profile logout location = %q, want /", got)
 	}
 
 	meReq := httptest.NewRequest(http.MethodGet, "/api/auth/me", nil)
@@ -256,10 +254,10 @@ func TestHostDashboardDeleteButtonsAndGameDelete(t *testing.T) {
 	festID, gameID := scopedAPITestIDs(t, srv)
 	token := createTestSession(t, srv, systemUserID(t, srv.Eng().DB))
 
-	dashboardReq := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/host/fest/%d", festID), nil)
+	dashboardReq := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/fest/%d", festID), nil)
 	dashboardReq.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 	dashboardResp := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(dashboardResp, dashboardReq)
+	srv.HandleFestRouter(dashboardResp, dashboardReq)
 	if dashboardResp.Code != http.StatusOK {
 		t.Fatalf("dashboard status = %d, body %s", dashboardResp.Code, dashboardResp.Body.String())
 	}
@@ -268,7 +266,7 @@ func TestHostDashboardDeleteButtonsAndGameDelete(t *testing.T) {
 	if err := srv.Eng().DB.QueryRow(`select slug from fests where id = ?`, festID).Scan(&festSlug); err != nil {
 		t.Fatalf("fest slug: %v", err)
 	}
-	if !strings.Contains(body, fmt.Sprintf(`/host/fest/%s/game/%d/delete`, festSlug, gameID)) {
+	if !strings.Contains(body, fmt.Sprintf(`/fest/%s/game/%d/delete`, festSlug, gameID)) {
 		t.Fatalf("dashboard missing game delete form: %s", body)
 	}
 	if !strings.Contains(body, "Удалить игру вместе с результатами?") {
@@ -278,10 +276,10 @@ func TestHostDashboardDeleteButtonsAndGameDelete(t *testing.T) {
 		t.Fatalf("dashboard missing fest delete confirmation: %s", body)
 	}
 
-	deleteReq := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/host/fest/%d/game/%d/delete", festID, gameID), nil)
+	deleteReq := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/fest/%d/game/%d/delete", festID, gameID), nil)
 	deleteReq.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 	deleteResp := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(deleteResp, deleteReq)
+	srv.HandleFestRouter(deleteResp, deleteReq)
 	if deleteResp.Code != http.StatusSeeOther {
 		t.Fatalf("delete game status = %d, body %s", deleteResp.Code, deleteResp.Body.String())
 	}
@@ -306,12 +304,12 @@ func TestHostClearGameResetsToPristine(t *testing.T) {
 	}
 
 	// Dashboard exposes the clear control before the delete control.
-	dashReq := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/host/fest/%d", festID), nil)
+	dashReq := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/fest/%d", festID), nil)
 	dashReq.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 	dashResp := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(dashResp, dashReq)
+	srv.HandleFestRouter(dashResp, dashReq)
 	body := dashResp.Body.String()
-	if !strings.Contains(body, fmt.Sprintf(`/host/fest/%s/game/%d/clear`, festSlug, gameID)) {
+	if !strings.Contains(body, fmt.Sprintf(`/fest/%s/game/%d/clear`, festSlug, gameID)) {
 		t.Fatalf("dashboard missing game clear form: %s", body)
 	}
 	if !strings.Contains(body, "Очистить игру?") || !strings.Contains(body, ">Очистить<") {
@@ -342,10 +340,10 @@ func TestHostClearGameResetsToPristine(t *testing.T) {
 		t.Fatalf("teams before: %v", err)
 	}
 
-	clearReq := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/host/fest/%d/game/%d/clear", festID, gameID), nil)
+	clearReq := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/fest/%d/game/%d/clear", festID, gameID), nil)
 	clearReq.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 	clearResp := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(clearResp, clearReq)
+	srv.HandleFestRouter(clearResp, clearReq)
 	if clearResp.Code != http.StatusSeeOther {
 		t.Fatalf("clear status = %d, body %s", clearResp.Code, clearResp.Body.String())
 	}
@@ -394,10 +392,10 @@ func TestHostDashboardAccessAndRoleRoutes(t *testing.T) {
 	addAPITestRole(t, srv, festID, adminID, roles.Admin)
 	addAPITestRole(t, srv, festID, bulkRemoveID, roles.Host)
 
-	creatorDashboardReq := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/host/fest/%d", festID), nil)
+	creatorDashboardReq := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/fest/%d", festID), nil)
 	creatorDashboardReq.AddCookie(&http.Cookie{Name: session.CookieName, Value: creatorToken})
 	creatorDashboardResp := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(creatorDashboardResp, creatorDashboardReq)
+	srv.HandleFestRouter(creatorDashboardResp, creatorDashboardReq)
 	if creatorDashboardResp.Code != http.StatusOK {
 		t.Fatalf("creator dashboard status = %d, body %s", creatorDashboardResp.Code, creatorDashboardResp.Body.String())
 	}
@@ -406,11 +404,11 @@ func TestHostDashboardAccessAndRoleRoutes(t *testing.T) {
 	}
 
 	addHostForm := url.Values{"new_nickname": {"fest-host"}, "new_role": {"host"}, "add_access": {"1"}}
-	addHostReq := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/host/fest/%d/access", festID), strings.NewReader(addHostForm.Encode()))
+	addHostReq := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/fest/%d/access", festID), strings.NewReader(addHostForm.Encode()))
 	addHostReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	addHostReq.AddCookie(&http.Cookie{Name: session.CookieName, Value: creatorToken})
 	addHostResp := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(addHostResp, addHostReq)
+	srv.HandleFestRouter(addHostResp, addHostReq)
 	if addHostResp.Code != http.StatusOK {
 		t.Fatalf("add host access status = %d, body %s", addHostResp.Code, addHostResp.Body.String())
 	}
@@ -418,15 +416,15 @@ func TestHostDashboardAccessAndRoleRoutes(t *testing.T) {
 		t.Fatalf("host role = %q, err %v; want host", role, err)
 	}
 
-	hostDashboardReq := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/host/fest/%d", festID), nil)
+	hostDashboardReq := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/fest/%d", festID), nil)
 	hostDashboardReq.AddCookie(&http.Cookie{Name: session.CookieName, Value: hostToken})
 	hostDashboardResp := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(hostDashboardResp, hostDashboardReq)
+	srv.HandleFestRouter(hostDashboardResp, hostDashboardReq)
 	if hostDashboardResp.Code != http.StatusOK {
 		t.Fatalf("host dashboard status = %d, body %s", hostDashboardResp.Code, hostDashboardResp.Body.String())
 	}
 	body := hostDashboardResp.Body.String()
-	if !strings.Contains(body, fmt.Sprintf(`/host/fest/fixture-ek/game/%d/`, gameID)) {
+	if !strings.Contains(body, fmt.Sprintf(`/fest/fixture-ek/game/%d/`, gameID)) {
 		t.Fatalf("host dashboard missing game link: %s", body)
 	}
 	for _, forbidden := range []string{`name="title"`, "Доступ", "Добавить игру", "Удалить игру"} {
@@ -436,35 +434,35 @@ func TestHostDashboardAccessAndRoleRoutes(t *testing.T) {
 	}
 
 	updateFestForm := url.Values{"title": {"Blocked"}}
-	updateFestReq := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/host/fest/%d", festID), strings.NewReader(updateFestForm.Encode()))
+	updateFestReq := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/fest/%d", festID), strings.NewReader(updateFestForm.Encode()))
 	updateFestReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	updateFestReq.AddCookie(&http.Cookie{Name: session.CookieName, Value: hostToken})
 	updateFestResp := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(updateFestResp, updateFestReq)
+	srv.HandleFestRouter(updateFestResp, updateFestReq)
 	if updateFestResp.Code != http.StatusForbidden {
 		t.Fatalf("host fest update status = %d, want 403", updateFestResp.Code)
 	}
 
-	hostNewGameReq := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/host/fest/%d/game/new", festID), nil)
+	hostNewGameReq := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/fest/%d/game/new", festID), nil)
 	hostNewGameReq.AddCookie(&http.Cookie{Name: session.CookieName, Value: hostToken})
 	hostNewGameResp := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(hostNewGameResp, hostNewGameReq)
+	srv.HandleFestRouter(hostNewGameResp, hostNewGameReq)
 	if hostNewGameResp.Code != http.StatusForbidden {
 		t.Fatalf("host new game page status = %d, want 403", hostNewGameResp.Code)
 	}
 
-	hostVenuesReq := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/host/fest/%d/game/%d/venues", festID, gameID), nil)
+	hostVenuesReq := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/fest/%d/game/%d/venues", festID, gameID), nil)
 	hostVenuesReq.AddCookie(&http.Cookie{Name: session.CookieName, Value: hostToken})
 	hostVenuesResp := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(hostVenuesResp, hostVenuesReq)
+	srv.HandleFestRouter(hostVenuesResp, hostVenuesReq)
 	// The venues are a tab of the game page now: the old address lands on it.
 	if hostVenuesResp.Code != http.StatusFound || !strings.HasSuffix(hostVenuesResp.Header().Get("Location"), "/#venues") {
 		t.Fatalf("host venues page status = %d, location %q", hostVenuesResp.Code, hostVenuesResp.Header().Get("Location"))
 	}
-	hostGameReq := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/host/fest/%d/game/%d/", festID, gameID), nil)
+	hostGameReq := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/fest/%d/game/%d/", festID, gameID), nil)
 	hostGameReq.AddCookie(&http.Cookie{Name: session.CookieName, Value: hostToken})
 	hostGameResp := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(hostGameResp, hostGameReq)
+	srv.HandleFestRouter(hostGameResp, hostGameReq)
 	if hostGameResp.Code != http.StatusOK {
 		t.Fatalf("host game page status = %d, body %s", hostGameResp.Code, hostGameResp.Body.String())
 	}
@@ -478,11 +476,11 @@ func TestHostDashboardAccessAndRoleRoutes(t *testing.T) {
 			"bulk-remove:remove",
 		}, "\n")},
 	}
-	bulkAccessReq := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/host/fest/%d/access", festID), strings.NewReader(bulkAccessForm.Encode()))
+	bulkAccessReq := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/fest/%d/access", festID), strings.NewReader(bulkAccessForm.Encode()))
 	bulkAccessReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	bulkAccessReq.AddCookie(&http.Cookie{Name: session.CookieName, Value: creatorToken})
 	bulkAccessResp := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(bulkAccessResp, bulkAccessReq)
+	srv.HandleFestRouter(bulkAccessResp, bulkAccessReq)
 	if bulkAccessResp.Code != http.StatusOK {
 		t.Fatalf("bulk access status = %d, body %s", bulkAccessResp.Code, bulkAccessResp.Body.String())
 	}
@@ -504,10 +502,10 @@ func TestHostDashboardAccessAndRoleRoutes(t *testing.T) {
 		}
 	}
 
-	adminDeleteReq := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/host/fest/%d/delete", festID), nil)
+	adminDeleteReq := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/fest/%d/delete", festID), nil)
 	adminDeleteReq.AddCookie(&http.Cookie{Name: session.CookieName, Value: adminToken})
 	adminDeleteResp := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(adminDeleteResp, adminDeleteReq)
+	srv.HandleFestRouter(adminDeleteResp, adminDeleteReq)
 	if adminDeleteResp.Code != http.StatusForbidden {
 		t.Fatalf("admin delete fest status = %d, want 403", adminDeleteResp.Code)
 	}
@@ -515,11 +513,11 @@ func TestHostDashboardAccessAndRoleRoutes(t *testing.T) {
 	adminRemoveCreator := url.Values{
 		fmt.Sprintf("delete_%d", creatorID): {"1"},
 	}
-	adminAccessReq := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/host/fest/%d/access", festID), strings.NewReader(adminRemoveCreator.Encode()))
+	adminAccessReq := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/fest/%d/access", festID), strings.NewReader(adminRemoveCreator.Encode()))
 	adminAccessReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	adminAccessReq.AddCookie(&http.Cookie{Name: session.CookieName, Value: adminToken})
 	adminAccessResp := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(adminAccessResp, adminAccessReq)
+	srv.HandleFestRouter(adminAccessResp, adminAccessReq)
 	if adminAccessResp.Code != http.StatusOK {
 		t.Fatalf("admin access save status = %d, body %s", adminAccessResp.Code, adminAccessResp.Body.String())
 	}
@@ -544,10 +542,10 @@ func TestHostCreateGameFlow(t *testing.T) {
 	festID, _ := scopedAPITestIDs(t, srv)
 	token := createTestSession(t, srv, systemUserID(t, srv.Eng().DB))
 
-	newReq := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/host/fest/%d/game/new", festID), nil)
+	newReq := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/fest/%d/game/new", festID), nil)
 	newReq.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 	newResp := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(newResp, newReq)
+	srv.HandleFestRouter(newResp, newReq)
 	if newResp.Code != http.StatusOK {
 		t.Fatalf("new game page status = %d, body %s", newResp.Code, newResp.Body.String())
 	}
@@ -563,11 +561,11 @@ func TestHostCreateGameFlow(t *testing.T) {
 	}
 
 	postGameForm := func(values url.Values) *httptest.ResponseRecorder {
-		req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/host/fest/%d/game/new", festID), strings.NewReader(values.Encode()))
+		req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/fest/%d/game/new", festID), strings.NewReader(values.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 		resp := httptest.NewRecorder()
-		srv.HostPageServer().HandleHostRouter(resp, req)
+		srv.HandleFestRouter(resp, req)
 		return resp
 	}
 

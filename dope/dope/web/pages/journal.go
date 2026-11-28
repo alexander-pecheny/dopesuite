@@ -814,7 +814,7 @@ func journalDoc(festID, gameID int64, title, festTitle, errMsg, notice string, g
 	page := []ui.Item{
 		ui.Title(s.Journal.Page.Title(title)), ui.PagePublic, ui.Classicscripts("dist/pageforms.js"),
 		ui.Publictopbar(Trail(append(FestCrumbs(idstr.Format(festID), festTitle),
-			ui.Crumb(ui.Href(fmt.Sprintf("/host/fest/%d/audit", festID)), ui.Text(s.Journal.Index.Title()))), title)),
+			ui.Crumb(ui.Href(fmt.Sprintf("/fest/%d/audit", festID)), ui.Text(s.Journal.Index.Title()))), title)),
 	}
 	page = append(page, main...)
 	return &ui.Doc{Nodes: []ui.Node{ui.Page(page...)}}
@@ -834,7 +834,7 @@ func journalRow(festID, gameID int64, g JournalChange) *ui.Element {
 		lines = append(lines, ui.Note(ui.Text(s.Journal.Page.More(strconv.Itoa(g.More)))))
 	}
 	revert := ui.Cell(ui.Form(
-		ui.Method("post"), ui.Action(fmt.Sprintf("/host/fest/%d/audit/%d/revert", festID, gameID)),
+		ui.Method("post"), ui.Action(fmt.Sprintf("/fest/%d/audit/%d/revert", festID, gameID)),
 		ui.Data("confirm", s.Journal.Page.RevertConfirm()),
 		ui.Hiddenfield(ui.Name("target"), ui.Value(idstr.Format(g.RevertTo))),
 		ui.Button(ui.Danger, ui.Submit(), ui.Text(s.Journal.Page.RevertSubmit())),

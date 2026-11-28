@@ -135,7 +135,7 @@ const counts = stackedSheet({
 
 // troikasHref is the game's troikas page, for a host.
 function troikasHref(): string {
-  return page.viewer || !page.route.festID || !page.route.gameID ? "" : `/host/fest/${page.route.festID}/game/${page.route.gameID}/troikas`;
+  return page.viewer || !page.route.festID || !page.route.gameID ? "" : `/fest/${page.route.festID}/game/${page.route.gameID}/troikas`;
 }
 
 // troikasLink is the entrants tab's way to the game's troikas page.

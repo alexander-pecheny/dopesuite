@@ -35,7 +35,7 @@ func TestAdminLimitsAHostToSomeGames(t *testing.T) {
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 		resp := httptest.NewRecorder()
-		srv.HostPageServer().HandleHostRouter(resp, req)
+		srv.HandleFestRouter(resp, req)
 		return resp
 	}
 	get := func(token, path string, handler func(http.ResponseWriter, *http.Request)) *httptest.ResponseRecorder {
@@ -50,7 +50,7 @@ func TestAdminLimitsAHostToSomeGames(t *testing.T) {
 	}
 	var games []int64
 	for i := 0; i < 2; i++ {
-		if resp := hostPost(adminToken, fmt.Sprintf("/host/fest/%d/game/new", festID),
+		if resp := hostPost(adminToken, fmt.Sprintf("/fest/%d/game/new", festID),
 			url.Values{"game_type": {"od"}, "od_tours": {"1"}, "od_questions": {"3"}}); resp.Code != http.StatusSeeOther {
 			t.Fatalf("create od: %d %s", resp.Code, resp.Body.String())
 		}
@@ -73,7 +73,7 @@ func TestAdminLimitsAHostToSomeGames(t *testing.T) {
 	// The host may not limit anyone, themselves included.
 	uid := fmt.Sprint(hostID)
 	limit := url.Values{"role_" + uid: {"host"}, "games_present_" + uid: {"1"}, "games_" + uid: {fmt.Sprint(troika)}}
-	hostPost(hostToken, fmt.Sprintf("/host/fest/%d/access", festID), limit)
+	hostPost(hostToken, fmt.Sprintf("/fest/%d/access", festID), limit)
 	var rows int
 	db.QueryRow(`select count(*) from fest_game_hosts where fest_id = ?`, festID).Scan(&rows)
 	if rows != 0 {
@@ -81,7 +81,7 @@ func TestAdminLimitsAHostToSomeGames(t *testing.T) {
 	}
 
 	// The admin limits them to the first Game.
-	if resp := hostPost(adminToken, fmt.Sprintf("/host/fest/%d/access", festID), limit); resp.Code >= 400 {
+	if resp := hostPost(adminToken, fmt.Sprintf("/fest/%d/access", festID), limit); resp.Code >= 400 {
 		t.Fatalf("admin access save: %d %s", resp.Code, resp.Body.String())
 	}
 	if a, b := write(hostToken, troika), write(hostToken, other); a != http.StatusOK || b != http.StatusForbidden {
@@ -91,24 +91,25 @@ func TestAdminLimitsAHostToSomeGames(t *testing.T) {
 	if code := write(adminToken, other); code != http.StatusOK {
 		t.Fatalf("admin on the other game: %d", code)
 	}
-	// The fest's dashboard lists a limited host's own Games alone; an admin's
-	// lists every Game.
+	// A host limited to some Games does not manage the fest: its page is the
+	// one everyone sees, which a private fest opens to its people. An admin
+	// gets the dashboard, every Game on it.
 	gameLink := func(gameID int64) string { return fmt.Sprintf("/game/%d/", gameID) }
-	dash := get(hostToken, fmt.Sprintf("/host/fest/%d", festID), srv.HostPageServer().HandleHostRouter).Body.String()
-	if !strings.Contains(dash, gameLink(troika)) || strings.Contains(dash, gameLink(other)) {
-		t.Fatalf("a limited host's dashboard should list their own Game alone")
+	festPage := get(hostToken, fmt.Sprintf("/fest/%d", festID), srv.HandleFestRouter)
+	if festPage.Code != http.StatusOK || strings.Contains(festPage.Body.String(), `action="/fest/`) {
+		t.Fatalf("a limited host's fest page: %d, a dashboard form on it: %v", festPage.Code, strings.Contains(festPage.Body.String(), `action="/fest/`))
 	}
-	if dash := get(adminToken, fmt.Sprintf("/host/fest/%d", festID), srv.HostPageServer().HandleHostRouter).Body.String(); !strings.Contains(dash, gameLink(other)) {
+	if dash := get(adminToken, fmt.Sprintf("/fest/%d", festID), srv.HandleFestRouter).Body.String(); !strings.Contains(dash, gameLink(other)) || !strings.Contains(dash, `action="/fest/`) {
 		t.Fatal("the admin's dashboard lost a Game")
 	}
-	// The other Game's host page sends the host to its viewer page, which a
-	// private fest now opens to its organizers — and still not to strangers.
-	page := get(hostToken, fmt.Sprintf("/host/fest/%d/game/%d/", festID, other), srv.HostPageServer().HandleHostRouter)
-	if page.Code != http.StatusSeeOther || !strings.HasPrefix(page.Header().Get("Location"), fmt.Sprintf("/fest/%d/game/%d", festID, other)) {
-		t.Fatalf("host page of the other game: %d → %q", page.Code, page.Header().Get("Location"))
-	}
-	if page := get(hostToken, fmt.Sprintf("/host/fest/%d/game/%d/", festID, troika), srv.HostPageServer().HandleHostRouter); page.Code != http.StatusOK {
-		t.Fatalf("host page of their own game: %d", page.Code)
+	// Every Game has one page; the other Game's is the viewer's for this host
+	// (the server lets them edit nothing there), their own the host's.
+	for _, gameID := range []int64{other, troika} {
+		page := get(hostToken, fmt.Sprintf("/fest/%d/game/%d/", festID, gameID), srv.HandleFestRouter)
+		edits := strings.Contains(page.Body.String(), `"canEdit":true`)
+		if page.Code != http.StatusOK || edits != (gameID == troika) {
+			t.Fatalf("game %d page: %d, editable %v", gameID, page.Code, edits)
+		}
 	}
 	viewer := get(hostToken, fmt.Sprintf("/fest/%d/game/%d/", festID, other), srv.HandleFestRouter)
 	if viewer.Code != http.StatusOK {
@@ -122,7 +123,7 @@ func TestAdminLimitsAHostToSomeGames(t *testing.T) {
 	}
 
 	// Unticking every box: every Game again.
-	if resp := hostPost(adminToken, fmt.Sprintf("/host/fest/%d/access", festID),
+	if resp := hostPost(adminToken, fmt.Sprintf("/fest/%d/access", festID),
 		url.Values{"role_" + uid: {"host"}, "games_present_" + uid: {"1"}}); resp.Code >= 400 {
 		t.Fatalf("admin clears limits: %d", resp.Code)
 	}
@@ -130,8 +131,8 @@ func TestAdminLimitsAHostToSomeGames(t *testing.T) {
 		t.Fatalf("host after the limits were cleared: %d", code)
 	}
 	// Removing the host from the fest drops their limits with them.
-	hostPost(adminToken, fmt.Sprintf("/host/fest/%d/access", festID), limit)
-	hostPost(adminToken, fmt.Sprintf("/host/fest/%d/access", festID), url.Values{"delete_" + uid: {"1"}})
+	hostPost(adminToken, fmt.Sprintf("/fest/%d/access", festID), limit)
+	hostPost(adminToken, fmt.Sprintf("/fest/%d/access", festID), url.Values{"delete_" + uid: {"1"}})
 	db.QueryRow(`select count(*) from fest_game_hosts where user_id = ?`, hostID).Scan(&rows)
 	if rows != 0 {
 		t.Fatalf("%d limits outlived the host's access", rows)

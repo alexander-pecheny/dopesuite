@@ -43,12 +43,12 @@ test("the public trail starts at home and ends on the current page", () => {
   ]);
 });
 
-test("the host tree carries the Мои фесты crumb its URL does", () => {
+test("a section below the game links the game and ends on itself", () => {
   const got = trail({
-    host: true, festTitle: "Кубок Города", festHref: "/host/fest/12",
-    gameTitle: "ЭК", gameHref: "/host/fest/12/game/3/", currentTitle: "Площадки",
+    festTitle: "Кубок Города", festHref: "/fest/12",
+    gameTitle: "ЭК", gameHref: "/fest/12/game/3/", currentTitle: "Площадки",
   });
-  assert.equal(got[1], "a:crumb u-clip-fade:Мои фесты → /host");
+  assert.equal(got[1], "a:crumb u-clip-fade:Кубок Города → /fest/12");
   assert.equal(got.at(-1), "span:crumb u-clip-fade crumb-current:Площадки");
 });
 

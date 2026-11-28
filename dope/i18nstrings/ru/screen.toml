@@ -68,25 +68,13 @@ outside = "в/з"
 [trail]
 # The home crumb: a house glyph carrying this aria-label and tooltip.
 home = "Главная"
-# The host trail's crumb back to the fest list (/host).
-host = "Мои фесты"
-
-# The ☰ menu's jump items (game-page.ts).
-[jump]
-# The host's jump into the page's editor.
-edit = "Редактировать"
-# Its tooltip.
-edit_title = "Открыть в режиме редактирования"
-# The host's jump to the public viewer page.
-viewer = "Страница зрителя"
-# Its tooltip.
-viewer_title = "Открыть зрительскую страницу"
 
 # The sticky banner when some teams have no numbers (game-page.ts).
 [banner]
 # The warning text; the assign link follows it inline.
 unassigned_lead = "Не у всех команд есть номера, поэтому результаты пока нельзя вносить. "
-# The link to the fest's numbers page.
+# The link to where the game's numbers are given: its «Участники» tab, or its
+# venue's page.
 assign = "Присвоить номера"
 # The link to a venue's page, where a venue's Game numbers its teams.
 venue = "Открыть страницу площадки"
@@ -101,3 +89,9 @@ xlsx_title = "Скачать таблицу игры в формате XLSX"
 archive = "Скачать .json.gz"
 # Its tooltip.
 archive_title = "Скачать текущее состояние игры и историю правок"
+
+# The switch by the header's sync dot between a game page as its host sees it
+# and as a viewer does (?viewer=1; game-page.ts, mountViewSwitch).
+[view_switch]
+viewer = "Как видит зритель"
+back = "Вернуться к ведению"
