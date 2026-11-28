@@ -412,9 +412,17 @@ order by s.position, s.id, m.position, m.id`, args...)
 				continue
 			}
 			id := slot.ParticipantID.Int64
+			// The stored place is the bout's result once it is finished. Before
+			// that only a pin places a team: reading back what a pin since
+			// removed once wrote would keep that place for good, since every
+			// rescore writes back the place it read.
+			place := slot.Place
+			if !match.State.Finished {
+				place = 0
+			}
 			match.State.Participants[slot.Index] = ParticipantStateFromBlob(
 				match.Blob.Participants[idstr.Format(id)],
-				id, slot.Name, rosters[rosterKey{match.GameID, id}], slot.Place, playerName)
+				id, slot.Name, rosters[rosterKey{match.GameID, id}], place, playerName)
 			match.ParticipantIDs[slot.Index] = id
 		}
 		if TeamBlobShaped(match.GameType) {

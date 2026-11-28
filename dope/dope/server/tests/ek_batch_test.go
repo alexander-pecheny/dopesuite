@@ -187,6 +187,37 @@ func TestPinBeatsComputedPlace(t *testing.T) {
 	}
 }
 
+// TestARemovedPinLeavesNoPlace: on a bout still being played a place comes
+// from a pin alone. A pin set and removed by mistake once kept its place for
+// good (crowlenok26, 2026-11-28): the rescore read the place it had written
+// back from match_results and wrote it again.
+func TestARemovedPinLeavesNoPlace(t *testing.T) {
+	t.Parallel()
+	srv, scope := newBatchTestServer(t)
+	ids := matchTeamIDs(t, srv, scope)
+
+	view, err := srv.SubmitMatchEdit(t.Context(), scope, []edit.PatchOp{markOp(ids[0], false, 0, 0, "wrong"), pinOp(ids[0], 1)})
+	if err != nil {
+		t.Fatalf("pin: %v", err)
+	}
+	if got := view.Participants[0].Place; got != 1 {
+		t.Fatalf("pinned place = %v, want 1", got)
+	}
+	for _, ops := range [][]edit.PatchOp{
+		{blobOp("remove", nil, "teams", participantKey(ids[0]), "pin")},
+		{markOp(ids[1], false, 0, 1, "right")}, // a later edit rescores the bout again
+	} {
+		if view, err = srv.SubmitMatchEdit(t.Context(), scope, ops); err != nil {
+			t.Fatalf("edit: %v", err)
+		}
+		for i, team := range view.Participants {
+			if team.Place != 0 {
+				t.Fatalf("seat %d has place %v on a bout being played, unpinned", i, team.Place)
+			}
+		}
+	}
+}
+
 // TestBadEditDoesNotPoisonItsWindow guards the per-job savepoint: a per-match
 // edit writes as it goes, so one that fails halfway must roll back alone and
 // leave its co-editors' edits in the same window committed.
