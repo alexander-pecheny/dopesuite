@@ -1365,26 +1365,14 @@ var RU = Strings{
 			DeleteConfirm: func() string {
 				return "Удалить ссылку вместе с историей входов? Те, кто вошёл по ней, останутся ведущими."
 			},
-			Empty:     func() string { return "Ссылок пока нет." },
-			Expires:   func(date string) string { return fmt.Sprintf("действует до %s", date) },
-			GameLabel: func() string { return "Игра" },
-			Joined:    func(names string) string { return fmt.Sprintf("Вошли: %s", names) },
-			JuryHint: func() string {
-				return "Кто перейдёт по ссылке «Жюри феста», станет жюри: будет принимать и отклонять спорные ответы. Какие команды их дали, жюри не видит."
-			},
+			Empty:            func() string { return "Ссылок пока нет." },
+			Expires:          func(date string) string { return fmt.Sprintf("действует до %s", date) },
+			GameLabel:        func() string { return "Игра" },
+			Joined:           func(names string) string { return fmt.Sprintf("Вошли: %s", names) },
 			JuryOption:       func() string { return "Жюри феста" },
 			LabelLabel:       func() string { return "Название" },
 			LabelPlaceholder: func() string { return "например, «Минск»" },
-			Lead: func() string {
-				return "Кто перейдёт по ссылке, станет ведущим одной игры. Остальные игры феста он будет видеть как зритель. Например, сделайте по ссылке на каждую городскую игру и отправьте их организаторам площадок."
-			},
-			LeadSynch: func() string {
-				return "Кто перейдёт по ссылке на площадку, станет её ведущим: будет вносить ответы её команд и править её команды и номера. Остальное ведущий видит как зритель. У каждой площадки уже есть своя ссылка. Отправьте её ведущему этой площадки."
-			},
-			LeadVenues: func() string {
-				return "Кто перейдёт по ссылке на площадку, станет её ведущим: будет вести её игры и править её команды и номера. По ссылке на игру можно вести только эту игру. Остальное ведущий видит как зритель. У каждой площадки уже есть своя ссылка. Отправьте её организаторам этой площадки."
-			},
-			Revoke: func() string { return "Отозвать" },
+			Revoke:           func() string { return "Отозвать" },
 			RevokeConfirm: func() string {
 				return "Отозвать ссылку? Те, кто уже вошёл по ней, останутся ведущими."
 			},

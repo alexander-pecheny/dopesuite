@@ -313,14 +313,7 @@ func (s *Server) renderInviteMessage(w http.ResponseWriter, r *http.Request, fes
 func hostDashInvitesSection(data hostFestDashData, ref string) *dopeui.Element {
 	s := dopestrings.Default
 	synch := data.Kind == multifest.Synch
-	lead := s.Host.Invites.Lead()
-	switch {
-	case synch:
-		lead = s.Host.Invites.LeadSynch()
-	case len(data.MultiFestVenues) > 0:
-		lead = s.Host.Invites.LeadVenues()
-	}
-	sect := []dopeui.Item{dopeui.ID("invites"), dopeui.Subhead(dopeui.Text(s.Host.Invites.Subhead())), dopeui.Hint(dopeui.Text(lead))}
+	sect := []dopeui.Item{dopeui.ID("invites"), dopeui.Subhead(dopeui.Text(s.Host.Invites.Subhead()))}
 	if text := venueInviteLines(data.Invites); text != "" {
 		sect = append(sect, dopeui.Row(dopeui.Button(dopeui.Data("copy", text), dopeui.Data("copied", s.Host.Invites.CopiedNotice()),
 			dopeui.Text(s.Host.Invites.CopyVenues()))))
@@ -360,7 +353,6 @@ func hostDashInvitesSection(data hostFestDashData, ref string) *dopeui.Element {
 	}
 	if data.Contested {
 		opens = append(opens, dopeui.Option(dopeui.Value(opensJury), dopeui.Text(s.Host.Invites.JuryOption())))
-		sect = append(sect, dopeui.Hint(dopeui.Text(s.Host.Invites.JuryHint())))
 	}
 	ttl := func(hours int, label string) *dopeui.Element {
 		return dopeui.Option(dopeui.Value(strconv.Itoa(hours)), dopeui.Text(label))
