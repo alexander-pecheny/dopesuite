@@ -157,7 +157,7 @@ func TestLocalTestSessions(t *testing.T) {
 	c, _ := newLocalTestServer(t)
 	bid := createdID(t, c, c.do("POST", "/api/boards", plainBoard("b")))
 	lid := createdID(t, c, c.do("POST", "/api/boards/"+itoa(bid)+"/lists", map[string]string{"title": enc("Тур 1"), "rank": "m"}))
-	cid := createdID(t, c, c.do("POST", "/api/lists/"+itoa(lid)+"/cards", map[string]string{"description": enc("Вопрос"), "rank": "m"}))
+	cid := createdID(t, c, c.do("POST", "/api/lists/"+itoa(lid)+"/cards", map[string]string{"description": enc("Вопрос"), "rank": "m", "kind": "question"}))
 	sid := createdID(t, c, c.do("POST", "/api/boards/"+itoa(bid)+"/sessions", map[string]string{"meta": enc(`{"title":"Тест"}`)}))
 	resp := c.do("PUT", "/api/cards/"+itoa(cid)+"/sessions", map[string]any{"session_ids": []int64{sid}})
 	if resp.StatusCode >= http.StatusBadRequest {
@@ -229,5 +229,44 @@ func TestLocalUserSurvivesReopen(t *testing.T) {
 	defer second.Close()
 	if second.s.localUser.UserID != id {
 		t.Fatalf("reopened as user %d, want %d", second.s.localUser.UserID, id)
+	}
+}
+
+// TestPlayingsOnlyOnTestableCards: a test plays a question or a theme, so only
+// those take a new Playing. One a card already has can still be taken off.
+func TestPlayingsOnlyOnTestableCards(t *testing.T) {
+	c, _ := newLocalTestServer(t)
+	bid := createdID(t, c, c.do("POST", "/api/boards", plainBoard("b")))
+	lid := createdID(t, c, c.do("POST", "/api/boards/"+itoa(bid)+"/lists", map[string]string{"title": enc("Тур 1"), "rank": "m"}))
+	sid := createdID(t, c, c.do("POST", "/api/boards/"+itoa(bid)+"/sessions", map[string]string{"meta": enc(`{"title":"Тест"}`)}))
+	card := func(kind string) int64 {
+		return createdID(t, c, c.do("POST", "/api/lists/"+itoa(lid)+"/cards", map[string]string{"description": enc("x"), "rank": "m", "kind": kind}))
+	}
+	set := func(cid int64, sids ...int64) int {
+		if sids == nil {
+			sids = []int64{}
+		}
+		return c.do("PUT", "/api/cards/"+itoa(cid)+"/sessions", map[string]any{"session_ids": sids}).StatusCode
+	}
+	for _, kind := range []string{"question", "theme", "troika_theme"} {
+		if st := set(card(kind), sid); st != http.StatusNoContent {
+			t.Errorf("%s: status %d, want 204", kind, st)
+		}
+	}
+	for _, kind := range []string{"meta", "heading", "other", "battle"} {
+		if st := set(card(kind), sid); st != http.StatusBadRequest {
+			t.Errorf("%s: status %d, want 400", kind, st)
+		}
+	}
+	q := card("question")
+	if st := set(q, sid); st != http.StatusNoContent {
+		t.Fatalf("mark: %d", st)
+	}
+	mustStatus(t, c.do("PATCH", "/api/cards/"+itoa(q), map[string]string{"kind": "other"}), http.StatusNoContent)
+	if st := set(q, sid); st != http.StatusNoContent {
+		t.Errorf("re-sending the Playing it has: %d, want 204", st)
+	}
+	if st := set(q); st != http.StatusNoContent {
+		t.Errorf("taking it off: %d, want 204", st)
 	}
 }

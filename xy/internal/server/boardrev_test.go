@@ -22,7 +22,8 @@ type revFixture struct {
 	lists    []int64 // normal lists
 	appeals  int64   // the appeals list, whose cards take votes
 	cards    []int64
-	appealed []int64 // live appeal cards
+	untested map[int64]bool // cards whose kind no test plays: their Playings can only shrink
+	appealed []int64        // live appeal cards
 	labels   []int64
 	sessions []int64
 	comments []int64
@@ -125,7 +126,12 @@ func (f *revFixture) step() string {
 		f.write("PUT", cardPath+"/labels", map[string]any{"labels": labels}, 204)
 		return "set labels"
 	case 8:
-		f.write("PUT", cardPath+"/sessions", map[string]any{"session_ids": subset(r, f.sessions)}, 204)
+		// A card no test plays can only lose Playings; the server refuses a new one.
+		sessions := subset(r, f.sessions)
+		if f.untested[card] {
+			sessions = subset(r, f.playings(card))
+		}
+		f.write("PUT", cardPath+"/sessions", map[string]any{"session_ids": sessions}, 204)
 		return "set playings"
 	case 9:
 		if len(f.appealed) == 0 || r.Intn(3) == 0 {
@@ -171,7 +177,12 @@ func (f *revFixture) step() string {
 		f.sessions = append(f.sessions, f.post("/api/boards/"+f.board+"/sessions", map[string]string{"meta": enc(f.text())}))
 		return "create session"
 	case 14:
-		f.write("PATCH", cardPath, map[string]string{"kind": pick(r, []string{"question", "heading", "other"})}, 204)
+		kind := pick(r, []string{"question", "heading", "other"})
+		f.write("PATCH", cardPath, map[string]string{"kind": kind}, 204)
+		if f.untested == nil {
+			f.untested = map[int64]bool{}
+		}
+		f.untested[card] = kind != "question"
 		return "change kind"
 	default:
 		return f.commentStep(cardPath)

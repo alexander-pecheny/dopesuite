@@ -77,3 +77,23 @@ func TestQuestionLabelInside(t *testing.T) {
 		t.Error("the in-cell label must be placed at the cell's corner")
 	}
 }
+
+// TestCutNote: `cut_note:` follows the number in the caption above the block,
+// and with the number inside the cells it is a caption of its own above them.
+func TestCutNote(t *testing.T) {
+	above := GenerateTyp("for_question: 7\ncolumns: 3\ncut_note: по одной на команду #1\n\nтекст", DefaultArgs())
+	if !strings.Contains(above, "#qlabel[Раздаточный материал к вопросу 7 — по одной на команду \\#1]") {
+		t.Errorf("no note after the number:\n%s", above)
+	}
+	inside := GenerateTyp("for_question: 7\ncolumns: 3\nquestion_label: inside\ncut_note: склеить\n\nтекст", DefaultArgs())
+	if !strings.Contains(inside, "#qlabel[склеить]") || strings.Contains(inside, "#qgap()") {
+		t.Errorf("the note should stand above the block in the caption's place:\n%s", inside)
+	}
+	if !strings.Contains(inside, "label: [Вопрос 7])") {
+		t.Errorf("the number stays inside the cells:\n%s", inside)
+	}
+	plain := GenerateTyp("for_question: 7\ncolumns: 3\n\nтекст", DefaultArgs())
+	if strings.Contains(plain, " — ") {
+		t.Errorf("no note, no dash:\n%s", plain)
+	}
+}

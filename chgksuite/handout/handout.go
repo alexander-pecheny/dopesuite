@@ -141,7 +141,7 @@ var reservedWords = map[string]bool{
 	"resize_image": true, "font_size": true, "font_family": true, "no_center": true,
 	"raw_tex": true, "color": true, "handouts_per_team": true, "grouping": true,
 	"rotate": true, "tikz_mm": true, "hspace": true, "vspace": true, "max_width": true,
-	"question_label": true,
+	"question_label": true, "cut_note": true,
 }
 
 var intKeys = map[string]bool{"columns": true, "rows": true, "no_center": true, "color": true, "handouts_per_team": true}
@@ -353,10 +353,24 @@ func getCutDirection(columns, numRows, handoutsPerTeam int, grouping string) (in
 	return best.cols, best.rows, true
 }
 
-func (a Args) generateForQuestion(num string) string {
+func (a Args) generateForQuestion(num, note string) string {
 	// handout_for_question carries Python's "{}" where the number goes.
 	text := strings.Replace(a.labels().Text("handout_for_question"), "{}", num, 1)
+	if note != "" {
+		text += " — " + note
+	}
 	return strings.Replace(greytextTmpl, "<GREYTEXT>", text, 1)
+}
+
+// cutNote is `cut_note:`, a word for whoever cuts the handouts out ("one per
+// team", "glue to the back"…), escaped for the grey caption it is printed in.
+// xy's addition: chgksuite has no such key.
+func cutNote(b block) string {
+	n, _ := b.str("cut_note")
+	if n = strings.TrimSpace(n); n == "" {
+		return ""
+	}
+	return escapeTypst(n)
 }
 
 func (a Args) labels() i18n.Labels { return i18n.LabelsForOrDefault(a.Language, a.LabelsFile) }
@@ -491,13 +505,20 @@ func GenerateTyp(hndt string, a Args) string {
 			blocks = append(blocks, "\n#pagebreak()\n")
 			continue
 		}
+		// The cutter's note follows the number in the caption above the block. When
+		// the number is inside the cells there is no caption, so the note is one
+		// of its own above the block, in the caption's place.
 		var label, grid string
-		if fq, ok := b.str("for_question"); ok && fq != "" {
-			if ql, _ := b.str("question_label"); ql == "inside" {
-				label = qgapTmpl
-			} else {
-				label = a.generateForQuestion(fq)
-			}
+		note := cutNote(b)
+		fq, _ := b.str("for_question")
+		ql, _ := b.str("question_label")
+		switch {
+		case fq != "" && ql != "inside":
+			label = a.generateForQuestion(fq, note)
+		case note != "":
+			label = strings.Replace(greytextTmpl, "<GREYTEXT>", note, 1)
+		case fq != "":
+			label = qgapTmpl
 		}
 		if c, ok := b.intVal("columns"); ok && c != 0 {
 			grid = a.generateRegularBlock(b)

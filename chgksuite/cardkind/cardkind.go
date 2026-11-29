@@ -141,6 +141,10 @@ func Valid(name string) bool {
 // Numbered is whether a Card of this kind gets a number.
 func Numbered(name string) bool { return Of(name).Counter != "" }
 
+// Testable is whether a Test Session plays a Card of this kind: every numbered
+// kind, so a question or a theme. Only such a Card can be marked with a test.
+func Testable(name string) bool { return Numbered(name) }
+
 // Exported is whether a Card of this kind goes into the package.
 func Exported(name string) bool { return Of(name).Exported }
 

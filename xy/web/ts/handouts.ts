@@ -165,6 +165,7 @@ export function createHandoutsPanel(board: Board, attachments: Pick<Attachments,
   // ⋯ button. A value is typed as it goes into the .hndt; `options` makes it a pick.
   const EXTRAS: Array<{ key: string; label: () => string; options?: Array<[string, () => string]> }> = [
     { key: "question_label", label: S.board.handouts.extraQuestionLabel, options: [["inside", S.board.handouts.labelInside], ["above", S.board.handouts.labelAbove]] },
+    { key: "cut_note", label: S.board.handouts.extraCutNote },
     { key: "font_size", label: S.board.handouts.extraFontSize },
     { key: "font_family", label: S.board.handouts.extraFontFamily },
     { key: "resize_image", label: S.board.handouts.extraResizeImage },

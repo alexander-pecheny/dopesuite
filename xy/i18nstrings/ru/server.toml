@@ -81,6 +81,8 @@ not_found = "вложение не найдено"
 [card]
 # handleSetCardLabels: a label scoped to a test the question was not played on.
 question_not_marked = "вопрос не отмечен этим тестом"
+# handleSetCardSessions: only a question or a theme is played at a test.
+not_testable = "тестом можно отметить только вопрос или тему"
 # handleSetTourTesters: the request must name exactly one scope.
 scope_exactly_one = "нужен ровно один из list_id / group_id"
 

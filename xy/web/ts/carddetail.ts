@@ -21,7 +21,8 @@ import { xyTypo } from "./typo.js";
 import { parseSession, serializeSession } from "./sessions.js";
 import { normalizeAlias, xyCardDraft } from "./carddraft.js";
 import { xyRank } from "./rank.js";
-import { forListType, isTheme as holdsTheme, KIND, ladder, numbered, versioned } from "./chgk/cardkind.js";
+import { counter, forListType, isTheme as holdsTheme, KIND, ladder, numbered, versioned } from "./chgk/cardkind.js";
+import { KINDS } from "./chgk/cardkind_gen.js";
 import { label as kindLabel } from "./kindlabel.js";
 import { byRank, rankForSlot } from "./dragrank.js";
 import { parseAppeal } from "./appeals.js";
@@ -59,6 +60,25 @@ export const nowStamp = (): string => new Date().toISOString();
 // an otherwise untouched stub is allowed and creates a card with just that.
 export function questionStub(defaultAuthor: string): string {
   return "? \n! \n/ \n^ \n@ " + (defaultAuthor || "");
+}
+
+// stubFor is what a fresh, still blank card of this kind opens its text view on:
+// the question skeleton for a question, the whole blank ladder for a theme
+// (what addCard writes into a new one), and nothing for any other kind — a
+// heading or a note has no blocks to prompt for.
+export function stubFor(kind: string, defaultAuthor: string): string {
+  if (counter(kind) === "question") return questionStub(defaultAuthor);
+  if (holdsTheme(kind)) return blankTheme(ladder(kind), defaultAuthor || null);
+  return "";
+}
+
+// isBlankStub is whether a draft is still untouched: empty, only the default
+// author (what an untouched fields view composes), or the stub of some kind.
+// That is what may be swapped for another kind's stub when the kind changes.
+export function isBlankStub(text: string, defaultAuthor: string): boolean {
+  const bare = text.trim();
+  if (!bare || (defaultAuthor && bare === "@ " + defaultAuthor)) return true;
+  return KINDS.some((k) => stubFor(k.name, defaultAuthor).trim() === bare);
 }
 
 // ---- injected seams ----
@@ -603,12 +623,13 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
       // recalling 4s from memory; the caret lands after the "?". "Empty" includes
       // the author-only draft an untouched fields view composes when a default
       // author is set — that's still a blank form.
-      const bare = ta.value.trim();
-      const authorOnly = state().defaultAuthor && bare === "@ " + state().defaultAuthor;
-      if (freshCard && (!bare || authorOnly)) {
-        ta.value = questionStub(state().defaultAuthor);
+      // Only a question gets that skeleton and only a theme its ladder; any
+      // other kind opens empty (stubFor).
+      if (freshCard && isBlankStub(ta.value, state().defaultAuthor)) {
+        ta.value = stubFor(draftKind(), state().defaultAuthor);
         ta.focus();
-        ta.setSelectionRange(2, 2);
+        const caret = ta.value.indexOf("\n");
+        if (caret >= 0) ta.setSelectionRange(caret, caret);
       }
       fitTextarea(ta);
     } else if (view === "fields") renderCardFields();

@@ -13,7 +13,7 @@ import { type CardSeen, nameOf, parseCardSeen, type SeenPerson, seenPeople, sess
 import { autocomplete } from "./kit/suggest.js";
 import * as people from "./people.js";
 import { icon } from "./icons_gen.js";
-import { KIND } from "./chgk/cardkind.js";
+import { testable } from "./chgk/cardkind.js";
 import S from "./i18nstrings.js";
 import { type Board, sessionsNewestFirst } from "./panels.js";
 import type { BoardCard, BoardLabel, BoardList } from "./unlock.js";
@@ -93,8 +93,11 @@ export function createCardLabels(board: Board, ui: CardLabelsUI, deps: CardLabel
     }
     if (!own.length) picker.append(el("span", { class: "label-empty", text: S.card.labels.empty() }));
 
-    // An appeal is never played at a test, so its card shows no Playings.
-    const played = card.kind !== KIND.appeal;
+    // Only a question or a theme is played at a test, so only their cards offer
+    // Playings. A card that already has some (its kind changed after it was
+    // marked) still shows them, so they can be taken off.
+    const played = testable(card.kind) || board.playingsOf(card.id).length > 0;
+    ui.playingAddBtn.hidden = !testable(card.kind);
     for (const n of [ui.playings, ui.playings.previousElementSibling, ui.playingAddRow.parentElement]) {
       if (n) (n as HTMLElement).hidden = !played;
     }
@@ -352,7 +355,8 @@ export function createCardLabels(board: Board, ui: CardLabelsUI, deps: CardLabel
   }
 
   async function addPlaying(card: BoardCard, sessionId: number): Promise<void> {
-    if (board.playingsOf(card.id).includes(sessionId)) return;
+    // Test mode's dwell lands on any open card; only a question or a theme is played.
+    if (!testable(card.kind) || board.playingsOf(card.id).includes(sessionId)) return;
     await writePlayings(card, [...board.playingsOf(card.id), sessionId]);
   }
 

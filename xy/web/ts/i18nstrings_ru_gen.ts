@@ -535,6 +535,7 @@ export const RU: Strings = {
       colorYes: () => "да",
       download: () => "Скачать",
       extraColor: () => "Цветная",
+      extraCutNote: () => "Пометка для нарезки",
       extraFontFamily: () => "Шрифт",
       extraFontSize: () => "Размер шрифта, пт",
       extraGrouping: () => "Группировка команд",
@@ -1964,6 +1965,7 @@ ${usage}
       tooManyEvents: () => "слишком много событий в одном запросе",
     },
     card: {
+      notTestable: () => "тестом можно отметить только вопрос или тему",
       questionNotMarked: () => "вопрос не отмечен этим тестом",
       scopeExactlyOne: () => "нужен ровно один из list_id / group_id",
     },

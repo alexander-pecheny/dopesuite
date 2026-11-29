@@ -35,7 +35,7 @@ import { createCardLabels } from "./cardlabels.js";
 import { createBell } from "./bell.js";
 import { xyVersions } from "./versions.js";
 import { xyListExport } from "./listexport.js";
-import { carriesHandouts, counter, exported, isTheme, KIND, ladder, numbered, versioned } from "./chgk/cardkind.js";
+import { carriesHandouts, counter, exported, isTheme, KIND, ladder, numbered, testable, versioned } from "./chgk/cardkind.js";
 import { label as kindLabel } from "./kindlabel.js";
 import { xySync } from "./sync.js";
 import { createBoardMembers } from "./boardmembers.js";
@@ -467,6 +467,8 @@ function testTagFor(cardId: number): number | null {
   const sid = testMode.sessionFor(boardId);
   if (sid == null) return null;
   if (playingsOf(cardId).includes(sid)) return sid;
+  // A card no test plays is never marked, so its comment is never tagged either.
+  if (!testable(state.cards.find((c) => c.id === cardId)?.kind)) return null;
   return testMode.allowMark(boardId, cardId) ? sid : null;
 }
 

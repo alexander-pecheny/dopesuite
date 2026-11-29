@@ -9,6 +9,8 @@ const HNDT_RESERVED = new Set([
   "font_family", "no_center", "raw_tex", "color", "handouts_per_team",
   "grouping", "rotate", "tikz_mm", "hspace", "vspace", "max_width",
   "question_label",
+  // xy's own: a note for whoever cuts the handouts (chgksuite/handout cutNote).
+  "cut_note",
 ]);
 const HNDT_DEFAULT_META = "columns: 3";
 

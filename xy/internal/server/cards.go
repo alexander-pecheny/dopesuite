@@ -329,6 +329,33 @@ func (s *server) handleSetCardLabels(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// requireTestable refuses a new Playing on a card no test plays (a meta, a
+// heading, an appeal…). Playings it already has can still be taken off, so a
+// card whose kind changed after it was marked is not stuck with them.
+func requireTestable(ctx context.Context, tx *sql.Tx, cardID int64, keep map[int64]bool, have []int64) error {
+	had := map[int64]bool{}
+	for _, sid := range have {
+		had[sid] = true
+	}
+	adds := false
+	for sid := range keep {
+		if !had[sid] {
+			adds = true
+		}
+	}
+	if !adds {
+		return nil
+	}
+	var kind string
+	if err := tx.QueryRowContext(ctx, `select kind from cards where id = ?`, cardID).Scan(&kind); err != nil {
+		return err
+	}
+	if !cardkind.Testable(kind) {
+		return corei18n.User(xystrings.Default.Server.Card.NotTestable())
+	}
+	return nil
+}
+
 // handleSetCardSessions replaces a card's Playings: which tests this question was
 // played at. Dropping one takes the labels scoped to it — a label scoped to a
 // playing that no longer exists cannot be read (ADR-0004) — which the FK does,
@@ -367,6 +394,9 @@ func (s *server) handleSetCardSessions(w http.ResponseWriter, r *http.Request) {
 		}
 		rows.Close()
 		if err := rows.Err(); err != nil {
+			return err
+		}
+		if err := requireTestable(ctx, tx, cardID, keep, have); err != nil {
 			return err
 		}
 		for _, sid := range have {

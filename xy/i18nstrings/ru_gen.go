@@ -667,6 +667,7 @@ var RU = Strings{
 			ColorYes:           func() string { return "да" },
 			Download:           func() string { return "Скачать" },
 			ExtraColor:         func() string { return "Цветная" },
+			ExtraCutNote:       func() string { return "Пометка для нарезки" },
 			ExtraFontFamily:    func() string { return "Шрифт" },
 			ExtraFontSize:      func() string { return "Размер шрифта, пт" },
 			ExtraGrouping:      func() string { return "Группировка команд" },
@@ -2562,6 +2563,9 @@ var RU = Strings{
 			TooManyEvents:      func() string { return "слишком много событий в одном запросе" },
 		},
 		Card: ServerCardStrings{
+			NotTestable: func() string {
+				return "тестом можно отметить только вопрос или тему"
+			},
 			QuestionNotMarked: func() string { return "вопрос не отмечен этим тестом" },
 			ScopeExactlyOne:   func() string { return "нужен ровно один из list_id / group_id" },
 		},

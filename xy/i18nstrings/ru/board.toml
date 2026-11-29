@@ -494,6 +494,9 @@ extra_remove = "Убрать настройку"
 extra_question_label = "Номер вопроса"
 label_inside = "на каждой раздатке"
 label_above = "над раздатками"
+# cut_note: printed after the number in the grey caption above the handouts,
+# or as a caption of its own when the number is inside every cell.
+extra_cut_note = "Пометка для нарезки"
 extra_font_size = "Размер шрифта, пт"
 extra_font_family = "Шрифт"
 extra_resize_image = "Масштаб картинки"

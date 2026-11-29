@@ -534,6 +534,7 @@ export type Strings = {
       colorYes: () => string;
       download: () => string;
       extraColor: () => string;
+      extraCutNote: () => string;
       extraFontFamily: () => string;
       extraFontSize: () => string;
       extraGrouping: () => string;
@@ -1925,6 +1926,7 @@ export type Strings = {
       tooManyEvents: () => string;
     };
     card: {
+      notTestable: () => string;
       questionNotMarked: () => string;
       scopeExactlyOne: () => string;
     };
