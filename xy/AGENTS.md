@@ -211,10 +211,17 @@ internal/server/       package server — the whole HTTP server
                        typst wasm pool (typst.go), so it writes nothing to disk either
   exportpack.go        POST /api/export/pack, which is what the export modal calls. It takes one 4s
                        source and several formats (4s, docx, docx_screen, docx_spoilers, pdf, pdf_mobile, pptx,
-                       openquiz, handouts), renders them by composing the functions above with
-                       handout.SplitFit, and returns a bare file if one format was asked for or a
-                       zip if several were. The images are sent separately only for the .4s, since
-                       docx and pdf embed their own. The PDFs from split-fit go into раздатки/
+                       openquiz, handouts, handouts_team), renders them by composing the functions
+                       above with handout.SplitFit, and returns a bare file if one format was asked
+                       for or a zip if several were. The images are sent separately only for the
+                       .4s, since docx and pdf embed their own. The handouts come two ways off one
+                       split-fit: handouts is a PDF per handout, handouts/q01_<N>_teams.pdf with N
+                       the teams one printed sheet serves (plus the print run when teams are
+                       given), for an in-person game; handouts_team is the one PDF holding every
+                       handout once (<name>_handouts.pdf), what an online game sends each team.
+                       Every name is Latin, the tour's title included (translit.go, as the
+                       browser's downloadBlob does with translit.ts): Cyrillic file names still
+                       break on some machines
   exporttg.go          POST /api/export/telegram, the export that publishes instead of downloading
                        (chgksuite/tg). Posting a package takes minutes, so the response is a
                        stream of NDJSON lines: progress notes, and then a final line with the
@@ -445,7 +452,7 @@ web/ts/                strict-TS ES-module sources; built by `just build-web` in
                        dropdown, or several ticked into a zip: .docx, .docx со
                        спойлерами (the screen's text, answers behind dots, for a
                        written tour), .pdf, .pdf для телефона, .pptx, openquiz
-                       JSON, раздатки, or the telegram channel (tgexport.ts, which is not a
+                       JSON, раздатки (a PDF per handout, or one PDF per team), or the telegram channel (tgexport.ts, which is not a
                        download and so is offered in the dropdown alone); a bare .4s
                        with no images is written in the browser, the one export that
                        works offline
@@ -506,6 +513,10 @@ web/ts/                strict-TS ES-module sources; built by `just build-web` in
                        ./fsource` in chgksuite/, guarded by its generate-check): the 4s line
                        markers and their element types, longest first. Go and TS cannot
                        drift on what a marker is
+    translit.ts        a file name's Cyrillic in Latin letters, translit.go's copy (both held to
+                       internal/server/testdata/translit.json); downloadBlob puts every file
+                       xy names for a download through it, since some machines still mangle
+                       Cyrillic file names
     typo.ts            the typography pass, ported from chgksuite/{typo,typoedit}:
                        quotes/dashes/%-decoding + nbsp gluing over 4s source, per version.
                        In the browser so no question text is posted and it works offline;

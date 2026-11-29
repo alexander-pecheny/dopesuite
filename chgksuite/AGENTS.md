@@ -163,7 +163,7 @@ handout/               .hndt → .typ (byte-exact vs chgksuite) → PDF via typs
                        nothing is written anywhere. CLITypesetter drives the typst binary and is kept ONLY as the
                        oracle the wasm path is checked against (wasm_parity_test.go: the fitted row counts must
                        match, since split_fit binary-searches them).
-                       splitfit.go: `handouts split_fit` port — per-block binary-search row fit using typst's own pagination (typst query page count, not pypdf), per-question + all-q PDFs, pdfcpu compress; ~12× faster, row counts match chgksuite. The image-shrink refinement needs a Typesetter that also measures (handout.Measurer): the typst binary answers with a query, the wasm pool cannot yet, and under it an image block simply keeps its size
+                       splitfit.go: `handouts split_fit` port — per-block binary-search row fit using typst's own pagination (typst query page count, not pypdf), per-question + all-q PDFs (SplitFitSheets: the same before the zip, with the teams each sheet serves), pdfcpu compress; ~12× faster, row counts match chgksuite. The image-shrink refinement needs a Typesetter that also measures (handout.Measurer): the typst binary answers with a query, the wasm pool cannot yet, and under it an image block simply keeps its size
 tg/                    `compose telegram`: a package posted to a channel, one rich message per
                        question (<p>/<details>/<footer>/<img>), the copy Telegram makes in the
                        discussion group carrying the polls, a pinned navigation post at the end.

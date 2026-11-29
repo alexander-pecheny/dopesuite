@@ -491,9 +491,13 @@ var RU = Strings{
 			Fmt4sTitle: func() string {
 				return "Исходник chgksuite; изображения кладутся рядом в архив"
 			},
-			HandoutsLabel: func() string { return "раздатки в pdf" },
+			HandoutsLabel:     func() string { return "раздатки: один pdf на раздатку" },
+			HandoutsTeamLabel: func() string { return "раздатки: один pdf на команду" },
+			HandoutsTeamTitle: func() string {
+				return "Все раздатки одним PDF, по одной на страницу (split-fit): комплект одной команды, например для онлайна"
+			},
 			HandoutsTitle: func() string {
-				return "Раздатки по одной на страницу, свёрстанные по размеру (split-fit)"
+				return "Каждая раздатка своим PDF, свёрстанная по размеру (split-fit): для печати на очной игре"
 			},
 			ModeMany:      func() string { return "Несколько форматов в .zip" },
 			ModeOne:       func() string { return "Один формат" },

@@ -3,6 +3,7 @@
 import S from "./i18nstrings.js";
 import { el, type ElChild, type ElProps } from "./chgk/dom.js";
 import { type InstanceCaps, xyInstance } from "./instance.js";
+import { translit } from "./translit.js";
 
 export const HTTP_NO_CONTENT = 204;
 export const HTTP_UNAUTHORIZED = 401;
@@ -88,10 +89,11 @@ function byId<T extends HTMLElement = HTMLElement>(id: string): T {
 
 const errMsg = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
-// downloadBlob hands the browser a file to save under `filename`.
+// downloadBlob hands the browser a file to save under `filename`, spelled in
+// Latin letters: some computers still mangle a Cyrillic file name.
 function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
-  const a = el("a", { href: url, download: filename });
+  const a = el("a", { href: url, download: translit(filename) });
   document.body.append(a);
   a.click();
   a.remove();

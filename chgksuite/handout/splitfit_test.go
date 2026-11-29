@@ -100,6 +100,24 @@ func TestAllQIsOneTeamWhenColumnsExceedIt(t *testing.T) {
 	}
 }
 
+// TestTeamsPerSheet: a sheet's cells over each team's handouts, with
+// max_width widening the grid the way split-fit lays it out.
+func TestTeamsPerSheet(t *testing.T) {
+	for _, c := range []struct {
+		hndt       string
+		rows, want int
+	}{
+		{"columns: 3\n\nhandout", 4, 4},
+		{"columns: 6\nhandouts_per_team: 2\n\nhandout", 5, 15},
+		{"columns: 2\nmax_width: 0.5\nhandouts_per_team: 2\n\nhandout", 3, 6},
+		{"columns: 1\nhandouts_per_team: 1\n\nhandout", 7, 7},
+	} {
+		if got := parseSFBlocks(c.hndt)[0].teamsPerSheet(c.rows); got != c.want {
+			t.Errorf("teamsPerSheet(%q, %d) = %d, want %d", c.hndt, c.rows, got, c.want)
+		}
+	}
+}
+
 func TestAllQCarriesTheFittedImageSize(t *testing.T) {
 	b := parseSFBlocks("columns: 3\nimage: pic.png\n\n")[0]
 	want := "columns: 3\nimage: pic.png\nrows: 1\nresize_image: 0.8\n"

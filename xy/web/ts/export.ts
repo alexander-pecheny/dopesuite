@@ -22,7 +22,11 @@ const { byId, errMsg, downloadBlob } = xyApp;
 
 // The formats typst sets, in chgksuite's fonts. Word sets the .docx in fonts
 // of its own and finds one for anything, so only these can lose a character.
-const PDF_FORMATS = new Set(["pdf", "pdf_mobile", "handouts"]);
+const PDF_FORMATS = new Set(["pdf", "pdf_mobile", "handouts", "handouts_team"]);
+// The two handouts formats, both cut from one split-fit of the list's .hndt:
+// a PDF per handout (the in-person print) and one PDF for each team.
+const HANDOUT_FORMATS = new Set(["handouts", "handouts_team"]);
+const wantsHandouts = (formats: readonly string[]): boolean => formats.some((f) => HANDOUT_FORMATS.has(f));
 
 export function createExportPanel(board: Board, attachments: Pick<Attachments, "appendImages">): ListPanel {
 
@@ -43,6 +47,7 @@ export function createExportPanel(board: Board, attachments: Pick<Attachments, "
     { key: "pdf_mobile", box: "exportFmtPdfMobile", server: true, everyGame: true },
     { key: "pptx", box: "exportFmtPptx", server: true, everyGame: false },
     { key: "openquiz", box: "exportFmtOpenquiz", server: true, everyGame: false },
+    { key: "handouts_team", box: "exportFmtHandoutsTeam", server: true, everyGame: false },
     { key: "handouts", box: "exportFmtHandouts", server: true, everyGame: false },
     // Telegram publishes rather than downloads, so it cannot join a zip of
     // files: it is offered in the dropdown and has no tick box of its own.
@@ -155,7 +160,7 @@ export function createExportPanel(board: Board, attachments: Pick<Attachments, "
     const offline = !xySync.isOnline();
     const chgk = scope.game === "chgk";
     unavailable = new Set(EXPORT_FORMATS
-      .filter((f) => (offline && f.server) || (!chgk && !f.everyGame) || (f.key === "handouts" && !hndt.trim()))
+      .filter((f) => (offline && f.server) || (!chgk && !f.everyGame) || (HANDOUT_FORMATS.has(f.key) && !hndt.trim()))
       .map((f) => f.key));
     for (const f of EXPORT_FORMATS) {
       if (!f.box) continue;
@@ -200,7 +205,7 @@ export function createExportPanel(board: Board, attachments: Pick<Attachments, "
   // box. false is the reader calling the export off.
   function confirmPrintable(formats: string[], source: string, hndt: string): boolean {
     if (!formats.some((f) => PDF_FORMATS.has(f))) return true;
-    const chars = unprintable(formats.includes("handouts") ? source + hndt : source);
+    const chars = unprintable(wantsHandouts(formats) ? source + hndt : source);
     return !chars.length || confirm(S.export.run.unprintableConfirm(describe(chars)));
   }
 
@@ -240,7 +245,7 @@ export function createExportPanel(board: Board, attachments: Pick<Attachments, "
     }
     const btn = byId<HTMLButtonElement>("exportRun");
     btn.disabled = true;
-    msg.textContent = formats.includes("handouts") ? S.export.run.progressHandouts() : S.export.run.progress();
+    msg.textContent = wantsHandouts(formats) ? S.export.run.progressHandouts() : S.export.run.progress();
     board.setStatus("saving");
     try {
       const fd = await packForm();
@@ -251,9 +256,12 @@ export function createExportPanel(board: Board, attachments: Pick<Attachments, "
       }
       fd.append("formats", formats.join(","));
       appendSettings(fd, formats);
-      if (formats.includes("handouts")) {
+      if (wantsHandouts(formats)) {
         fd.append("hndt", hndt);
         if (handoutPage) fd.append("page", handoutPage);
+      }
+      // The print run is the per-handout format's: one PDF a team needs no copies.
+      if (formats.includes("handouts")) {
         const teams = byId<HTMLInputElement>("exportHandoutsTeams").value.trim();
         if (teams) fd.append("teams", teams);
       }

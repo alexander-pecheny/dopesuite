@@ -274,9 +274,14 @@ pptx_label = ".pptx"
 # open-quiz.com reads them by URL and cannot be handed bytes.
 openquiz_title = "JSON для open-quiz.com; картинки выкладываются на imgur"
 openquiz_label = "openquiz (.json)"
-# Handouts checkbox: tooltip and visible label.
-handouts_title = "Раздатки по одной на страницу, свёрстанные по размеру (split-fit)"
-handouts_label = "раздатки в pdf"
+# The handouts come two ways. One PDF per team: every handout once, what an
+# online game sends each team.
+handouts_team_title = "Все раздатки одним PDF, по одной на страницу (split-fit): комплект одной команды, например для онлайна"
+handouts_team_label = "раздатки: один pdf на команду"
+# One PDF per handout, for printing at an in-person game; with the number of
+# teams the print run comes along.
+handouts_title = "Каждая раздатка своим PDF, свёрстанная по размеру (split-fit): для печати на очной игре"
+handouts_label = "раздатки: один pdf на раздатку"
 # Telegram: the option that publishes instead of downloading, so it is
 # offered in the dropdown only — a zip of files cannot contain a channel.
 telegram_label = "телеграм-канал"

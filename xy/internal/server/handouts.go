@@ -58,7 +58,7 @@ func (s *server) readHandoutRequest(w http.ResponseWriter, r *http.Request, ext 
 		handleUser(w, err)
 		return req, nil, false
 	}
-	req.name = headerSafeName(safeImageName(form.Value("filename")))
+	req.name = headerSafeName(translit(safeImageName(form.Value("filename"))))
 	if req.name == "" {
 		req.name = "handouts"
 	}

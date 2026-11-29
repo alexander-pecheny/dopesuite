@@ -27,6 +27,7 @@ import type { HndtFormBlock } from "./hndt.js";
 import type { Board, ListPanel, ListScope } from "./panels.js";
 import type { BoardCard } from "./unlock.js";
 import type { OpBody } from "./store.js";
+import { translit } from "./translit.js";
 
 // Quiet time after the last keystroke before the preview is rebuilt.
 const PREVIEW_DEBOUNCE_MS = 300;
@@ -306,9 +307,8 @@ export function createHandoutsPanel(board: Board, attachments: Pick<Attachments,
 
   // handoutFileBase names a generated handout after the board and the list it came
   // from — "My_board_Tour_1_handouts" — rather than after nothing in particular
-  // (issue #43). Only path separators and whitespace are folded away: the name is
-  // the one the editor typed, Cyrillic included, and every download it rides on
-  // spells it in UTF-8.
+  // (issue #43). Only path separators and whitespace are folded away here; every
+  // file it names spells its Cyrillic in Latin letters (translit.ts).
   function handoutFileBase(): string {
     const clean = (s: string): string => s.trim().replace(/[\\/\s]+/g, "_");
     return [clean(board.state.name), clean(handoutsCtx?.title || ""), "handouts"].filter(Boolean).join("_");
@@ -411,7 +411,7 @@ export function createHandoutsPanel(board: Board, attachments: Pick<Attachments,
         pdfInlinePreviewBroken() ? svgPreviewNode(source) : null,
       ]);
       if (!res.ok) throw new Error((await res.text()).trim() || `HTTP ${res.status}`);
-      const name = handoutFileBase() + ".pdf";
+      const name = translit(handoutFileBase() + ".pdf");
       const blob = await res.blob();
       if (!handoutsCtx) return; // closed while it rendered
       await showHandoutsPdf(blob, name, pagesNode);

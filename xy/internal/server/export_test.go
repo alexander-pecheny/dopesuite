@@ -1,6 +1,10 @@
 package server
 
-import "testing"
+import (
+	"encoding/json"
+	"os"
+	"testing"
+)
 
 func TestHeaderSafeName(t *testing.T) {
 	cases := map[string]string{
@@ -53,16 +57,16 @@ func containsSep(s string) bool {
 	return false
 }
 
+// TestTranslit holds translit to testdata/translit.json, which
+// jstest/translit.test.js holds the browser's copy to.
 func TestTranslit(t *testing.T) {
-	cases := map[string]string{
-		"Первый бой":     "Pervyy boy",
-		"Раунд «Хамса»":  "Raund Khamsa",
-		"ТЗ":             "TZ",
-		"ЩИ и Щи":        "SHCHI i Shchi",
-		"Платки́":        "Platki",
-		"Тур 1 — финал":  "Tur 1 - final",
-		"Ёлка, Жук, Юла": "Yolka, Zhuk, Yula",
-		"tour 😀":         "tour _",
+	raw, err := os.ReadFile("testdata/translit.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases map[string]string
+	if err := json.Unmarshal(raw, &cases); err != nil {
+		t.Fatal(err)
 	}
 	for in, want := range cases {
 		if got := translit(in); got != want {

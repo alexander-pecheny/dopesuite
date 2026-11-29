@@ -1,6 +1,6 @@
 # Files that still carry Cyrillic outside a Catalog (root docs/adr/0006). What
 # remains here is functional Cyrillic that cannot move: regexes that match
-# Russian input, month/city/label data tables, the chgksuite-parity format
+# Russian input, month/city/label data tables (and the translit ones), the chgksuite-parity format
 # strings (dbtext, СИ docx, the parity i18n package), fixture data (the gallery
 # skin, server defaultMatch), and xy's sw.ts, whose classic-worker build has no
 # import graph for a catalog. The lint still fails if a listed file goes clean,
@@ -48,13 +48,13 @@ dope/scripts/octobearfest/assorti.go
 dope/scripts/octobearfest/troika.go
 scripts/classcheck/cssgeom.go
 scripts/classcheck/main.go
-xy/internal/server/exportpack.go
 xy/internal/server/translit.go
 xy/internal/xycli/fold.go
 chgksuite/web/ts/chgk.ts
 xy/web/ts/find.ts
 xy/web/ts/sessions.ts
 xy/web/ts/sw.ts
+xy/web/ts/translit.ts
 xy/web/ts/typo.ts
 qy/qy/domain/eligibility/eligibility.go
 qy/qy/domain/question/markers.go

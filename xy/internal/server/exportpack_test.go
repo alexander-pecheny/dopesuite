@@ -19,11 +19,20 @@ const packSource = "? Что на картинке? (img pic.png)\n! кот\n@ �
 // body plus its Content-Disposition.
 func postPack(t *testing.T, ts *httptest.Server, c *apiClient, formats string, withImage bool) ([]byte, string) {
 	t.Helper()
+	return postPackWith(t, ts, c, formats, withImage, nil)
+}
+
+// postPackWith is postPack with further form fields, such as the .hndt.
+func postPackWith(t *testing.T, ts *httptest.Server, c *apiClient, formats string, withImage bool, extra map[string]string) ([]byte, string) {
+	t.Helper()
 	var buf bytes.Buffer
 	mw := multipart.NewWriter(&buf)
 	_ = mw.WriteField("source", packSource)
 	_ = mw.WriteField("filename", "Тур 1")
 	_ = mw.WriteField("formats", formats)
+	for k, v := range extra {
+		_ = mw.WriteField(k, v)
+	}
 	if withImage {
 		fw, _ := mw.CreateFormFile("img", "pic.png")
 		fw.Write(tinyPNG(t))
@@ -72,7 +81,7 @@ func TestExportPackSingleFormatIsBare(t *testing.T) {
 	if string(b) != packSource {
 		t.Errorf("4s body = %q, want the source verbatim", b)
 	}
-	if !strings.Contains(disp, `filename*=UTF-8''%D0%A2%D1%83%D1%80%201.4s`) {
+	if !strings.Contains(disp, `filename="Tur 1.4s"`) {
 		t.Errorf("Content-Disposition = %q", disp)
 	}
 }
@@ -85,11 +94,11 @@ func TestExportPackZipsSeveral(t *testing.T) {
 	c := registerUser(t, srv, ts, 770211, "packzip")
 
 	b, disp := postPack(t, ts, c, "4s,docx", true)
-	if !strings.Contains(disp, `filename*=UTF-8''%D0%A2%D1%83%D1%80%201.zip`) {
+	if !strings.Contains(disp, `filename="Tur 1.zip"`) {
 		t.Errorf("Content-Disposition = %q", disp)
 	}
 	got := zipNames(t, b)
-	want := []string{"pic.png", "Тур 1.4s", "Тур 1.docx"}
+	want := []string{"pic.png", "Tur 1.4s", "Tur 1.docx"}
 	sort.Strings(want)
 	if strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Errorf("zip entries = %v, want %v", got, want)
@@ -111,6 +120,42 @@ func TestExportPackImagesOnlyWithFourS(t *testing.T) {
 	}
 }
 
+// TestExportPackHandoutsTwoWays: the handouts come as a PDF per handout (the
+// in-person print) or as one PDF holding them all (what an online game sends
+// each team), each without the other's files, and the two together in one zip.
+// A sheet's name says how many teams it serves: the fake typesetter fits any
+// row count on a page, so split-fit stops at its 255-row cap, 85 teams of the
+// default three handouts. No name is Cyrillic: the tour «Тур 1» is Tur 1.
+func TestExportPackHandoutsTwoWays(t *testing.T) {
+	ts, srv := newTestServer(t)
+	stubTypst(t, srv)
+	c := registerUser(t, srv, ts, 770217, "packhndt")
+	hndt := map[string]string{"hndt": "for_question: 1\n\nкот\n---\nfor_question: 2\n\nпёс\n"}
+
+	b, disp := postPackWith(t, ts, c, "handouts_team", false, hndt)
+	if string(b) != "%PDF-fake" {
+		t.Errorf("one PDF per team: body = %q, want the bare PDF", b)
+	}
+	if !strings.Contains(disp, `.pdf`) || !strings.Contains(disp, `_handouts.pdf`) {
+		t.Errorf("one PDF per team: Content-Disposition = %q", disp)
+	}
+
+	b, _ = postPackWith(t, ts, c, "handouts", false, hndt)
+	got := zipNames(t, b)
+	want := []string{"handouts/q01_85_teams.pdf", "handouts/q02_85_teams.pdf"}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Errorf("one PDF per handout: zip entries = %v, want %v", got, want)
+	}
+
+	b, _ = postPackWith(t, ts, c, "handouts,handouts_team", false, hndt)
+	got = zipNames(t, b)
+	want = []string{"Tur 1_handouts.pdf", "handouts/q01_85_teams.pdf", "handouts/q02_85_teams.pdf"}
+	sort.Strings(want)
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Errorf("both: zip entries = %v, want %v", got, want)
+	}
+}
+
 // TestExportPackMobileIsItsOwnFile checks both PDF layouts can be asked for at
 // once and land under distinct names.
 func TestExportPackMobileIsItsOwnFile(t *testing.T) {
@@ -120,7 +165,7 @@ func TestExportPackMobileIsItsOwnFile(t *testing.T) {
 
 	b, _ := postPack(t, ts, c, "pdf,pdf_mobile", true)
 	got := zipNames(t, b)
-	want := []string{"Тур 1.pdf", "Тур 1_mobile.pdf"}
+	want := []string{"Tur 1.pdf", "Tur 1_mobile.pdf"}
 	if strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Errorf("zip entries = %v, want %v", got, want)
 	}
@@ -135,7 +180,7 @@ func TestExportPackSpoilersDocxIsItsOwnFile(t *testing.T) {
 
 	b, _ := postPack(t, ts, c, "docx,docx_screen,docx_spoilers", true)
 	got := zipNames(t, b)
-	want := []string{"Тур 1.docx", "Тур 1_screen.docx", "Тур 1_screen_spoilers.docx"}
+	want := []string{"Tur 1.docx", "Tur 1_screen.docx", "Tur 1_screen_spoilers.docx"}
 	if strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Errorf("zip entries = %v, want %v", got, want)
 	}
@@ -150,7 +195,7 @@ func TestExportPackDeckAndOpenquiz(t *testing.T) {
 
 	b, _ := postPack(t, ts, c, "pptx,openquiz", false)
 	got := zipNames(t, b)
-	want := []string{"Тур 1.json", "Тур 1.pptx"}
+	want := []string{"Tur 1.json", "Tur 1.pptx"}
 	if strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Errorf("zip entries = %v, want %v", got, want)
 	}

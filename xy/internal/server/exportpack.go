@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"fmt"
 	"log"
 	"net/http"
 	"strings"
@@ -27,8 +28,19 @@ import (
 // exports this composes.
 
 // handoutsDir is the zip folder split-fit's per-question PDFs land in, so they
-// don't crowd the root alongside the .4s and its images.
-const handoutsDir = "раздатки/"
+// don't crowd the root alongside the .4s and its images. The handout names are
+// Latin on purpose: some machines still mangle Cyrillic file names in a zip.
+const handoutsDir = "handouts/"
+
+// handoutsTeamSuffix names the one-team PDF (split-fit's all-questions one):
+// every handout once, which is what an online game sends each team.
+const handoutsTeamSuffix = "_handouts.pdf"
+
+// sheetName is a fitted sheet's file: its question, and how many teams one
+// printed sheet serves, so whoever cuts them knows without opening it.
+func sheetName(sh handout.Sheet) string {
+	return fmt.Sprintf("%sq%s_%d_teams.pdf", handoutsDir, sh.Question, sh.TeamsPerSheet)
+}
 
 // packFile is one rendered output on its way into the response.
 type packFile struct {
@@ -36,9 +48,12 @@ type packFile struct {
 	data []byte
 }
 
-// packFormats is the set of formats one pack request asks for.
+// packFormats is the set of formats one pack request asks for. The handouts
+// come two ways: handouts is a PDF per handout (plus the print run when teams
+// are given), what an in-person game prints; handoutsTeam is one PDF holding
+// every handout once, what an online game sends each team.
 type packFormats struct {
-	fourS, docx, docxScreen, docxSpoilers, pdf, pdfMobile, pptx, openquiz, handouts bool
+	fourS, docx, docxScreen, docxSpoilers, pdf, pdfMobile, pptx, openquiz, handouts, handoutsTeam bool
 }
 
 func parsePackFormats(v string) packFormats {
@@ -63,18 +78,24 @@ func parsePackFormats(v string) packFormats {
 			f.openquiz = true
 		case "handouts":
 			f.handouts = true
+		case "handouts_team":
+			f.handoutsTeam = true
 		}
 	}
 	return f
 }
 
 func (f packFormats) empty() bool {
-	return !f.fourS && !f.docx && !f.docxScreen && !f.docxSpoilers && !f.pdf && !f.pdfMobile && !f.pptx && !f.openquiz && !f.handouts
+	return !f.fourS && !f.docx && !f.docxScreen && !f.docxSpoilers && !f.pdf && !f.pdfMobile && !f.pptx && !f.openquiz && !f.handouts && !f.handoutsTeam
 }
 
 // needsTypst reports whether any selected format goes through the typst pool,
 // so a pack of just .4s + .docx never pays for (or fails on) a typesetter.
-func (f packFormats) needsTypst() bool { return f.pdf || f.pdfMobile || f.handouts }
+func (f packFormats) needsTypst() bool { return f.pdf || f.pdfMobile || f.anyHandouts() }
+
+// anyHandouts reports whether either handouts format is asked for: both are
+// cut from one split-fit run.
+func (f packFormats) anyHandouts() bool { return f.handouts || f.handoutsTeam }
 
 func (s *server) handleExportPack(w http.ResponseWriter, r *http.Request) {
 	if _, ok := s.requireUser(w, r); !ok {
@@ -104,7 +125,7 @@ func (s *server) handleExportPack(w http.ResponseWriter, r *http.Request) {
 	// openquiz uploads every picture with chgksuite's ten retries, so either one
 	// dominates whenever it is selected.
 	timeout := exportPDFTimeout
-	if formats.handouts || formats.openquiz {
+	if formats.anyHandouts() || formats.openquiz {
 		timeout = splitFitTimeout
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), timeout)
@@ -212,17 +233,20 @@ func (s *server) renderPack(ctx context.Context, req exportRequest, formats pack
 		}
 		files = append(files, packFile{req.name + ".json", b})
 	}
-	if formats.handouts && strings.TrimSpace(hndt) != "" {
-		zipped, err := handout.SplitFit(ctx, hndt, req.images, settings.handouts, ts)
+	if formats.anyHandouts() && strings.TrimSpace(hndt) != "" {
+		sheets, allQ, err := handout.SplitFitSheets(ctx, hndt, req.images, settings.handouts, ts)
 		if err != nil {
 			return nil, err
 		}
-		inner, err := unzipInto(zipped, handoutsDir)
-		if err != nil {
-			return nil, err
+		if formats.handoutsTeam {
+			files = append(files, packFile{req.name + handoutsTeamSuffix, allQ})
 		}
-		files = append(files, inner...)
-		if settings.teams > 0 {
+		if formats.handouts {
+			for _, sh := range sheets {
+				files = append(files, packFile{sheetName(sh), sh.PDF})
+			}
+		}
+		if formats.handouts && settings.teams > 0 {
 			hr := handoutRequest{source: hndt, name: handoutsDir + req.name, images: req.images, args: settings.handouts}
 			packed, err := packFiles(ctx, hr, ts, settings.teams)
 			if err != nil {
@@ -255,33 +279,6 @@ func imgurHost() *imghost.Imgur {
 	h := imghost.NewImgur("")
 	h.CachePath = "imgur-cache.json"
 	return h
-}
-
-// unzipInto reads split-fit's zip back out so its PDFs join the pack under one
-// prefix, rather than arriving as a zip nested inside a zip.
-func unzipInto(zipped []byte, prefix string) ([]packFile, error) {
-	zr, err := zip.NewReader(bytes.NewReader(zipped), int64(len(zipped)))
-	if err != nil {
-		return nil, err
-	}
-	var out []packFile
-	for _, f := range zr.File {
-		if f.FileInfo().IsDir() {
-			continue
-		}
-		rc, err := f.Open()
-		if err != nil {
-			return nil, err
-		}
-		var buf bytes.Buffer
-		_, err = buf.ReadFrom(rc)
-		rc.Close()
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, packFile{prefix + safeImageName(f.Name), buf.Bytes()})
-	}
-	return out, nil
 }
 
 func zipPack(files []packFile) ([]byte, error) {

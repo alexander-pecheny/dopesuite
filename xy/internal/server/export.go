@@ -109,7 +109,9 @@ func (s *server) readExportForm(w http.ResponseWriter, r *http.Request, ext stri
 		httpError(w, http.StatusBadRequest, "empty source")
 		return exportRequest{}, nil, false
 	}
-	name := headerSafeName(safeImageName(form.Value("filename")))
+	// Latin, so the names inside a zip read on every machine: some still
+	// mangle a Cyrillic one.
+	name := headerSafeName(translit(safeImageName(form.Value("filename"))))
 	if name == "" {
 		name = "export"
 	}

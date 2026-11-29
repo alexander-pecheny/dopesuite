@@ -75,23 +75,16 @@ func FitRows(ctx context.Context, hndt string, images map[string][]byte, a Args,
 }
 
 func SplitFit(ctx context.Context, hndt string, images map[string][]byte, a Args, ts Typesetter) ([]byte, error) {
-	r, fitted, err := fitAll(ctx, hndt, images, a, ts)
+	sheets, allPDF, err := SplitFitSheets(ctx, hndt, images, a, ts)
 	if err != nil {
 		return nil, err
 	}
 	var buf bytes.Buffer
 	zw := zip.NewWriter(&buf)
-	var allParts []string
-	for _, f := range fitted {
-		if err := zipFile(zw, fmt.Sprintf("q%s.pdf", f.block.qnum()), f.pdf); err != nil {
+	for _, sh := range sheets {
+		if err := zipFile(zw, fmt.Sprintf("q%s.pdf", sh.Question), sh.PDF); err != nil {
 			return nil, err
 		}
-		allParts = append(allParts, strings.TrimRight(f.block.allQ(f.resize), "\n"))
-	}
-	// all-questions, one team each
-	allPDF, err := r.renderPDF(ctx, strings.Join(allParts, "\n---\n")+"\n")
-	if err != nil {
-		return nil, fmt.Errorf("all-q render: %w", err)
 	}
 	if err := zipFile(zw, "all_q.pdf", allPDF); err != nil {
 		return nil, err
@@ -100,6 +93,36 @@ func SplitFit(ctx context.Context, hndt string, images map[string][]byte, a Args
 		return nil, err
 	}
 	return buf.Bytes(), nil
+}
+
+// Sheet is one handout block fitted to its page: the question it is for (as
+// split-fit names its file, zero-padded), how many teams one printed sheet
+// serves, and the PDF.
+type Sheet struct {
+	Question      string
+	TeamsPerSheet int
+	PDF           []byte
+}
+
+// SplitFitSheets is SplitFit before the zip: the fitted sheets in block order,
+// and the all-questions PDF that holds one team's worth of every handout.
+func SplitFitSheets(ctx context.Context, hndt string, images map[string][]byte, a Args, ts Typesetter) ([]Sheet, []byte, error) {
+	r, fitted, err := fitAll(ctx, hndt, images, a, ts)
+	if err != nil {
+		return nil, nil, err
+	}
+	sheets := make([]Sheet, 0, len(fitted))
+	var allParts []string
+	for _, f := range fitted {
+		sheets = append(sheets, Sheet{Question: f.block.qnum(), TeamsPerSheet: f.block.teamsPerSheet(f.rows), PDF: f.pdf})
+		allParts = append(allParts, strings.TrimRight(f.block.allQ(f.resize), "\n"))
+	}
+	// all-questions, one team each
+	allPDF, err := r.renderPDF(ctx, strings.Join(allParts, "\n---\n")+"\n")
+	if err != nil {
+		return nil, nil, fmt.Errorf("all-q render: %w", err)
+	}
+	return sheets, allPDF, nil
 }
 
 func zipFile(zw *zip.Writer, name string, data []byte) error {
@@ -150,6 +173,7 @@ func Pack(ctx context.Context, hndt string, images map[string][]byte, a Args, ts
 // rendered from and the PDF.
 type fittedBlock struct {
 	block  sfBlock
+	rows   int
 	resize map[string]*string
 	hndt   string
 	pdf    []byte
@@ -193,7 +217,7 @@ func fitAll(ctx context.Context, hndt string, images map[string][]byte, a Args, 
 				fail(fmt.Errorf("q%s render: %w", b.qnum(), err))
 				return
 			}
-			fitted[i] = fittedBlock{block: b, resize: resize, hndt: src, pdf: pdf}
+			fitted[i] = fittedBlock{block: b, rows: best, resize: resize, hndt: src, pdf: pdf}
 		}(i, b)
 	}
 	wg.Wait()
@@ -273,6 +297,12 @@ func (b sfBlock) maxWidthMultiplier() int {
 
 // sfColumns mirrors split_fit_columns (columns × the max_width multiplier).
 func (b sfBlock) sfColumns() int { return b.columns() * b.maxWidthMultiplier() }
+
+// teamsPerSheet is how many teams one sheet of rows rows serves: the cells on
+// it over the handouts each team gets. rowStep keeps the division exact.
+func (b sfBlock) teamsPerSheet(rows int) int {
+	return b.sfColumns() * rows / b.handoutsPerTeam()
+}
 
 // rowStep mirrors valid_row_step: handouts_per_team / gcd(columns, hpt).
 func (b sfBlock) rowStep() int {
