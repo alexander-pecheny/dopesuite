@@ -28,11 +28,11 @@ func TestAHostInviteLinkMakesAHostOfOneGame(t *testing.T) {
 	strangerID, strangerToken := createAPITestSession(t, srv, "minsk")
 	_, lateToken := createAPITestSession(t, srv, "late")
 
-	newGame := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/host/fest/%d/game/new", festID),
+	newGame := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/fest/%d/game/new", festID),
 		strings.NewReader(url.Values{"game_type": {"od"}, "od_tours": {"1"}, "od_questions": {"3"}}.Encode()))
 	newGame.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	newGame.AddCookie(&http.Cookie{Name: session.CookieName, Value: adminToken})
-	srv.HostPageServer().HandleHostRouter(httptest.NewRecorder(), newGame)
+	srv.HandleFestRouter(httptest.NewRecorder(), newGame)
 	var otherGame int64
 	db.QueryRow(`select max(id) from games where fest_id = ?`, festID).Scan(&otherGame)
 
@@ -60,7 +60,7 @@ func TestAHostInviteLinkMakesAHostOfOneGame(t *testing.T) {
 	code := links[0].Code
 	var festSlug string
 	db.QueryRow(`select slug from fests where id = ?`, festID).Scan(&festSlug)
-	gamePage := fmt.Sprintf("/host/fest/%s/game/%d/", festSlug, cityGame)
+	gamePage := fmt.Sprintf("/fest/%s/game/%d/", festSlug, cityGame)
 
 	page := func(method, token string) *httptest.ResponseRecorder {
 		t.Helper()
@@ -124,10 +124,10 @@ func TestAHostInviteLinkMakesAHostOfOneGame(t *testing.T) {
 	if resp := join(lateToken); resp.Code != http.StatusBadRequest {
 		t.Fatalf("a revoked link let someone in: %d", resp.Code)
 	}
-	dash := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/host/fest/%d", festID), nil)
+	dash := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/fest/%d", festID), nil)
 	dash.AddCookie(&http.Cookie{Name: session.CookieName, Value: adminToken})
 	rec := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(rec, dash)
+	srv.HandleFestRouter(rec, dash)
 	if body := rec.Body.String(); !strings.Contains(body, `id="invites"`) || !strings.Contains(body, "minsk") {
 		t.Fatalf("the dashboard does not list the link and who came in")
 	}
@@ -216,10 +216,10 @@ func TestOnlyASynchFestGetsAJury(t *testing.T) {
 	}
 	dash := func() string {
 		t.Helper()
-		req := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/host/fest/%d", festID), nil)
+		req := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/fest/%d", festID), nil)
 		req.AddCookie(&http.Cookie{Name: session.CookieName, Value: adminToken})
 		rec := httptest.NewRecorder()
-		srv.HostPageServer().HandleHostRouter(rec, req)
+		srv.HandleFestRouter(rec, req)
 		return rec.Body.String()
 	}
 	if strings.Contains(dash(), `value="game_jury"`) {

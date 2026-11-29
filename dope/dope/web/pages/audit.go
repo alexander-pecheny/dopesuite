@@ -27,12 +27,12 @@ type auditGameRow struct {
 // the fest's games, each pointing at its own edit history + revert.
 func festAuditIndexDoc(festID int64, festTitle string, games []auditGameRow) *ui.Doc {
 	s := dopestrings.Default
-	sect := []ui.Item{ui.Note(ui.Text(s.Journal.Index.Note()))}
+	var sect []ui.Item
 	if len(games) > 0 {
 		rows := make([]ui.Item, 0, len(games))
 		for _, g := range games {
 			row := []ui.Item{
-				ui.Href(fmt.Sprintf("/host/fest/%d/audit/%d", festID, g.ID)),
+				ui.Href(fmt.Sprintf("/fest/%d/audit/%d", festID, g.ID)),
 				ui.Listtitle(ui.Text(g.Title)),
 			}
 			if g.Code != "" {

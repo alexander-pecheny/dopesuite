@@ -39,7 +39,7 @@ run = "Загрузить список"
 # applies those edits again unless the box is cleared (ADR-0025).
 keep_edits = 'Сохранить мои правки ({{.n}})'
 # Confirm before an import that drops the hand edits.
-confirm_fresh = "Загрузить список заново из источника без ваших правок? Правки пропадут."
+confirm_fresh = "Загрузить список заново? Ваши правки пропадут."
 # The file field of the xlsx source.
 file = "Файл"
 # The notice after an import.
@@ -73,7 +73,7 @@ replace_listed = '{{.name}} (место {{.place}} в списке)'
 seed_label = 'Место в посеве для «{{.name}}»'
 declined_label = 'Отказ: {{.name}}'
 # Shown on an entrant that sits in a бой that has begun.
-played = "Уже играет: убрать, заменить, переименовать или передвинуть нельзя"
+played = "Уже играет в бою, менять нельзя"
 # The mark of an entrant typed in for this Game alone.
 one_off = "разовый"
 
@@ -83,29 +83,22 @@ one_off = "разовый"
 pick ="Выберите из феста или впишите название"
 pick_troika = "Выберите тройку"
 submit = "Добавить"
-# The hint under the form.
-hint = "Новый участник встаёт в конец списка. Если свободных мест нет, он ждёт в листе ожидания, пока кто-то не откажется."
+# Under the add form of a Тройка game: where troikas are made.
 hint_troika = "Новые тройки заводятся на странице «Тройки»."
-# The hint under the table: how to put somebody in another's place.
-replace_hint = "Если участник снялся, нажмите «Заменить» в его строке. Замена займёт его место в посеве и в боях, остальные участники останутся на своих местах. Если отметить отказ, все участники ниже сдвинутся на одно место вверх."
 
 [state]
-# The notes over the table. The Structure follows the list while nothing is
-# entered in a Game built for its entrants.
-resizes = "Пока в игре нет результатов, сетка строится заново под список, если схема это позволяет. Если нет, сетка остаётся прежней, а лишние участники ждут в листе ожидания."
+# The notes over the table.
 # The last write kept the Structure: the scheme takes no other count.
 # {{.reason}} is the scheme's message.
 kept = 'Сетка осталась прежней: {{.reason}}'
 # An import from another source than the list's kept the host's additions and
 # removals but not the moves: a place in one source's order means nothing in
 # another's. {{.n}} is how many moves.
-moves_dropped = 'Список загружен из другого источника, поэтому ручные перестановки ({{.n}}) не применены. Добавленные и убранные вручную участники учтены.'
+moves_dropped = 'Список загружен из другого источника, а у него свой порядок, поэтому ручные перестановки ({{.n}}) сбросились. Участники, которых вы добавили или убрали вручную, остались как есть.'
 # The import had nothing to rank these entrants by: nobody in them is on the
 # fest roster. They were seeded last, in their order in the Game.
 # {{.names}} is the list, comma-separated.
-unranked = 'Посеяны последними, потому что никого из их игроков нет в составах фестиваля: {{.names}}.'
-# Once something is entered the Structure stays as it is.
-fixed = "В игре уже есть результаты, поэтому сетка больше не меняется. Изменения списка затрагивают только бои, которые ещё не начались."
+unranked = 'Посеяны последними, потому что их игроков нет в составах феста: {{.names}}.'
 empty = "В списке пока никого нет. Загрузите его из источника или добавьте участников по одному."
 # The summary line: seated out of the seats, then everybody active.
 summary = 'Мест в сетке: {{.size}}, занято {{.seated}}. Всего в списке без отказавшихся: {{.active}}.'
@@ -119,7 +112,7 @@ already_in = '«{{.name}}» уже в списке.'
 name_taken = 'В списке уже есть «{{.name}}».'
 name_missing = "Впишите название."
 one_off_troika = "Тройку нельзя вписать названием: заведите её на странице «Тройки»."
-played = '«{{.name}}» уже играет в этой игре, поэтому его нельзя убрать, заменить, переименовать или передвинуть.'
+played = '«{{.name}}» уже играет в начатом бою, поэтому в списке этого участника менять нельзя.'
 replace_self = "Участника нельзя заменить им самим."
 rename_fest = "Переименовать здесь можно только разового участника. Команду феста переименуйте в списке команд феста, тройку на странице «Тройки»."
 
@@ -132,7 +125,7 @@ own = "Отдельный список"
 # A Game the game may follow, in the source dropdown.
 source_game = 'Как в игре «{{.game}}»'
 # Confirm leaving the separate list, which goes.
-drop_list_confirm = "Отдельный список пропадёт, и игра снова будет брать команды из источника. Продолжить?"
+drop_list_confirm = "Удалить отдельный список? Игра снова будет получать команды из источника."
 # The separate list's buttons.
 add_team = "Добавить команду"
 clear = "Очистить"
@@ -157,12 +150,14 @@ not_flat = "У этой игры свой список участников: е�
 follows = "Сначала выберите «Отдельный список»."
 entered = '«{{.name}}» нельзя убрать: в игре уже есть её ответы. Сначала очистите их.'
 name_missing = 'Впишите название команды в строке {{.row}}.'
+# The button that saves the numbers typed in a tethered table, all at once.
+numbers_save = "Сохранить"
 number_missing = 'Впишите номер команды «{{.name}}».'
 number_taken = 'Номер {{.number}} у двух команд: «{{.first}}» и «{{.second}}».'
 has_list = "У игры отдельный список: правьте команды прямо в нём."
-tethered = "Эта игра берёт составы из источника: игроков меняют оверрайды на вкладке «Участники»."
+tethered = "Составы этой игры приходят из источника. Чтобы поменять игроков, добавьте оверрайд на вкладке «Участники»."
 bout_no_list = "У игры с боями нет отдельного списка: кто играет, решает список участников ниже."
-cycle = "Так не получится: эта игра сама берёт команды из выбранной."
+cycle = "Так нельзя: выбранная игра сама получает команды из этой. Выберите другой источник."
 override_failed = "Этот оверрайд не применить к командам игры."
 # A change upstream the Game cannot take: a team with answers needs a number
 # another team now has.
@@ -188,7 +183,7 @@ kind_add_team = "Добавить команду"
 kind_remove_team = "Убрать команду"
 kind_add_player = "Добавить игрока"
 kind_remove_player = "Убрать игрока"
-kind_move_player = "Игрок за другую команду"
+kind_move_player = "Перевести игрока в другую команду"
 team = "Команда"
 name = "Новое название"
 city = "Город"
@@ -205,3 +200,23 @@ text_remove_team = 'Убрана команда «{{.team}}»'
 text_add_player = '{{.player}} в составе «{{.team}}»'
 text_remove_player = '{{.player}} не в составе «{{.team}}»'
 text_move_player = '{{.player}} играет за «{{.team}}»'
+
+[results]
+# The questions a renumbering asks (dope/dope/domain/roster/results.go,
+# results-choice.ts). First, when games follow this one («Как в игре X»)
+# and their numbers would change too: keep them there, or change them as
+# well. Then, when results are entered for numbers that change: the results
+# stay with the numbers typed from the blanks, or go with the teams.
+title = "Где оставить результаты?"
+# Under the title when games that follow this one have results too.
+others = 'В играх {{.games}} номера тоже меняются, и там тоже есть результаты.'
+numbers = "Результаты остаются по текущим номерам"
+teams = "Результаты переходят вместе с командами"
+cancel = "Отмена"
+
+[followers]
+title = "Номера в других играх"
+games = 'В играх {{.games}} те же команды, что и здесь, поэтому номера там тоже поменяются.'
+keep = "Там номера не менять"
+follow = "Поменять номера и там"
+cancel = "Отмена"

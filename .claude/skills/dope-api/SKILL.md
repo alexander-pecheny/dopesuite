@@ -124,7 +124,7 @@ created from pasted JSON. Leaving `entrants` out seats everyone.
 | `GET …/games/<game>/matches/<code>` R | one бой of a bracket game (ЭК, брейн, СИ, Тройка, Хамса, ЭС) |
 | `PATCH …/matches/<code>/state` M ⓝ | ops into the бой: `path: ["participants", <slot>, …]` |
 | `POST …/matches/<code>/finish` M ⓝ | `{finished: true\|false}` |
-| `POST …/matches/<code>/venue` M | `{number, hosts?}`: one of the game's venues; `hosts` are the бой's own (a final run by the head judge), `""` its venue's |
+| `POST …/matches/<code>/venue` M | `{number, hosts?}`: one of the game's venues; or `{room, hosts?}`: one of the fest's rooms (id or title), the game's venue in it, a new number opened there when the game has none (ADR-0041), so a бой plays in any room without repointing a venue. `hosts` are the бой's own (a final run by the head judge), `""` its venue's |
 | `POST …/matches/<code>/slot` M | `{with: "<code>"}`: the two бои of one Round swap their slots — заход, venue, time and place in the order; each keeps its letter and seats, so the bracket is untouched. Refused for a бой that has begun, бои of different Rounds (or groups), and a swap that seats someone twice in one заход |
 | `POST …/stages/<stage>/reseed` M ⓝ · `PUT …/draw` A ⓝ | reseed a stage / seat a drawn slot `{slot, participant}` |
 | `GET …/seed-import` M · `POST …/seed-import/{ksi,run,xlsx,decline}` M | seeds |

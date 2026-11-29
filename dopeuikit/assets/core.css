@@ -2446,9 +2446,11 @@ input[type="radio"]:focus-visible {
   --cell-radius: 4px;
 }
 
+/* The trail and the tab strip share a text baseline, not a centre line: the
+   game's name and the open tab read as one line whatever the title's length. */
 .game-header-main {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   flex: 1 1 auto;
   overflow: hidden;
   min-width: 0;

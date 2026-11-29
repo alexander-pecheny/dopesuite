@@ -3,7 +3,7 @@
 
 [reseed]
 # The explicit-calculate gate: source bouts are still unfinished.
-not_ready = "пересев можно рассчитать после завершения всех исходных боёв"
+not_ready = "пересев можно рассчитать, когда закончатся все исходные бои"
 # The readiness message naming the pending bouts: n of them, their letters
 # comma-joined at the call site.
 pending = '{{plural .n "Бой" "Бои" "Бои"}} {{.bouts}} {{plural .n "не закончен" "не закончены" "не закончены"}}'

@@ -97,15 +97,9 @@ func hostFestDashDoc(data hostFestDashData) *dopeui.Doc {
 	page := []dopeui.Item{
 		dopeui.Title(s.Host.Dash.PageTitle(data.Fest.Title)), dopeui.PagePublic, dopeui.Classicscripts("dist/pageforms.js"),
 	}
-	if data.Fest.IsPublic {
-		page = append(page,
-			dopeui.Data("jump-label", s.Host.Dash.JumpLabel()),
-			dopeui.Data("jump-href", "/fest/"+ref),
-			dopeui.Data("jump-title", s.Host.Dash.JumpTitle()),
-			dopeui.Data("jump-icon", "eye"),
-		)
-	}
-	page = append(page, dopeui.Publictopbar(pages.Trail(pages.HostCrumbs(), data.Fest.Title)))
+	// The same address shows the fest's page as anyone else sees it.
+	page = append(page, dopeui.Publictopbar(pages.Trail(pages.HostCrumbs(), data.Fest.Title),
+		dopeui.Switchhref("/fest/"+ref+"?viewer=1"), dopeui.Switchlabel(s.Host.Pages.ViewAsViewer()), dopeui.IconEye))
 	if data.Error != "" {
 		page = append(page, dopeui.Empty(dopeui.Text(data.Error)))
 	}
@@ -132,9 +126,8 @@ func hostFestDashDoc(data hostFestDashData) *dopeui.Doc {
 	if data.CanDeleteFest {
 		page = append(page, dopeui.Section(
 			dopeui.Subhead(dopeui.Text(s.Host.Dash.DeleteSubhead())),
-			dopeui.Form(dopeui.DirCol, dopeui.Method("post"), dopeui.Action("/host/fest/"+ref+"/delete"), dopeui.Autocomplete("off"),
+			dopeui.Form(dopeui.DirCol, dopeui.Method("post"), dopeui.Action("/fest/"+ref+"/delete"), dopeui.Autocomplete("off"),
 				dopeui.Data("confirm", s.Host.Dash.DeleteConfirm()),
-				dopeui.Note(dopeui.Text(s.Host.Dash.DeleteNote())),
 				dopeui.Row(dopeui.Button(dopeui.Danger, dopeui.Submit(), dopeui.Text(s.Host.Dash.DeleteSubmit()))),
 			),
 		))
@@ -152,7 +145,7 @@ func hostDashFestForm(data hostFestDashData, ref string) *dopeui.Element {
 	if data.Fest.IsPublic {
 		pub = dopeui.Checkbox(dopeui.Name("is_public"), dopeui.Value("1"), dopeui.Checked(), dopeui.Text(s.Host.Dash.PublicLabel()))
 	}
-	return dopeui.Form(dopeui.DirCol, dopeui.Method("post"), dopeui.Action("/host/fest/"+ref), dopeui.Autocomplete("off"),
+	return dopeui.Form(dopeui.DirCol, dopeui.Method("post"), dopeui.Action("/fest/"+ref), dopeui.Autocomplete("off"),
 		dopeui.Field(dopeui.Label(s.Host.Dash.TitleLabel()), dopeui.Textfield(dopeui.Name("title"), dopeui.Value(data.Fest.Title), dopeui.Required())),
 		dopeui.Field(dopeui.Label(s.Host.Dash.DescriptionLabel()), dopeui.Editor(dopeui.Name("description"), dopeui.Rows("6"), dopeui.Text(data.Description))),
 		dopeui.Field(dopeui.Label(s.Host.Dash.SlugLabel()),
@@ -173,9 +166,9 @@ func hostDashFestForm(data hostFestDashData, ref string) *dopeui.Element {
 // hostDashGameRow links to one game and, for a host who manages games, offers
 // its settings, clear and delete. The note under the title is the game's slug
 // unless the caller gives another.
-func hostDashGameRow(g PublicFestGame, ref string, canManage bool, note string) *dopeui.Element {
+func hostDashGameRow(g PublicFestGame, ref string, canManage, reorder bool, note string) *dopeui.Element {
 	s := dopestrings.Default
-	base := "/host/fest/" + ref + "/game/" + g.Ref()
+	base := "/fest/" + ref + "/game/" + g.Ref()
 	link := []dopeui.Item{dopeui.Href(base + "/"), dopeui.Listtitle(dopeui.Text(g.Title))}
 	if note == "" {
 		note = g.Slug
@@ -184,6 +177,10 @@ func hostDashGameRow(g PublicFestGame, ref string, canManage bool, note string) 
 		link = append(link, dopeui.Muted(dopeui.Text(note)))
 	}
 	row := []dopeui.Item{dopeui.Rowlink(link...)}
+	if canManage && reorder {
+		row = append([]dopeui.Item{dopeui.Data("reorder-id", idstr.Format(g.ID)),
+			dopeui.Iconbtn(dopeui.IconGripVertical, dopeui.Label(s.Host.Dash.ReorderHandle()), dopeui.Data("reorder-handle", ""))}, row...)
+	}
 	if canManage {
 		row = append(row,
 			dopeui.Button(dopeui.Href(base+"/settings"), dopeui.Text(s.Host.Dash.SettingsBtn())),
@@ -202,11 +199,16 @@ func hostDashGamesSection(data hostFestDashData, ref string) *dopeui.Element {
 	s := dopestrings.Default
 	sect := []dopeui.Item{dopeui.Subhead(dopeui.Text(s.Host.Dash.GamesSubhead()))}
 	if len(data.Games) > 0 {
-		rows := make([]dopeui.Item, 0, len(data.Games))
+		rows := make([]dopeui.Item, 0, len(data.Games)+1)
+		// A manager drags the Games into order by their handles
+		// (pageforms.ts, data-reorder).
+		if data.CanManageGames {
+			rows = append(rows, dopeui.Data("reorder", "/api/fest/"+ref+"/games/order"), dopeui.Data("reorder-failed", s.Host.Dash.ReorderFailed()))
+		}
 		for _, g := range data.Games {
 			// A venue's Game is listed under its venue.
 			if g.MultiFestVenueID == 0 {
-				rows = append(rows, hostDashGameRow(g, ref, data.CanManageGames, ""))
+				rows = append(rows, hostDashGameRow(g, ref, data.CanManageGames, true, ""))
 			}
 		}
 		sect = append(sect, dopeui.Actionlist(rows...))
@@ -215,7 +217,7 @@ func hostDashGamesSection(data hostFestDashData, ref string) *dopeui.Element {
 	}
 	buttons := []dopeui.Item{dopeui.SpaceSM, dopeui.Wrap()}
 	if data.CanManageGames {
-		buttons = append(buttons, dopeui.Button(dopeui.Href("/host/fest/"+ref+"/game/new"), dopeui.Text(s.Host.Dash.AddGameBtn())))
+		buttons = append(buttons, dopeui.Button(dopeui.Href("/fest/"+ref+"/game/new"), dopeui.Text(s.Host.Dash.AddGameBtn())))
 	}
 	if len(data.Games) > 0 {
 		buttons = append(buttons, dopeui.Button(dopeui.Href("/fest/"+ref+"/venues"), dopeui.Text(s.Host.FestVenues.Link())))
@@ -238,7 +240,7 @@ func hostDashAccessSection(data hostFestDashData, ref string) *dopeui.Element {
 	sect = append(sect,
 		dopeui.Row(dopeui.Button(dopeui.Data("dialog-open", "bulkAccessDialog"), dopeui.Text(s.Host.Dash.BulkLabel()))),
 		dopeui.Dialog(dopeui.ID("bulkAccessDialog"),
-			dopeui.Form(dopeui.DirCol, dopeui.Method("post"), dopeui.Action("/host/fest/"+ref+"/access#access"), dopeui.Autocomplete("off"),
+			dopeui.Form(dopeui.DirCol, dopeui.Method("post"), dopeui.Action("/fest/"+ref+"/access#access"), dopeui.Autocomplete("off"),
 				dopeui.Subhead(dopeui.Text(s.Host.Dash.BulkLabel())),
 				dopeui.Hiddenfield(dopeui.Name("bulk_access"), dopeui.Value("1")),
 				dopeui.Field(dopeui.Label(s.Host.Dash.BulkDataLabel()),
@@ -282,7 +284,7 @@ func hostDashAccessSection(data hostFestDashData, ref string) *dopeui.Element {
 		dopeui.Cell(dopeui.Button(dopeui.Submit(), dopeui.Name("add_access"), dopeui.Value("1"), dopeui.Text(s.Host.Dash.AddBtn()))),
 	))
 	sect = append(sect,
-		dopeui.Form(dopeui.Method("post"), dopeui.Action("/host/fest/"+ref+"/access#access"), dopeui.Autocomplete("off"),
+		dopeui.Form(dopeui.Method("post"), dopeui.Action("/fest/"+ref+"/access#access"), dopeui.Autocomplete("off"),
 			dopeui.Table(append([]dopeui.Item{dopeui.Scroll()}, rows...)...),
 		),
 	)
@@ -338,7 +340,6 @@ func hostGames(data hostFestDashData, m festaccess.HostAccessMember) *dopeui.Ele
 		for i, v := range data.MultiFestVenues {
 			ids[i], titles[i] = v.ID, v.Title
 		}
-		boxes = append(boxes, dopeui.Hint(dopeui.Text(s.Host.Dash.VenuesHint())))
 		group("venues_", s.Host.Dash.ColVenues(), data.HostVenues[m.UserID], ids, titles)
 	}
 	ids, titles := make([]int64, len(data.Games)), make([]string, len(data.Games))
@@ -348,7 +349,6 @@ func hostGames(data hostFestDashData, m festaccess.HostAccessMember) *dopeui.Ele
 	group("games_", s.Host.Dash.ColGames(), data.HostGames[m.UserID], ids, titles)
 	if len(summary) == 0 {
 		summary = []string{s.Host.Dash.ColGames() + ": " + s.Host.Dash.GamesEvery()}
-		boxes = append(boxes, dopeui.Hint(dopeui.Text(s.Host.Dash.GamesNoneHint())))
 	}
 	// Folded to what the host runs, so the boxes do not squeeze the role
 	// beside them on a phone; opened, a box per venue and Game and one save
@@ -393,13 +393,13 @@ func hostDashRosterSection(data hostFestDashData, ref string) *dopeui.Element {
 		if data.RatingID != 0 {
 			ratingStatus = "rating " + idstr.Format(data.RatingID)
 		}
-		rows = append(rows, dopeui.Listrow(dopeui.Href("/host/fest/"+ref+"/rating/import"),
+		rows = append(rows, dopeui.Listrow(dopeui.Href("/fest/"+ref+"/rating/import"),
 			dopeui.Listtitle(dopeui.Text(s.Host.Dash.SynchImportLink())), dopeui.Muted(dopeui.Text(ratingStatus))))
 	}
 	rows = append(rows,
-		dopeui.Listrow(dopeui.Href("/host/fest/"+ref+"/rating/export"),
+		dopeui.Listrow(dopeui.Href("/fest/"+ref+"/rating/export"),
 			dopeui.Listtitle(dopeui.Text(s.Host.Dash.RatingExportLink())), dopeui.Muted(dopeui.Text(s.Host.Dash.RatingExportMuted()))),
-		dopeui.Listrow(dopeui.Href("/host/fest/"+ref+"/audit"),
+		dopeui.Listrow(dopeui.Href("/fest/"+ref+"/audit"),
 			dopeui.Listtitle(dopeui.Text(s.Host.Dash.AuditLink())), dopeui.Muted(dopeui.Text(s.Host.Dash.AuditMuted()))),
 	)
 	sect = append(sect, dopeui.List(rows...))
@@ -506,14 +506,14 @@ func (s *Server) handleHostCreateFest(w http.ResponseWriter, r *http.Request, us
 	}
 	festID, err := s.CreateFest(r.Context(), user.UserID, festSettingsFromForm(r.Form))
 	if msg, ok := corei18n.AsUser(err); ok {
-		s.renderHostLanding(w, r, msg)
+		s.h.RenderIndex(w, r, msg)
 		return
 	}
 	if err != nil {
 		route.WriteError(w, r, err)
 		return
 	}
-	http.Redirect(w, r, fmt.Sprintf("/host/fest/%d", festID), http.StatusSeeOther)
+	http.Redirect(w, r, fmt.Sprintf("/fest/%d", festID), http.StatusSeeOther)
 }
 
 // LoadFestSettings reads a fest's header as the settings form shows it.
@@ -638,7 +638,7 @@ func (s *Server) handleHostUpdateFest(w http.ResponseWriter, r *http.Request, fe
 	if redirectRef == "" {
 		redirectRef = fmt.Sprintf("%d", festID)
 	}
-	http.Redirect(w, r, fmt.Sprintf("/host/fest/%s", redirectRef), http.StatusSeeOther)
+	http.Redirect(w, r, fmt.Sprintf("/fest/%s", redirectRef), http.StatusSeeOther)
 }
 
 // saveAccess runs one change to the fest's access through the commit step,
@@ -737,7 +737,7 @@ func (s *Server) handleHostDeleteFest(w http.ResponseWriter, r *http.Request, fe
 		route.WriteError(w, r, err)
 		return
 	}
-	http.Redirect(w, r, "/host", http.StatusSeeOther)
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 func (s *Server) renderHostFestDashboard(w http.ResponseWriter, r *http.Request, festID int64, msgs hostDashMessages) {
@@ -798,7 +798,7 @@ from fests where id = ?`, festID).Scan(&title, &slug, &description, &startDate, 
 			Code:             g.Code,
 			Title:            g.Title,
 			Type:             games.Label(g.Type),
-			URL:              fmt.Sprintf("/host/fest/%s/game/%s/", festRef, g.Ref()),
+			URL:              fmt.Sprintf("/fest/%s/game/%s/", festRef, g.Ref()),
 			MultiFestVenueID: g.MultiFestVenueID,
 		})
 	}
@@ -954,38 +954,31 @@ order by case when t.start_date is null or t.start_date = '' then 1 else 0 end,
 
 // hostFestGroup is one collapsible bucket on the host landing page.
 type hostFestGroup struct {
-	Title string
-	Fests []view.HostFest
+	// Bucket is the util.Fest* date bucket the group holds.
+	Bucket int
+	Title  string
+	Fests  []view.HostFest
 }
 
-// groupHostFests partitions the host's fests into current/future/past buckets
-// relative to today ("YYYY-MM-DD"), sorts each bucket by start date descending
-// (then title ascending), and drops empty buckets.
+// groupHostFests partitions the host's fests into the date buckets relative
+// to today ("YYYY-MM-DD"), in util.FestBuckets order, sorts each bucket by
+// start date descending (then title ascending), and drops empty buckets.
 func groupHostFests(fests []view.HostFest, today string) []hostFestGroup {
 	s := dopestrings.Default
-	var current, future, past []view.HostFest
+	byBucket := map[int][]view.HostFest{}
 	for _, f := range fests {
-		switch util.ClassifyFestDate(f.StartDate, f.EndDate, today) {
-		case util.FestCurrent:
-			current = append(current, f)
-		case util.FestFuture:
-			future = append(future, f)
-		default:
-			past = append(past, f)
-		}
+		b := util.ClassifyFestDate(f.StartDate, f.EndDate, today)
+		byBucket[b] = append(byBucket[b], f)
 	}
-	sortHostFests(current)
-	sortHostFests(future)
-	sortHostFests(past)
-	all := []hostFestGroup{
-		{Title: s.Host.Pages.GroupCurrent(), Fests: current},
-		{Title: s.Host.Pages.GroupFuture(), Fests: future},
-		{Title: s.Host.Pages.GroupPast(), Fests: past},
+	titles := map[int]string{
+		util.FestCurrent: s.Host.Pages.GroupCurrent(), util.FestFuture: s.Host.Pages.GroupFuture(),
+		util.FestPast: s.Host.Pages.GroupPast(), util.FestUndated: s.Host.Pages.GroupUndated(),
 	}
-	groups := make([]hostFestGroup, 0, len(all))
-	for _, g := range all {
-		if len(g.Fests) > 0 {
-			groups = append(groups, g)
+	var groups []hostFestGroup
+	for _, b := range util.FestBuckets {
+		if len(byBucket[b]) > 0 {
+			sortHostFests(byBucket[b])
+			groups = append(groups, hostFestGroup{Bucket: b, Title: titles[b], Fests: byBucket[b]})
 		}
 	}
 	return groups

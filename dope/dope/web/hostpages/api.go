@@ -57,6 +57,7 @@ func (s *Server) APIRoutes(t *route.Table) {
 
 	t.Handle("GET "+fest+"/entrants", route.Manager, s.apiEntrants)
 	t.Handle("POST "+fest+"/games", route.Manager, s.apiCreateGame)
+	t.Handle("POST "+fest+"/games/order", route.Manager, s.apiOrderGames)
 	t.Handle("GET "+game+"/settings", route.Manager, s.apiGameSettings)
 	t.Handle("PATCH "+game+"/settings", route.Manager, s.apiUpdateGame)
 	t.Handle("POST "+game+"/tours", route.Manager, s.apiGameTours)
@@ -69,7 +70,7 @@ func (s *Server) APIRoutes(t *route.Table) {
 	t.Handle("GET "+game+"/teams/sample.xlsx", route.Editor, s.apiGameTeamsSheet)
 	t.Handle("POST "+game+"/teams/overrides", route.Editor.Numbered(), s.apiAddGameOverride)
 	t.Handle("DELETE "+game+"/teams/overrides/{id}", route.Editor.Numbered(), s.apiDeleteGameOverride)
-	t.Handle("PUT "+game+"/teams/number", route.Editor.Numbered(), s.apiSetGameTeamNumber)
+	t.Handle("PUT "+game+"/teams/numbers", route.Editor.Numbered(), s.apiSetGameTeamNumbers)
 	// The team editor of the separate list is the fest roster's dialog
 	// (team-editor.ts): its people to suggest and the rating site's search,
 	// here for whoever runs the Game.
@@ -147,8 +148,8 @@ func (s *Server) APIRoutes(t *route.Table) {
 		if err != nil {
 			return err
 		}
-		if err := p.AssignFestNumbers(r.Context(), sc.FestID, venue, assignments); err != nil {
-			return err
+		if err := p.AssignFestNumbers(r.Context(), sc.FestID, venue, assignments, apiResults(r)); err != nil {
+			return askingResults(err, 0, asIs)
 		}
 		return s.apiNumbers(w, r, sc)
 	})
@@ -503,7 +504,7 @@ from games g join fests f on f.id = g.fest_id where g.id = ? and g.fest_id = ?`,
 	if g.OutsideDivisions == nil {
 		g.OutsideDivisions = []string{}
 	}
-	if g.Divisions, err = festops.OfferedDivisions(ctx, s.h.Engine().DB, festID, g.Type); err != nil {
+	if g.Divisions, err = festops.OfferedDivisions(ctx, s.h.Engine().DB, festID, gameID, g.Type); err != nil {
 		return g, err
 	}
 	if g.Divisions == nil {
@@ -849,4 +850,14 @@ func (s *Server) apiNumbersVenue(r *http.Request, sc route.Scope) (int64, error)
 		return asked, nil
 	}
 	return 0, corei18n.User(dopestrings.Default.Numbers.Error.VenueRequired())
+}
+
+// apiResults is where a renumbering through the API moves results: as the
+// caller says (?results=), else with their teams, as it always did; the venue
+// page's offline queue sends no answer and can ask nobody.
+func apiResults(r *http.Request) roster.Results {
+	if value := r.URL.Query().Get("results"); value != "" {
+		return roster.ParseResults(value)
+	}
+	return roster.ResultsTeams
 }

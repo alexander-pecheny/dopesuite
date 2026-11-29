@@ -35,11 +35,11 @@ insert into fest_teams(fest_id, name, city, position, number) values(?, ?, '', ?
 	}
 
 	form := url.Values{"game_type": {"brain"}, "brain_dsl": {"[defaults]\nquestions: 5\n\n[scheme]\nkind: roundrobin\ngroup_size: 4\n"}}
-	createReq := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/host/fest/%d/game/new", festID), strings.NewReader(form.Encode()))
+	createReq := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/fest/%d/game/new", festID), strings.NewReader(form.Encode()))
 	createReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	createReq.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 	createResp := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(createResp, createReq)
+	srv.HandleFestRouter(createResp, createReq)
 	if createResp.Code != http.StatusSeeOther {
 		t.Fatalf("create brain game status = %d, body %s", createResp.Code, createResp.Body.String())
 	}

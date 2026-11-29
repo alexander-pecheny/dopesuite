@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"dope/dope/domain/core"
-	"dope/dope/domain/multifest"
 	"dope/dope/web/pages"
 	"dope/dope/web/route"
 	ui "dope/dope/web/ui"
@@ -21,72 +20,6 @@ import (
 	"code.pecheny.me/pecheny/dopesuite/dopecore/idstr"
 	"code.pecheny.me/pecheny/dopesuite/dopecore/session"
 )
-
-type hostLandingData struct {
-	LoggedIn bool
-	Username string
-	Groups   []hostFestGroup
-	Error    string
-}
-
-// jumpViewerNav are the body data-jump-* attrs menu.js reads to offer a jump to
-// the public viewer page from the host landing.
-func jumpViewerNav() []ui.Item {
-	s := dopestrings.Default
-	return []ui.Item{
-		ui.Data("jump-label", s.Host.Pages.JumpLabel()),
-		ui.Data("jump-href", "/"),
-		ui.Data("jump-title", s.Host.Pages.JumpTitle()),
-		ui.Data("jump-icon", "eye"),
-	}
-}
-
-// hostLoggedInDoc builds the /host landing for a signed-in organizer: their fests
-// grouped into current/future/past disclosures, and the create-fest form.
-func hostLoggedInDoc(data hostLandingData) *ui.Doc {
-	s := dopestrings.Default
-	page := []ui.Item{ui.Title(s.Host.Pages.LandingTitle(data.Username)), ui.PagePublic}
-	page = append(page, jumpViewerNav()...)
-	page = append(page, ui.Publictopbar(pages.Trail([]ui.Item{pages.HomeCrumb()}, s.Host.Pages.LandingCrumb())))
-
-	if data.Error != "" {
-		page = append(page, ui.Empty(ui.Text(data.Error)))
-	}
-	if len(data.Groups) > 0 {
-		for _, g := range data.Groups {
-			fests := make([]ui.Item, 0, len(g.Fests))
-			for _, f := range g.Fests {
-				title := f.Title
-				if !f.IsPublic {
-					title = s.Host.Pages.FestRowUnlisted(f.Title)
-				}
-				row := []ui.Item{ui.Href("/host/fest/" + f.Ref()), ui.Listtitle(ui.Text(title))}
-				if f.Dates != "" {
-					row = append(row, ui.Muted(ui.Text(f.Dates)))
-				}
-				fests = append(fests, ui.Listrow(row...))
-			}
-			page = append(page, ui.Festgroup(ui.Open(), ui.Title(g.Title), ui.List(fests...)))
-		}
-	} else {
-		page = append(page, ui.Empty(ui.Text(s.Host.Pages.FestsEmpty())))
-	}
-
-	page = append(page, ui.Section(ui.Details(
-		ui.Summary(ui.Btn(), ui.Text(s.Host.Pages.CreateFestSummary())),
-		ui.Form(ui.DirCol, ui.Method("post"), ui.Action("/host/fest"), ui.Autocomplete("off"),
-			ui.Field(ui.Label(s.Host.Pages.TitleLabel()), ui.Textfield(ui.Name("title"), ui.Required())),
-			ui.Field(ui.Label(s.Host.Pages.DescriptionLabel()), ui.Editor(ui.Name("description"), ui.Rows("4"))),
-			ui.Field(ui.Label(s.Host.Pages.StartDateLabel()), ui.Textfield(ui.Name("start_date"), ui.Placeholder("2026-05-15"))),
-			ui.Field(ui.Label(s.Host.Pages.EndDateLabel()), ui.Textfield(ui.Name("end_date"), ui.Placeholder("2026-05-17"))),
-			ui.Field(ui.Label(s.Host.Pages.RatingIdLabel()), ui.Textfield(ui.Name("rating_id"), ui.Inputmode("numeric"))),
-			kindField(multifest.Regular, nil),
-			ui.Checkbox(ui.Name("is_public"), ui.Value("1"), ui.Text(s.Host.Pages.PublicLabel())),
-			ui.Row(ui.Button(ui.Submit(), ui.Text(s.Host.Pages.CreateSubmit()))),
-		),
-	)))
-	return &ui.Doc{Nodes: []ui.Node{ui.Page(page...)}}
-}
 
 type profileData struct {
 	HasPassword bool
@@ -155,46 +88,6 @@ func profileDoc(data profileData) *ui.Doc {
 		),
 	)
 	return &ui.Doc{Nodes: []ui.Node{ui.Page(page...)}}
-}
-
-// /host — landing page.
-func (s *Server) HandleHostLanding(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path != "/host" {
-		http.NotFound(w, r)
-		return
-	}
-	switch r.Method {
-	case http.MethodGet, http.MethodHead:
-		s.renderHostLanding(w, r, "")
-	default:
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-	}
-}
-
-func (s *Server) renderHostLanding(w http.ResponseWriter, r *http.Request, errMsg string) {
-	user, ok := s.h.Engine().LookupSession(r)
-	if !ok {
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
-		return
-	}
-	fests, err := s.loadHostFests(r.Context(), user)
-	if err != nil {
-		route.WriteError(w, r, err)
-		return
-	}
-	username := ""
-	if user.Username.Valid {
-		username = user.Username.String
-	}
-	if username == "" {
-		username = dopestrings.Default.Host.Pages.UsernameFallback()
-	}
-	pages.RenderDoc(w, s.h.Engine().AssetETags, hostLoggedInDoc(hostLandingData{
-		LoggedIn: true,
-		Username: username,
-		Groups:   groupHostFests(fests, time.Now().Format("2006-01-02")),
-		Error:    errMsg,
-	}))
 }
 
 // tokensSection lists the account's API tokens (ADR-0021) with a revoke
@@ -427,7 +320,7 @@ func (s *Server) HandleProfileLogout(w http.ResponseWriter, r *http.Request) {
 	s.h.LogoutSession(r)
 	session.ClearCookie(w)
 	session.ClearSiteData(w)
-	http.Redirect(w, r, "/host", http.StatusSeeOther)
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 func parsePositiveFormInt(form url.Values, key, label string, min, max int) (int, error) {

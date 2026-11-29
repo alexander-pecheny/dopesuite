@@ -19,7 +19,7 @@ scheme_required = "опишите схему игры"
 # roster and marks who did not play in its refusals tab.
 whole_roster = 'В игре «{{.name}}» играют все команды феста, под теми же номерами. Снимите отметки в «Составе игры», а тех, кто не играет, отметьте во вкладке «Отказы» на странице игры.'
 # A seed: source that is neither random, xlsx, players nor this fest's game code.
-seed_unknown = 'seed: {{.seed}} — не random, не xlsx, не players и не код игры этого феста'
+seed_unknown = 'seed: {{.seed}}: такого источника нет. Нужен random, xlsx, players или код игры этого феста'
 
 [seating]
 # A chosen participant whose id is not in this fest.
@@ -31,12 +31,12 @@ kind_player = '{{.name}} — игрок, а в этой игре за столо
 # A team-format scheme seeded from a fest with fewer than two participants.
 need_two = "для схемы нужны хотя бы два участника в фесте"
 # Creating a game while the fest's participants carry no numbers yet.
-unnumbered = "перед созданием игры пронумеруйте участников феста"
+unnumbered = "сначала пронумеруйте участников феста, потом создавайте игру"
 # An individual game seeded from a fest with fewer than three players.
-need_players = "для личной игры нужны игроки в ростере феста"
+need_players = "для личной игры в фесте нужны игроки"
 # A Тройка created with no troika ticked, while the fest has fewer than two
 # troikas to seat instead.
-need_troikas = "для Тройки нужны хотя бы две тройки — заведите их на странице «Тройки»"
+need_troikas = "для Тройки нужны хотя бы две тройки. Заведите их на странице «Тройки»"
 
 [division]
 # A Тройка game that takes its troikas from a зачёт, while the зачёт holds no
@@ -53,7 +53,7 @@ scheme_refuses = 'схема игры не подходит для {{.n}} {{plur
 
 [recompile]
 # A recompile that would change bouts already started; the bout codes follow.
-started_bouts = 'нельзя менять начатые бои: {{.names}} — уберите их изменения или снимите отметку «Закончен» и очистите протокол'
+started_bouts = 'Бои {{.names}} уже начались, их менять нельзя. Сотрите в них изменения или снимите отметку «Закончен» и очистите протокол.'
 # A recompile that would reseat or drop bouts nobody has started but where
 # something is already entered (a seat, a pin); the bout codes follow.
 entered_bouts = 'В боях {{.names}} уже есть внесённые данные. Новая схема их сотрёт, поэтому она не применена. Очистите эти бои или оставьте схему прежней.'
@@ -64,6 +64,6 @@ pasted = "Эта игра создана из вставленного JSON, у 
 
 [clear]
 # Clearing a game type that has no clear path.
-unsupported = "очистка не поддерживается для этого типа игры"
+unsupported = "Игру этого типа очистить нельзя."
 # Rebuilding a game from its stored pasted ЭК scheme.
 parse_pasted = 'не удалось разобрать схему ЭК: {{.err}}'

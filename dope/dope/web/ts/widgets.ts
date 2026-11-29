@@ -261,11 +261,20 @@ export function floatingPopover(extra: readonly FloatingPopoverSpec[] = []): Flo
   return sharedPopover.handle;
 }
 
+// linkOf is where a clipped name links to, if it is a link.
+function linkOf(trigger: Element): string {
+  return trigger.querySelector<HTMLAnchorElement>("a[href]")?.href || "";
+}
+
 // createFloatingPopover binds the listeners once; specs is read live, so a
 // family added later is picked up by the next hover.
 function createFloatingPopover(specs: FloatingPopoverSpec[]): FloatingPopover {
   let popoverNode: HTMLElement | null = null;
   let active: {trigger: Element; spec: FloatingPopoverSpec} | null = null;
+  // pinned is a clipped name that is a link, opened by a click: it stays
+  // open, shows the name as the link, and the next click outside it only
+  // closes it.
+  let pinned = false;
 
   function triggerFor(target: EventTarget | null): Element | null {
     if (!(target instanceof Element)) return null;
@@ -298,15 +307,25 @@ function createFloatingPopover(specs: FloatingPopoverSpec[]): FloatingPopover {
       return;
     }
     const popover = ensureNode();
-    popover.textContent = text;
+    const href = linkOf(trigger);
+    if (pinned && href) {
+      const link = document.createElement("a");
+      link.href = href;
+      link.textContent = text;
+      popover.replaceChildren(link);
+    } else {
+      popover.textContent = text;
+    }
+    popover.classList.toggle("pinned", pinned && Boolean(href));
     popover.classList.add("visible");
     active = {trigger, spec};
     position();
   }
 
   function hide(): void {
+    pinned = false;
     if (!popoverNode) return;
-    popoverNode.classList.remove("visible", "above");
+    popoverNode.classList.remove("visible", "above", "pinned");
     popoverNode.textContent = "";
     popoverNode.style.removeProperty("top");
     popoverNode.style.removeProperty("left");
@@ -353,7 +372,7 @@ function createFloatingPopover(specs: FloatingPopoverSpec[]): FloatingPopover {
   function onPointerOver(event: PointerEvent): void {
     // On touch, pointerover fires while swiping across cells; showing here
     // would pop the popover on every swipe. Touch shows via tap (see onTapEnd).
-    if (event.pointerType === "touch") return;
+    if (event.pointerType === "touch" || pinned) return;
     const trigger = triggerFor(event.target);
     if (!trigger || active?.trigger === trigger) return;
     show(trigger);
@@ -368,7 +387,7 @@ function createFloatingPopover(specs: FloatingPopoverSpec[]): FloatingPopover {
   }
 
   function onTapEnd(event: PointerEvent): void {
-    if (event.pointerType !== "touch" || !tapStart) return;
+    if (event.pointerType !== "touch" || !tapStart || pinned) return;
     const moved = Math.hypot(event.clientX - tapStart.x, event.clientY - tapStart.y);
     tapStart = null;
     if (moved > TAP_MOVE_THRESHOLD) return; // a swipe, not a tap
@@ -381,7 +400,7 @@ function createFloatingPopover(specs: FloatingPopoverSpec[]): FloatingPopover {
   }
 
   function onPointerOut(event: PointerEvent): void {
-    if (event.pointerType === "touch") return;
+    if (event.pointerType === "touch" || pinned) return;
     const trigger = active?.trigger;
     if (!trigger || !(event.target instanceof Node) || !trigger.contains(event.target)) return;
     if (event.relatedTarget instanceof Node && trigger.contains(event.relatedTarget)) return;
@@ -411,7 +430,7 @@ function createFloatingPopover(specs: FloatingPopoverSpec[]): FloatingPopover {
   }
 
   function onPointerDownOutside(event: PointerEvent): void {
-    if (!active || event.pointerType !== "touch") return;
+    if (!active || event.pointerType !== "touch" || pinned) return;
     if (event.target instanceof Node && active.trigger.contains(event.target)) return;
     hide();
   }
@@ -420,6 +439,26 @@ function createFloatingPopover(specs: FloatingPopoverSpec[]): FloatingPopover {
   document.addEventListener("pointerout", onPointerOut);
   document.addEventListener("focusin", onFocusIn);
   document.addEventListener("focusout", onFocusOut);
+  // A click on a clipped name that is a link pins its popover instead of
+  // following the link; the link is followed from inside the popover. While
+  // one is pinned, a click anywhere else only closes it.
+  function onClick(event: MouseEvent): void {
+    if (pinned) {
+      if (event.target instanceof Node && popoverNode?.contains(event.target)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      hide();
+      return;
+    }
+    const trigger = triggerFor(event.target);
+    if (!trigger || !linkOf(trigger)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    pinned = true;
+    show(trigger);
+  }
+
+  document.addEventListener("click", onClick, true);
   document.addEventListener("pointerdown", onPointerDownOutside, true);
   document.addEventListener("pointerdown", onTapStart, true);
   document.addEventListener("pointerup", onTapEnd, true);

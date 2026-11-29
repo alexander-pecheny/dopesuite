@@ -141,10 +141,10 @@ func TestMultiGuestTeams(t *testing.T) {
 	}
 
 	// A clear wipes the points and keeps the guest teams.
-	clearReq := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/host/fest/%d/game/%d/clear", festID, multiID), nil)
+	clearReq := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/fest/%d/game/%d/clear", festID, multiID), nil)
 	clearReq.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 	clearResp := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(clearResp, clearReq)
+	srv.HandleFestRouter(clearResp, clearReq)
 	if clearResp.Code != http.StatusSeeOther {
 		t.Fatalf("clear: %d %s", clearResp.Code, clearResp.Body.String())
 	}

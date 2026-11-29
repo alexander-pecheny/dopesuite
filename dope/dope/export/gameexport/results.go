@@ -1,6 +1,7 @@
 package gameexport
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -48,13 +49,13 @@ func HandleScopedGameResults(s Host, w http.ResponseWriter, r *http.Request, fes
 	if !ok {
 		return
 	}
-	gameType, schemeJSON, stateJSON := doc.GameType, doc.SchemeJSON, doc.State
+	gameType := doc.GameType
 	def, known := games.Lookup(gameType)
 	if !known || def.Results == nil {
 		http.Error(w, fmt.Sprintf("results view not available for game type %q", gameType), http.StatusBadRequest)
 		return
 	}
-	results, err := def.Results(schemeJSON, stateJSON)
+	results, err := gameResults(r.Context(), s, def, doc, gameID)
 	if err != nil {
 		route.WriteError(w, r, err)
 		return
@@ -68,4 +69,17 @@ func HandleScopedGameResults(s Host, w http.ResponseWriter, r *http.Request, fes
 	w.Header().Set("X-State-Epoch", s.Epoch())
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	_, _ = w.Write(body)
+}
+
+// gameResults is a game's results as its format reckons them, leaving the
+// teams it ranks out of competition out where the format does.
+func gameResults(ctx context.Context, s Host, def games.Definition, doc store.GameDoc, gameID int64) (any, error) {
+	if def.ResultsOutside == nil {
+		return def.Results(doc.SchemeJSON, doc.State)
+	}
+	outside, err := store.LoadOutsideDivisions(ctx, s.DB(), gameID)
+	if err != nil {
+		return nil, err
+	}
+	return def.ResultsOutside(doc.SchemeJSON, doc.State, outside)
 }

@@ -106,11 +106,11 @@ func TestAMultiGamesSettingsSaveTitleAndMinigamesTogether(t *testing.T) {
 	multiID := createGameThroughForm(t, srv, festID, token, map[string]string{"game_type": "multi", "multi_games": "Морской бой: {0-30}"})
 	post := func(fields url.Values) *httptest.ResponseRecorder {
 		t.Helper()
-		req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/host/fest/%d/game/%d/settings", festID, multiID), strings.NewReader(fields.Encode()))
+		req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/fest/%d/game/%d/settings", festID, multiID), strings.NewReader(fields.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 		resp := httptest.NewRecorder()
-		srv.HostPageServer().HandleHostRouter(resp, req)
+		srv.HandleFestRouter(resp, req)
 		return resp
 	}
 	stored := func() (title, slug, scheme string) {

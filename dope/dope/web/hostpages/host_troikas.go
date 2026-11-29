@@ -52,16 +52,16 @@ type troikasGame struct {
 // troikasBase is where the page's forms post.
 func (d hostTroikasData) troikasBase() string {
 	if d.Game != nil {
-		return "/host/fest/" + d.Fest.Ref() + "/game/" + d.Game.Ref + "/troikas"
+		return "/fest/" + d.Fest.Ref() + "/game/" + d.Game.Ref + "/troikas"
 	}
-	return "/host/fest/" + d.Fest.Ref() + "/troikas"
+	return "/fest/" + d.Fest.Ref() + "/troikas"
 }
 
 // troikasTrail is the page's breadcrumb trail.
 func (d hostTroikasData) troikasTrail() dopeui.Item {
 	prefix := pages.FestCrumbs(d.Fest.Ref(), d.Fest.Title)
 	if d.Game != nil {
-		prefix = append(prefix, dopeui.Crumb(dopeui.Href("/host/fest/"+d.Fest.Ref()+"/game/"+d.Game.Ref+"/"), dopeui.Text(d.Game.Title)))
+		prefix = append(prefix, dopeui.Crumb(dopeui.Href("/fest/"+d.Fest.Ref()+"/game/"+d.Game.Ref+"/"), dopeui.Text(d.Game.Title)))
 	}
 	return pages.Trail(prefix, dopestrings.Default.Host.Troikas.Crumb())
 }
@@ -88,7 +88,6 @@ func hostTroikasDoc(data hostTroikasData) *dopeui.Doc {
 	if data.Notice != "" {
 		page = append(page, dopeui.Note(dopeui.Text(data.Notice)))
 	}
-	page = append(page, dopeui.Note(dopeui.Text(s.Host.Troikas.Hint())))
 	// How troikas reach the Troika Games, and where each such Game stands,
 	// read as one block.
 	games := []dopeui.Item{dopeui.SpaceSM, dopeui.Hint(dopeui.Text(s.Host.Troikas.GamesHint()))}
@@ -209,8 +208,7 @@ func hostTroikaDialog(action string, t roster.Assembled, teams []roster.FestTeam
 	}
 	fields = append(fields,
 		dopeui.Field(dopeui.Label(s.Host.Troikas.AppliedLabel()),
-			dopeui.Textfield(dopeui.Name("applied"), dopeui.Value(applied), dopeui.Inputmode("numeric"))),
-		dopeui.Hint(dopeui.Text(s.Host.Troikas.AppliedHint())))
+			dopeui.Textfield(dopeui.Name("applied"), dopeui.Value(applied), dopeui.Inputmode("numeric"))))
 	for i := 0; i < troikaPlayerFields; i++ {
 		value := ""
 		if i < len(t.Players) {
@@ -232,8 +230,7 @@ func hostTroikaDialog(action string, t roster.Assembled, teams []roster.FestTeam
 		teamOptions = append(teamOptions, option(idstr.Format(team.ID), team.Name, team.ID == t.HeadTeamID))
 	}
 	fields = append(fields,
-		dopeui.Field(dopeui.Label(s.Host.Troikas.ColTeam()), dopeui.Selectfield(teamOptions...)),
-		dopeui.Hint(dopeui.Text(s.Host.Troikas.TeamHint())))
+		dopeui.Field(dopeui.Label(s.Host.Troikas.ColTeam()), dopeui.Selectfield(teamOptions...)))
 
 	chosen := ""
 	if t.Division != nil {

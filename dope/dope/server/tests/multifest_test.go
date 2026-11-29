@@ -371,11 +371,11 @@ func TestAVenueHostWorksOnTheVenuePage(t *testing.T) {
 		}
 		req.AddCookie(&http.Cookie{Name: session.CookieName, Value: cookie})
 		resp := httptest.NewRecorder()
-		srv.HostPageServer().HandleHostRouter(resp, req)
+		srv.HandleFestRouter(resp, req)
 		return resp
 	}
-	minskPage := fmt.Sprintf("/host/fest/sync/venue/%d", minskID)
-	for _, path := range []string{"/host/fest/sync", "/host/fest/sync/teams", "/host/fest/sync/numbers"} {
+	minskPage := fmt.Sprintf("/fest/sync/venue/%d", minskID)
+	for _, path := range []string{"/fest/sync", "/fest/sync/teams"} {
 		if resp := page(http.MethodGet, path, nil); resp.Code != http.StatusSeeOther || resp.Header().Get("Location") != minskPage {
 			t.Fatalf("%s answers %d to %q; want the venue page", path, resp.Code, resp.Header().Get("Location"))
 		}
@@ -384,7 +384,7 @@ func TestAVenueHostWorksOnTheVenuePage(t *testing.T) {
 	if !strings.Contains(body, "Альфа") || !strings.Contains(body, "Бета") || strings.Contains(body, "Гамма") {
 		t.Fatalf("the venue page shows the wrong teams: %s", body)
 	}
-	if resp := page(http.MethodGet, fmt.Sprintf("/host/fest/sync/venue/%d", brestID), nil); resp.Code != http.StatusForbidden ||
+	if resp := page(http.MethodGet, fmt.Sprintf("/fest/sync/venue/%d", brestID), nil); resp.Code != http.StatusForbidden ||
 		!strings.Contains(resp.Body.String(), "Эту площадку ведёт другой ведущий") {
 		t.Fatalf("the venue host opened another venue's page: %d %s", resp.Code, resp.Body.String())
 	}
@@ -534,17 +534,17 @@ func TestASynchFestHostAlwaysLeadsAVenue(t *testing.T) {
 		}
 		req.AddCookie(&http.Cookie{Name: session.CookieName, Value: createTestSession(t, srv, userID)})
 		resp := httptest.NewRecorder()
-		srv.HostPageServer().HandleHostRouter(resp, req)
+		srv.HandleFestRouter(resp, req)
 		return resp
 	}
 	// A synch fest's teams and numbers are on its venues' pages.
 	for _, path := range []string{"/teams", "/players", "/troikas"} {
-		if resp := page(adminID, http.MethodGet, "/host/fest/sync"+path, nil); resp.Code != http.StatusSeeOther || resp.Header().Get("Location") != "/host/fest/sync#venues" {
+		if resp := page(adminID, http.MethodGet, "/fest/sync"+path, nil); resp.Code != http.StatusSeeOther || resp.Header().Get("Location") != "/fest/sync#venues" {
 			t.Fatalf("%s on a synch fest answers %d to %q", path, resp.Code, resp.Header().Get("Location"))
 		}
 	}
 	add := url.Values{"add_access": {"1"}, "new_nickname": {"stray"}, "new_role": {"host"}, "new_venue": {fmt.Sprint(minskID)}}
-	page(adminID, http.MethodPost, "/host/fest/sync/access", add)
+	page(adminID, http.MethodPost, "/fest/sync/access", add)
 	var venues int
 	db.QueryRow(`select count(*) from fest_venue_hosts where fest_id = ? and user_id = ?`, festID, strayID).Scan(&venues)
 	if venues != 1 {
@@ -554,7 +554,7 @@ func TestASynchFestHostAlwaysLeadsAVenue(t *testing.T) {
 	if _, err := db.Exec(`delete from fest_venue_hosts where user_id = ?`, strayID); err != nil {
 		t.Fatal(err)
 	}
-	resp := page(strayID, http.MethodGet, fmt.Sprintf("/host/fest/sync/venue/%d", minskID), nil)
+	resp := page(strayID, http.MethodGet, fmt.Sprintf("/fest/sync/venue/%d", minskID), nil)
 	if resp.Code != http.StatusForbidden || !strings.Contains(resp.Body.String(), "ссылку-приглашение") {
 		t.Fatalf("a host without a venue: %d %s", resp.Code, resp.Body.String())
 	}
@@ -585,11 +585,11 @@ func TestTheTeamsPageNumbersAFestWithoutVenues(t *testing.T) {
 	db.QueryRow(`select id from fest_teams where fest_id = ? and name = 'Альфа'`, festID).Scan(&alfa)
 	db.QueryRow(`select id from fest_teams where fest_id = ? and name = 'Бета'`, festID).Scan(&beta)
 	form := url.Values{fmt.Sprintf("number_%d", alfa): {"2"}, fmt.Sprintf("number_%d", beta): {"1"}}
-	req := httptest.NewRequest(http.MethodPost, "/host/fest/cup/teams", strings.NewReader(form.Encode()))
+	req := httptest.NewRequest(http.MethodPost, "/fest/cup/teams", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.AddCookie(&http.Cookie{Name: session.CookieName, Value: cookie})
 	resp := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(resp, req)
+	srv.HandleFestRouter(resp, req)
 	if resp.Code != http.StatusOK || !strings.Contains(resp.Body.String(), "Номера и зачёты сохранены") {
 		t.Fatalf("save: %d %s", resp.Code, resp.Body.String())
 	}

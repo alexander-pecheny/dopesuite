@@ -5,10 +5,8 @@
 # The history index page's title — also its trail leaf, and the crumb the
 # journal page uses to link back to it.
 title = "История изменений"
-# The index's intro note above the game list.
-note = "История и откат ведутся отдельно по каждой игре."
 # The index's empty state when the fest has no games.
-empty = "В этом фестивале пока нет игр."
+empty = "В этом фесте пока нет игр."
 
 [page]
 # The journal page's title; the game's title (or the numbered default_title)
@@ -29,7 +27,7 @@ revert_submit = "откатить сюда"
 # The error banner when the revert fails; .err is the underlying error text.
 revert_failed = 'Не удалось откатить: {{.err}}'
 # The success notice when the revert lands.
-revert_done = "Откат выполнен."
+revert_done = "Игра вернулась к выбранному состоянию."
 # A game's fallback title when it has neither title nor code.
 default_title = 'игра {{.n}}'
 
@@ -40,7 +38,7 @@ state_replaced = "состояние игры заменено целиком"
 # A stage reseed was recalculated.
 reseed = "пересчёт посева этапа"
 # A roster import from rating.chgk.info.
-rating_import = "импорт ростера из rating.chgk.info"
+rating_import = "импорт составов с турнирного сайта"
 # A seed import from KSI.
 seed_import_ksi = "импорт посева из КСИ"
 # A team declined its seeded slot.
@@ -56,13 +54,13 @@ fest_numbers = "изменены номера команд"
 # A venue was updated (the fest's venues, or a bout's venue).
 venue = "изменена площадка"
 # A roster override placed or edited a player.
-player_override = "переопределение игрока в составе"
+player_override = "оверрайд состава"
 # The fest's access changed.
 fest_access = "изменение доступа"
 # A tournament scheme was imported.
 scheme_import = "импорт схемы"
 # A game was reverted to an earlier state.
-game_revert = "откат игры к более раннему состоянию"
+game_revert = "откат игры"
 # Two бои of a Round swapped their slots: заход, venue and time.
 match_slot = 'бои {{.a}} и {{.b}} поменялись местами'
 
@@ -95,7 +93,7 @@ participant_fallback = 'участник {{.n}}'
 # A participant renamed in the KSI state.
 rename = 'переименование участника {{.n}} → {{.name}}'
 # The match was finished from the KSI state.
-finished = "завершение матча"
+finished = "бой закончен"
 # A team declined participation from the KSI state.
 declined = "отказ от участия"
 
@@ -124,7 +122,7 @@ team_unnamed = 'команда №{{.n}}'
 
 [ek]
 # The bout prefix EK lines carry when the bout code is known.
-match_prefix = 'матч {{.code}}, '
+match_prefix = 'бой {{.code}}, '
 # The fallback team name when a row references no known team.
 team_unnamed = "команда"
 # An EK answer edit; .match is match_prefix or empty, .team the team's name or
@@ -141,8 +139,8 @@ player_assigned = "назначен игрок"
 # A player removed from the theme's answer slot.
 player_removed = "игрок снят"
 # A bout reopened.
-match_reopened = "матч открыт заново"
+match_reopened = "бой открыт заново"
 # A bout finished.
-match_finished = "матч завершён"
+match_finished = "бой закончен"
 # A bout edited with no row-level detail.
-match_update = "редактирование матча"
+match_update = "правка боя"

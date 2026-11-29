@@ -285,10 +285,10 @@ func TestOneOffEntrantStaysInItsGame(t *testing.T) {
 		t.Fatalf("the one-off reached the fest roster: %d, %v", inRoster, err)
 	}
 	// The game form's entrant picker does not offer it.
-	req := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/host/fest/%d/game/new", festID), nil)
+	req := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/fest/%d/game/new", festID), nil)
 	req.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 	resp := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(resp, req)
+	srv.HandleFestRouter(resp, req)
 	if resp.Code != http.StatusOK {
 		t.Fatalf("game form: %d", resp.Code)
 	}

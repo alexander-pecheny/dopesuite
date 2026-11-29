@@ -13,21 +13,22 @@ title = "Вход · Фест"
 current = "Текущие"
 # Heading of the "not started yet" bucket on the public fests index.
 future = "Будущие"
-# Heading of the "over" bucket on the public fests index; fests without a
-# usable start date land here too.
+# Heading of the "over" bucket on the public fests index.
 past = "Прошедшие"
+# Heading of the bucket of fests with no dates on the public fests index.
+undated = "Без даты"
 
 [error]
 # route.WriteError's fallback: an internal failure whose real text goes to
 # the log while the person sees this one line (root docs/adr/0006).
-internal = "ошибка сервера"
+internal = "Сервер не справился с запросом. Попробуйте ещё раз через минуту."
 # route.BadUser's fallback: a request-failing error that is not a UserError.
-bad_request = "Некорректный запрос."
+bad_request = "Сервер не понял запрос. Обновите страницу и попробуйте ещё раз."
 
 [seed_import]
 # The XLSX seed-import POST arrived without a file part (routes_api.go,
 # seedXLSXSource); the HTTP edge shows it to the host verbatim.
-file_missing = "нет файла"
+file_missing = "Выберите файл xlsx."
 
 [starts_at]
 # Why a bout's start time was refused (starttimes.go). {{.time}} is what the
@@ -38,7 +39,7 @@ bad = 'Время «{{.time}}» не подходит. Напишите его �
 # The login bot's /start reply: how to sign in through Telegram (bot.go).
 help = "Этот бот подтверждает вход на dope.pecheny.me.\n\nОткройте https://dope.pecheny.me/login, нажмите «Войти через телеграм» и пришлите мне код, который покажет сайт."
 # The login bot's reply when the registration/login backend call fails.
-down = "Произошла ошибка. Попробуй еще раз через минуту."
+down = "Что-то сломалось на нашей стороне. Попробуйте ещё раз через минуту."
 
 [migration]
 # Name of schema migration v14 (migrations.go); the runner wraps it into the

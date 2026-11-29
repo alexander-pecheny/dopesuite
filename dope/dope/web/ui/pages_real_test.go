@@ -23,7 +23,7 @@ func TestRealPages(t *testing.T) {
 			"":       {"host-actions"},
 			"login":  {"host-top", "<h1>"},
 			"ek":     {"game-host-top", "sheet-frame", "table-host"},
-			"od":     {"game-host-top", "sheet-frame", "table-host", "od-header-progress"},
+			"od":     {"game-host-top", "sheet-frame", "table-host"},
 			"si":     {"game-host-top", "sheet-frame", "table-host"},
 			"brain":  {"game-host-top", "sheet-frame", "table-host"},
 			"multi":  {"game-host-top", "sheet-frame", "table-host"},

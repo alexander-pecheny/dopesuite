@@ -1,7 +1,7 @@
 // The entrants tab of a flat Game (OD, the minefield, KSI, Multi; ADR-0038):
 // who plays it. The Game follows a source, the rating site or another Game,
 // and adds overrides (game-overrides.ts); its table is read-only but for the
-// number, which is a number override. Or it plays a separate list: a copy of
+// numbers, typed and then saved together as number overrides. Or it plays a separate list: a copy of
 // the teams made when it switches, then the Game's alone. There the host
 // changes a team's number right in the table and the rest in the fest
 // roster's team editor (team-editor.ts), adds a team the same way, clears the
@@ -20,6 +20,10 @@ import type {Answer, TeamDetail, TeamPlayer} from "./team-editor.js";
 import {openOverrideDialog, overridesList} from "./game-overrides.js";
 import type {Override} from "./game-overrides.js";
 import S from "./i18nstrings.js";
+import {answer, askedOf, withParams} from "./results-choice.js";
+
+// A renumbering asks two questions at most: the followers, then the results.
+const ASKED_AT_MOST = 2;
 
 // How long the tab waits after an edit before it saves, so a run of edits
 // goes as one write.
@@ -91,10 +95,22 @@ export function createGameTeamsTab(apiBase: string): GameTeamsTab {
     draft = next.teams.map((team) => ({...team, prev: team.number}));
   }
 
+  // call makes one request of the tab. A renumbering that asks (the games
+  // that follow this one, then the results) is sent again with each answer;
+  // a cancel reads the tab afresh, which drops the numbers typed.
   async function call(path: string, init: RequestInit): Promise<GameTeamsView> {
-    const response = await fetch(`${apiBase}/teams${path}`, init);
-    if (!response.ok) throw new Error((await response.text()).trim());
-    return await response.json() as GameTeamsView;
+    const url = `${apiBase}/teams${path}`;
+    const params: string[] = [];
+    for (;;) {
+      const response = await fetch(withParams(url, params), init);
+      if (response.ok) return await response.json() as GameTeamsView;
+      const text = (await response.text()).trim();
+      const asked = askedOf(response.status, text);
+      if (!asked || params.length >= ASKED_AT_MOST) throw new Error(text);
+      const param = await answer(asked);
+      if (!param) return await call("", {});
+      params.push(param);
+    }
   }
 
   async function load(): Promise<void> {
@@ -177,7 +193,7 @@ export function createGameTeamsTab(apiBase: string): GameTeamsTab {
       nodes.push(view.own ? listButtons() : overrideButton(view));
       if (view.teams.length) nodes.push(hint(S.entrants.own.summary(view.teams.length)));
       if (view.own) nodes.push(ownTable());
-      else if (view.teams.length) nodes.push(tetheredTable(view.teams));
+      else if (view.teams.length) nodes.push(tetheredTable(draft));
       else nodes.push(emptyNote(S.entrants.own.empty()));
       if (!view.own && view.overrides.length) {
         nodes.push(overridesList(view.overrides, busy, (id) => void send(`/overrides/${id}`, {method: "DELETE"})));
@@ -251,8 +267,39 @@ export function createGameTeamsTab(apiBase: string): GameTeamsTab {
       editorBase: () => teamDetail(null),
       send: (o) => persistWith(`/overrides`, json("POST", o)),
     }));
-    row.appendChild(add);
+    row.append(add, numbersSlot);
+    drawNumbersSave();
     return row;
+  }
+
+  // The numbers typed in a tethered table wait for the save button, which sends
+  // them together, so teams can swap numbers; the server checks them then.
+  const numbersSlot = document.createElement("span");
+
+  function renumbered(): GameTeam[] {
+    return draft.filter((team) => !team.missing && team.number !== team.prev);
+  }
+
+  function drawNumbersSave(): void {
+    const changed = renumbered();
+    if (!changed.length) {
+      numbersSlot.replaceChildren();
+      return;
+    }
+    const save = document.createElement("button");
+    save.type = "button";
+    save.className = "btn btn-primary";
+    save.disabled = busy;
+    save.append(...iconed("check", S.entrants.own.numbersSave()));
+    save.addEventListener("click", () => {
+      if (view?.own) {
+        void saveNow();
+        return;
+      }
+      const numbers = Object.fromEntries(renumbered().map((team) => [team.key, team.number]));
+      void send("/numbers", json("PUT", {numbers}));
+    });
+    numbersSlot.replaceChildren(save);
   }
 
   // listButtons clear the list, load it from a roster sheet, or give the
@@ -301,7 +348,8 @@ export function createGameTeamsTab(apiBase: string): GameTeamsTab {
     add.disabled = busy;
     add.append(...iconed("plus", S.entrants.own.addTeam()));
     add.addEventListener("click", () => void editTeam(null));
-    row.append(add, clear, upload, file, sample);
+    row.append(add, clear, upload, file, sample, numbersSlot);
+    drawNumbersSave();
     return row;
   }
 
@@ -312,7 +360,7 @@ export function createGameTeamsTab(apiBase: string): GameTeamsTab {
   }
 
   // tetheredTable is the teams the Game's source and overrides give it: the
-  // number a field, which keeps a number override, the rest to read, with a
+  // number a field, saved with the others by the save button, the rest to read, with a
   // badge on a team an override changed or one kept for its answers.
   function tetheredTable(teams: GameTeam[]): HTMLElement {
     const node = document.createElement("table");
@@ -328,9 +376,7 @@ export function createGameTeamsTab(apiBase: string): GameTeamsTab {
       const tr = rowShell(index, teams.length);
       const badges = team.missing ? [S.entrants.overrides.missing()] : team.overridden?.length ? [S.entrants.overrides.badge()] : [];
       tr.append(
-        td(team.missing ? String(team.number) : numberField(team, () => {
-          void send("/number", json("PUT", {team: team.key, number: team.number}));
-        }), "results-place seed-number-cell"),
+        td(team.missing ? String(team.number) : numberField(team, drawNumbersSave), "results-place seed-number-cell"),
         resultsTeamCell(team.name, {city: team.city, badges}),
         td((team.flags || []).join(", "), "game-teams-flags"),
         td((team.players || []).map((p) => p.name).join(", "), "game-teams-players"),
@@ -393,7 +439,7 @@ export function createGameTeamsTab(apiBase: string): GameTeamsTab {
 
   function ownRow(team: GameTeam, index: number): HTMLTableRowElement {
     const tr = rowShell(index, draft.length);
-    const number = numberField(team, saveSoon);
+    const number = numberField(team, drawNumbersSave);
     const actions = document.createElement("div");
     actions.className = "u-row u-gap-xs";
     actions.append(

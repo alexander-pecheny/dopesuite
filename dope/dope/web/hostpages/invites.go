@@ -253,7 +253,7 @@ func (s *Server) openURL(ctx context.Context, j joined) string {
 		return s.hostGameURL(ctx, j.FestID, j.GameID)
 	}
 	if j.Jury {
-		return "/host/fest/" + s.festRefOrID(ctx, j.FestID)
+		return "/fest/" + s.festRefOrID(ctx, j.FestID)
 	}
 	return venuePageURL(s.festRefOrID(ctx, j.FestID), j.MultiFestVenueID)
 }
@@ -294,7 +294,7 @@ func (s *Server) handleHostChangeInvite(kind inviteKind, remove bool) route.Hand
 		if err := s.changeInvite(r.Context(), kind, sc.FestID, id, remove); err != nil {
 			return s.renderInviteMessage(w, r, sc.FestID, err)
 		}
-		http.Redirect(w, r, "/host/fest/"+r.PathValue("fest")+"#invites", http.StatusSeeOther)
+		http.Redirect(w, r, "/fest/"+r.PathValue("fest")+"#invites", http.StatusSeeOther)
 		return nil
 	}
 }
@@ -313,14 +313,7 @@ func (s *Server) renderInviteMessage(w http.ResponseWriter, r *http.Request, fes
 func hostDashInvitesSection(data hostFestDashData, ref string) *dopeui.Element {
 	s := dopestrings.Default
 	synch := data.Kind == multifest.Synch
-	lead := s.Host.Invites.Lead()
-	switch {
-	case synch:
-		lead = s.Host.Invites.LeadSynch()
-	case len(data.MultiFestVenues) > 0:
-		lead = s.Host.Invites.LeadVenues()
-	}
-	sect := []dopeui.Item{dopeui.ID("invites"), dopeui.Subhead(dopeui.Text(s.Host.Invites.Subhead())), dopeui.Hint(dopeui.Text(lead))}
+	sect := []dopeui.Item{dopeui.ID("invites"), dopeui.Subhead(dopeui.Text(s.Host.Invites.Subhead()))}
 	if text := venueInviteLines(data.Invites); text != "" {
 		sect = append(sect, dopeui.Row(dopeui.Button(dopeui.Data("copy", text), dopeui.Data("copied", s.Host.Invites.CopiedNotice()),
 			dopeui.Text(s.Host.Invites.CopyVenues()))))
@@ -360,12 +353,11 @@ func hostDashInvitesSection(data hostFestDashData, ref string) *dopeui.Element {
 	}
 	if data.Contested {
 		opens = append(opens, dopeui.Option(dopeui.Value(opensJury), dopeui.Text(s.Host.Invites.JuryOption())))
-		sect = append(sect, dopeui.Hint(dopeui.Text(s.Host.Invites.JuryHint())))
 	}
 	ttl := func(hours int, label string) *dopeui.Element {
 		return dopeui.Option(dopeui.Value(strconv.Itoa(hours)), dopeui.Text(label))
 	}
-	sect = append(sect, dopeui.Form(dopeui.DirCol, dopeui.Method("post"), dopeui.Action("/host/fest/"+ref+"/invites#invites"), dopeui.Autocomplete("off"),
+	sect = append(sect, dopeui.Form(dopeui.DirCol, dopeui.Method("post"), dopeui.Action("/fest/"+ref+"/invites#invites"), dopeui.Autocomplete("off"),
 		dopeui.Field(dopeui.Label(opensLabel), dopeui.Selectfield(opens...)),
 		dopeui.Field(dopeui.Label(s.Host.Invites.LabelLabel()),
 			dopeui.Textfield(dopeui.Name("label"), dopeui.Maxlength(strconv.Itoa(invitelink.MaxLabelRunes)), dopeui.Placeholder(s.Host.Invites.LabelPlaceholder()))),
@@ -430,7 +422,7 @@ func inviteRow(inv festInvite, ref string) *dopeui.Element {
 	case inv.Jury:
 		kind = juryInvites
 	}
-	base := "/host/fest/" + ref + "/" + kind.path + "/" + idstr.Format(inv.ID)
+	base := "/fest/" + ref + "/" + kind.path + "/" + idstr.Format(inv.ID)
 	var buttons []dopeui.Item
 	if active {
 		buttons = append(buttons, dopeui.Form(dopeui.Method("post"), dopeui.Action(base+"/revoke"), dopeui.Data("confirm", s.Host.Invites.RevokeConfirm()),
@@ -492,7 +484,7 @@ func (s *Server) HandleJoin(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) hostGameURL(ctx context.Context, festID, gameID int64) string {
-	return "/host/fest/" + s.festRefOrID(ctx, festID) + "/game/" + s.gameRefOrID(ctx, gameID) + "/"
+	return "/fest/" + s.festRefOrID(ctx, festID) + "/game/" + s.gameRefOrID(ctx, gameID) + "/"
 }
 
 // renderJoin draws the join page for the link's state as this user sees it;

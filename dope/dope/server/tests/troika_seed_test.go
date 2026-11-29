@@ -41,18 +41,18 @@ insert into fest_teams(fest_id, name, city, position, number) values(?, ?, 'Го
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 		resp := httptest.NewRecorder()
-		srv.HostPageServer().HandleHostRouter(resp, req)
+		srv.HandleFestRouter(resp, req)
 		return resp
 	}
 	lines := "Ромашка: Иван Иванов, Пётр Петров\nЛютик: Сидор Сидоров, Фома Фомин\n" +
 		"Василёк: Лука Лукин, Марк Марков\nПо коням: Олег Олегов, Глеб Глебов\n"
-	if resp := post(fmt.Sprintf("/host/fest/%d/troikas", festID), url.Values{"mode": {"lines"}, "lines": {lines}}); resp.Code >= 400 ||
+	if resp := post(fmt.Sprintf("/fest/%d/troikas", festID), url.Values{"mode": {"lines"}, "lines": {lines}}); resp.Code >= 400 ||
 		strings.Contains(resp.Body.String(), "уже занято") {
 		t.Fatalf("add troikas: %d %s", resp.Code, resp.Body.String())
 	}
 	createGame := func(form url.Values) int64 {
 		t.Helper()
-		if resp := post(fmt.Sprintf("/host/fest/%d/game/new", festID), form); resp.Code != http.StatusSeeOther {
+		if resp := post(fmt.Sprintf("/fest/%d/game/new", festID), form); resp.Code != http.StatusSeeOther {
 			t.Fatalf("create game status = %d, body %s", resp.Code, resp.Body.String())
 		}
 		var id int64
@@ -277,11 +277,11 @@ func TestTroikaMayShareARatingTeamsName(t *testing.T) {
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 		resp := httptest.NewRecorder()
-		srv.HostPageServer().HandleHostRouter(resp, req)
+		srv.HandleFestRouter(resp, req)
 		return resp
 	}
 	dsl := "[defaults]\nquestions: 5\n\n[init]\nseed: random\n\n[scheme]\nkind: roundrobin\ngroup_size: 4\n"
-	if resp := post(fmt.Sprintf("/host/fest/%d/game/new", festID), url.Values{"game_type": {"brain"}, "brain_dsl": {dsl}}); resp.Code != http.StatusSeeOther {
+	if resp := post(fmt.Sprintf("/fest/%d/game/new", festID), url.Values{"game_type": {"brain"}, "brain_dsl": {dsl}}); resp.Code != http.StatusSeeOther {
 		t.Fatalf("brain: %d %s", resp.Code, resp.Body.String())
 	}
 	var brainID int64
@@ -290,12 +290,12 @@ func TestTroikaMayShareARatingTeamsName(t *testing.T) {
 		t.Fatalf("brain seed: %d %s", resp.Code, resp.Body.String())
 	}
 
-	resp := post(fmt.Sprintf("/host/fest/%d/troikas", festID), url.Values{"mode": {"lines"}, "lines": {"По коням: Олег Олегов, Глеб Глебов\n"}})
+	resp := post(fmt.Sprintf("/fest/%d/troikas", festID), url.Values{"mode": {"lines"}, "lines": {"По коням: Олег Олегов, Глеб Глебов\n"}})
 	if strings.Contains(resp.Body.String(), "уже") {
 		t.Fatalf("a troika named like a rating team was refused")
 	}
 	// Two troikas of one name are still refused.
-	resp = post(fmt.Sprintf("/host/fest/%d/troikas", festID), url.Values{"mode": {"lines"}, "lines": {"По коням: Ян Янов, Ум Умов\n"}})
+	resp = post(fmt.Sprintf("/fest/%d/troikas", festID), url.Values{"mode": {"lines"}, "lines": {"По коням: Ян Янов, Ум Умов\n"}})
 	if !strings.Contains(resp.Body.String(), "уже есть") {
 		t.Fatalf("a second troika «По коням» was accepted")
 	}

@@ -2,11 +2,11 @@ package hostpages
 
 import (
 	"net/http"
+	"net/url"
 	"strings"
 
-	"dope/dope/domain/core"
-	"dope/dope/domain/games"
 	"dope/dope/domain/multifest"
+	"dope/dope/platform/roles"
 	"dope/dope/storage/festaccess"
 	"dope/dope/web/pages"
 	"dope/dope/web/route"
@@ -14,17 +14,33 @@ import (
 	dopestrings "dope/i18nstrings"
 )
 
-// HandleHostRouter serves /host/…: every page as one row of the table below.
-func (s *Server) HandleHostRouter(w http.ResponseWriter, r *http.Request) {
-	if strings.TrimPrefix(r.URL.Path, "/host/") == "" {
-		http.Redirect(w, r, "/host", http.StatusSeeOther)
-		return
+// HandleHostRedirect answers /host and /host/…, where the host pages used to
+// live: the same page without the prefix, for good. A host's page and a
+// viewer's are one address now; who sees what is the session's business.
+// 308 keeps a form's POST a POST.
+func (s *Server) HandleHostRedirect(w http.ResponseWriter, r *http.Request) {
+	target := strings.TrimPrefix(r.URL.Path, "/host")
+	if target == "" || target == "/" {
+		target = "/"
 	}
-	s.routes().Mux.ServeHTTP(w, r)
+	if r.URL.RawQuery != "" {
+		target += "?" + r.URL.RawQuery
+	}
+	http.Redirect(w, r, target, http.StatusPermanentRedirect)
 }
 
-// routes is the /host/ table. The host pages' denial policy: no session or no
-// role on the fest sends the visitor back to /host; the wrong role is a 403.
+// HostRoute is the host pages' table, when the request names one of its
+// pages: the server's /fest/ router asks here first and serves the viewer's
+// pages otherwise. The table serves the request itself (ServeMux.ServeHTTP),
+// which is what sets the path's {fest} and {game} values.
+func (s *Server) HostRoute(r *http.Request) (http.Handler, bool) {
+	_, pattern := s.routes().Mux.Handler(r)
+	return s.routes().Mux, pattern != ""
+}
+
+// routes is the host pages' table. Their denial policy: no session sends the
+// visitor to log in and back; no role on the fest is a 404, as for a page that
+// is not there; the wrong role is a 403.
 func (s *Server) routes() *route.Table {
 	s.once.Do(func() { s.table = s.buildRoutes() })
 	return s.table
@@ -32,8 +48,10 @@ func (s *Server) routes() *route.Table {
 
 func (s *Server) denyHost(w http.ResponseWriter, r *http.Request, d route.Denial) {
 	switch d {
-	case route.NoSession, route.NoRole:
-		http.Redirect(w, r, "/host", http.StatusSeeOther)
+	case route.NoSession:
+		http.Redirect(w, r, "/login?next="+url.QueryEscape(r.URL.RequestURI()), http.StatusSeeOther)
+	case route.NoRole:
+		http.NotFound(w, r)
 	case route.Forbidden:
 		s.renderForbidden(w, r, dopestrings.Default.Host.Forbidden.Note())
 	default:
@@ -54,7 +72,7 @@ func (s *Server) toVenues(w http.ResponseWriter, r *http.Request, err error) err
 	if err != nil {
 		return err
 	}
-	http.Redirect(w, r, "/host/fest/"+r.PathValue("fest")+"#venues", http.StatusSeeOther)
+	http.Redirect(w, r, "/fest/"+r.PathValue("fest")+"#venues", http.StatusSeeOther)
 	return nil
 }
 
@@ -77,13 +95,13 @@ func (s *Server) renderForbidden(w http.ResponseWriter, r *http.Request, note st
 		dopeui.Title(str.Host.Forbidden.Title()), dopeui.PagePublic,
 		dopeui.Publictopbar(pages.Trail(pages.HostCrumbs(), str.Host.Forbidden.Title())),
 		dopeui.Section(dopeui.Subhead(dopeui.Text(str.Host.Forbidden.Heading())), dopeui.Hint(dopeui.Text(note)),
-			dopeui.Row(dopeui.Button(dopeui.Href("/host/fest/"+r.PathValue("fest")), dopeui.Text(str.Host.Forbidden.OpenFest())))),
+			dopeui.Row(dopeui.Button(dopeui.Href("/fest/"+r.PathValue("fest")), dopeui.Text(str.Host.Forbidden.OpenFest())))),
 	)}}, http.StatusForbidden)
 }
 
 func (s *Server) buildRoutes() *route.Table {
 	t := route.New(s.h.Engine(), s.denyHost)
-	const fest, game = "/host/fest/{fest}", "/host/fest/{fest}/game/{game}"
+	const fest, game = "/fest/{fest}", "/fest/{fest}/game/{game}"
 	page := func(f func(http.ResponseWriter, *http.Request, int64)) route.Handler {
 		return func(w http.ResponseWriter, r *http.Request, sc route.Scope) error { f(w, r, sc.FestID); return nil }
 	}
@@ -99,19 +117,8 @@ func (s *Server) buildRoutes() *route.Table {
 			return nil
 		}
 	}
-	t.Handle("POST /host/fest", route.Session, func(w http.ResponseWriter, r *http.Request, sc route.Scope) error {
+	t.Handle("POST /fest", route.Session, func(w http.ResponseWriter, r *http.Request, sc route.Scope) error {
 		s.handleHostCreateFest(w, r, sc.User)
-		return nil
-	})
-	t.Handle("GET "+fest, route.Member, func(w http.ResponseWriter, r *http.Request, sc route.Scope) error {
-		// A host of one venue works on that venue's page alone.
-		if venues, all, err := festaccess.RosterVenues(r.Context(), s.h.Engine().DB, sc.FestID, sc.User.UserID, sc.Role); err != nil {
-			return err
-		} else if !all && len(venues) == 1 {
-			http.Redirect(w, r, venuePageURL(r.PathValue("fest"), venues[0]), http.StatusSeeOther)
-			return nil
-		}
-		s.renderHostFestDashboard(w, r, sc.FestID, hostDashMessages{})
 		return nil
 	})
 	t.Handle("POST "+fest, route.Manager, page(s.handleHostUpdateFest))
@@ -145,25 +152,6 @@ func (s *Server) buildRoutes() *route.Table {
 	// A Troika game's troikas (ADR-0038).
 	t.Handle("GET "+game+"/troikas", route.Manager, gamePage(s.renderHostGameTroikas))
 	t.Handle("POST "+game+"/troikas", route.Manager, gamePage(s.handleHostSaveGameTroikas))
-	t.Handle("GET "+fest+"/numbers", route.Roster, func(w http.ResponseWriter, r *http.Request, sc route.Scope) error {
-		// A venue numbers its teams on its own page.
-		if venue, _, err := s.pages().NumbersVenue(r, sc); err != nil {
-			return err
-		} else if venue > 0 {
-			http.Redirect(w, r, venuePageURL(r.PathValue("fest"), venue), http.StatusSeeOther)
-			return nil
-		}
-		if synch, err := s.isSynch(r, sc); err != nil || synch {
-			return s.toVenues(w, r, err)
-		}
-		s.pages().RenderHostFestNumbers(w, r, sc, "", "", nil)
-		return nil
-	})
-	t.Handle("POST "+fest+"/numbers", route.Roster, s.notSynch(s.pages().HandleHostSaveFestNumbers))
-	t.Handle("POST "+fest+"/numbers/auto", route.Roster, s.notSynch(s.pages().HandleHostAutoFestNumbers))
-	t.Handle("POST "+fest+"/numbers/clear", route.Roster, s.notSynch(s.pages().HandleHostClearFestNumbers))
-	t.Handle("POST "+fest+"/numbers/import/match", route.Roster, s.notSynch(s.pages().HandleHostFestNumbersImportMatch))
-	t.Handle("POST "+fest+"/numbers/import/apply", route.Roster, s.notSynch(s.pages().HandleHostFestNumbersImportApply))
 	t.Handle("GET "+fest+"/rating/import", route.Manager, page(func(w http.ResponseWriter, r *http.Request, id int64) { s.renderHostRatingImportPage(w, r, id, "", "") }))
 	t.Handle("POST "+fest+"/rating/import", route.Manager, page(s.handleHostImportRatingRoster))
 	t.Handle("POST "+fest+"/rating/undo", route.Manager, page(s.handleHostUndoRatingImport))
@@ -177,48 +165,32 @@ func (s *Server) buildRoutes() *route.Table {
 		s.pages().RenderGameJournal(w, r, id, gid, "", "")
 	}))
 	t.Handle("POST "+fest+"/audit/{game}/revert", route.Manager, gamePage(s.pages().HandleGameRevert))
-	// /host/fest/{id}/game/{gid}[/...] → the game page (ek/od/si/brain) for hosts.
-	t.Handle("GET "+fest+"/game/{rest...}", route.Member, s.serveHostGamePage)
 	return t
 }
 
-func (s *Server) serveHostGamePage(w http.ResponseWriter, r *http.Request, sc route.Scope) error {
-	parts := append([]string{"game"}, strings.Split(strings.TrimSuffix(r.PathValue("rest"), "/"), "/")...)
-	if !route.GamePagePath(parts, true) {
-		return route.NotFound
+// ServeFestDashboard is a fest's page as its organizers see it, when the
+// visitor is one: the dashboard, or a host of one venue's venue page. served
+// is false for anyone else, who sees the public page.
+func (s *Server) ServeFestDashboard(w http.ResponseWriter, r *http.Request, sc route.Scope) (served bool, err error) {
+	user, ok := s.h.Engine().LookupSession(r)
+	if !ok {
+		return false, nil
 	}
-	if route.RedirectToGamePage(w, r, "/host/fest/"+r.PathValue("fest"), parts, false) {
-		return nil
+	role, err := festaccess.FestUserRoleFromQuery(r.Context(), s.h.Engine().DB, sc.FestID, user.UserID)
+	if err != nil || role == "" {
+		return false, nil
 	}
-	gameID, err := s.h.ResolveGameID(r.Context(), sc.FestID, parts[1])
-	if err != nil || gameID <= 0 {
-		return route.NotFound
-	}
-	var gameType string
-	if err := s.h.Engine().DB.QueryRowContext(r.Context(), `select game_type from games where id = ? and fest_id = ?`, gameID, sc.FestID).Scan(&gameType); err != nil {
-		return err
-	}
-	// A host an admin limited to other Games watches this one as a viewer: the
-	// same page under /fest, where nothing is editable, rather than an editor
-	// whose every write would be refused.
-	may, err := festaccess.MayRunGame(r.Context(), s.h.Engine().DB, sc.FestID, gameID, sc.User.UserID, sc.Role)
+	venues, all, err := festaccess.RosterVenues(r.Context(), s.h.Engine().DB, sc.FestID, user.UserID, role)
 	if err != nil {
-		return err
+		return false, err
 	}
-	if !may {
-		// A host of a venue enters its sheet of the whole fest's Game.
-		sc.GameID = gameID
-		sheets, err := route.SheetVenues(r.Context(), s.h.Engine().DB, sc)
-		if err != nil {
-			return err
-		}
-		may = len(sheets) > 0
+	if !all && len(venues) == 1 {
+		http.Redirect(w, r, venuePageURL(r.PathValue("fest"), venues[0]), http.StatusSeeOther)
+		return true, nil
 	}
-	if !may {
-		http.Redirect(w, r, "/fest/"+r.PathValue("fest")+"/"+strings.Join(parts, "/"), http.StatusSeeOther)
-		return nil
+	if !roles.CanManageFest(role) {
+		return false, nil
 	}
-	scope := core.FestScope{FestID: sc.FestID, GameID: gameID}
-	s.h.ServeGameHTMLWithInit(w, r, games.Get(gameType).Page, scope)
-	return nil
+	s.renderHostFestDashboard(w, r, sc.FestID, hostDashMessages{})
+	return true, nil
 }

@@ -44,6 +44,11 @@
   --sheet-corner-col: 56px;
   --sheet-corner-row: 32px;
   --row-marker-col: 12px;
+  --row-dates-w: 7.5rem;
+  /* A phone's game header: the trail's and the sheet picker's heights,
+     which with the gap between them make the buttons' height. */
+  --phone-crumbs-h: 16px;
+  --phone-picker-h: 20px;
   /* How far the cue that a sheet has scrolled under its pinned columns
      reaches past their edge. */
   --pin-fade-w: 28px;
@@ -183,14 +188,48 @@
   pointer-events: none;
 }
 
+/* A clipped name that is a link, opened by a click: the popover holds the
+   link, so it takes the click that follows it (widgets.ts, onClick). */
+.floating-name-popover.pinned {
+  pointer-events: auto;
+}
+
+.floating-name-popover.pinned a {
+  color: var(--blue);
+}
+
 /* One-line chrome text — headers, badges, previews — soft-clips: the mask
    bites only when the content reaches the edge, so long text fades where an
    «…» used to sit. Table names get the full fade+popover treatment instead. */
 .battle-title,
-.numbers-import-raw,
 .public-top h1 {
   -webkit-mask-image: linear-gradient(to right, var(--paper) calc(100% - var(--inline-fade-width)), transparent);
   mask-image: linear-gradient(to right, var(--paper) calc(100% - var(--inline-fade-width)), transparent);
+}
+
+/* A fest of the home page the visitor runs: its title, the glyph and its
+   dates each keep a column of their own, so a long title wraps inside its
+   column and the glyphs and dates of all such rows line up. */
+.list-row:has(.row-mark) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto var(--row-dates-w);
+  align-items: center;
+}
+
+.list-row .row-mark {
+  display: inline-flex;
+  color: var(--muted);
+}
+
+.list-row:has(.row-mark) > .muted {
+  text-align: right;
+}
+
+/* The switch between a page as its host sees it and as a viewer does: at
+   the end of a page's bar, by the game header's sync dot. */
+.public-top .view-switch {
+  flex: 0 0 auto;
+  margin-left: auto;
 }
 
 .list-action-row {
@@ -221,83 +260,36 @@
   .list-action-row .list-row {
     flex-basis: 100%;
   }
+
+  /* a row dragged by its handle keeps the handle beside its link */
+  .list-action-row:has([data-reorder-handle]) .list-row {
+    flex-basis: calc(100% - var(--control-h) - var(--space-2));
+  }
+}
+
+/* The handle a list row is dragged into order by (list-reorder.ts): the
+   pointer drags it, so the page must not scroll under a finger on it. */
+.action-icon[data-reorder-handle] {
+  align-self: center;
+  cursor: grab;
+  touch-action: none;
+}
+
+.list-action-row.is-dragging {
+  position: relative;
+  z-index: 1;
+  box-shadow: var(--shadow-modal);
+  border-radius: var(--radius-md);
+}
+
+.list-action-row.is-dragging [data-reorder-handle] {
+  cursor: grabbing;
 }
 
 .game-type-fieldset {
   margin: 0;
   padding: 0;
   border: 0;
-}
-
-.number-form { gap: var(--space-3); }
-
-.number-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.number-row {
-  display: grid;
-  grid-template-columns: 4.5em 1fr;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.number-row-num,
-.number-row-team {
-  font-size: var(--text-base);
-  min-height: 36px;
-  padding: 8px 12px;
-  border-radius: var(--radius-md);
-  border: 1px solid transparent;
-  color: var(--text);
-  outline: 0;
-  font-family: inherit;
-  display: flex;
-  align-items: center;
-}
-
-.number-row-num {
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  width: 100%;
-  justify-content: flex-end;
-}
-
-.number-row-team {
-  text-align: left;
-}
-
-/* Default view: number is passive (gray flat), team name looks like a white card. */
-.number-form .number-row-num {
-  background: var(--structure);
-  border-color: transparent;
-}
-
-.number-form .number-row-team {
-  background: var(--surface);
-  border-color: var(--border);
-}
-
-/* Edit view (Замена номера): swap — number becomes the editable card, team name becomes the gray flat label. */
-.number-form.editing .number-row-num {
-  background: var(--surface);
-  border-color: var(--border);
-}
-
-.number-form.editing .number-row-team {
-  background: var(--structure);
-  border-color: transparent;
-}
-
-.number-row-num:not([readonly]):focus { border-color: var(--blue); }
-
-.numbers-help {
-  margin: 0;
 }
 
 .code-display {
@@ -334,7 +326,9 @@
 
 
 
-.od-header-progress {
+/* «Введён вопрос N» over an ОД's sheet, after its зачёт tabs (od.ts,
+   sheetRow): the header has no room for it on a phone. */
+.od-sheet-progress {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -1924,14 +1918,16 @@ body:not(.embedded-match) .grid-match {
    as wide as its chips and sticks to the frame's left edge. An ОД sheet's
    venue picker and buttons (.sheet-bar) stay put the same way, and wrap
    within the screen, not within the wide sheet under them. */
-.division-chips,
+.division-chips.tabs-segmented,
 .sheet-bar {
   position: sticky;
   left: 0;
   width: max-content;
   max-width: min(100%, calc(100vw - var(--space-4)));
   flex-wrap: wrap;
-  padding: var(--space-2) var(--space-2) var(--space-1);
+  /* No room above: the frame's own padding already sets the row off the
+     header's tab strip, and more read as a gap between the two strips. */
+  padding: 0 var(--space-2) var(--space-1);
 }
 
 /* The numbering guard's message is prose, not a score table: it fits the frame
@@ -2484,7 +2480,7 @@ body:not(.embedded-match) .grid-match {
 /* Over the minefield's detailed sheet the same buttons read across one row. */
 /* Division chips inside a bar with other controls: the bar pads and pins
    the row. */
-.sheet-bar .division-chips {
+.sheet-bar .division-chips.tabs-segmented {
   position: static;
   padding: 0;
 }
@@ -3088,6 +3084,14 @@ body:not(.embedded-match) .grid-match {
    name, and the head's «№» and «Команда» buttons that order the rows. */
 .match-table.multi-table {
   --multi-number-col: calc(3ch + var(--space-1) + var(--space-0-5));
+  /* The team column is as wide as an ОД's «Подробно»: its number and a name. */
+  --team-col: calc(var(--multi-number-col) + var(--od-detailed-name-base-col) + var(--od-detailed-name-extra-col));
+}
+
+@media (max-width: 760px) {
+  .match-table.multi-table {
+    --team-col: calc(var(--multi-number-col) + var(--od-detailed-name-base-col-compact) + var(--od-detailed-name-extra-col));
+  }
 }
 
 .match-table.multi-table .ek-team-cell .od-detailed-team-layout,
@@ -3313,8 +3317,9 @@ body:not(.embedded-match) .grid-match {
   .match-tabs { padding: 2px 0; }
 
   /* The frame sits closer to the screen's edge than the header does, so the
-     bar steps in to line up with the header's tab picker. */
-  .sheet-bar { padding-left: var(--space-3); }
+     bar and the зачёт tabs step in to line up with the header's tab strip. */
+  .sheet-bar,
+  .division-chips.tabs-segmented { padding-left: var(--space-3); }
 
   .match-tab { padding: 4px 10px; font-size: var(--text-xs); }
 
@@ -3578,17 +3583,6 @@ body:not(.embedded-match) .grid-match {
     font-size: var(--text-xs);
   }
 
-  .game-host-top .od-header-progress {
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: start;
-    /* The crumbs come first: the progress takes what they leave and clips
-       there. Without the cap a long game title («Кубок Дружбы») left its
-       column 0px wide and the progress ran past the screen's edge. */
-    max-width: 100%;
-    font-size: var(--text-xs);
-  }
-
   .game-host-top .match-tabs {
     grid-column: 1 / span 2;
     grid-row: 2;
@@ -3600,6 +3594,32 @@ body:not(.embedded-match) .grid-match {
     grid-row: 1 / -1;
     align-self: center;
     justify-self: end;
+  }
+
+  /* The trail and the sheet picker shrink so the two lines together are
+     no taller than the buttons beside them. */
+  .game-host-top:has(.match-tabs:not([hidden]):not(:empty)) {
+    row-gap: var(--space-0-5);
+  }
+
+  .game-host-top .crumbs {
+    height: var(--phone-crumbs-h);
+  }
+
+  .game-host-top .crumb-home .ico {
+    width: var(--phone-crumbs-h);
+    height: var(--phone-crumbs-h);
+  }
+
+  .game-host-top .match-tabs .match-tab.tab-picker {
+    height: var(--phone-picker-h);
+    line-height: calc(var(--phone-picker-h) - 2px);
+  }
+
+  /* The зачёт tabs follow the header with little space between. */
+  .od-page .match-main,
+  .si-page .match-main {
+    padding-top: var(--space-0-5);
   }
 
   /* Stack the viewer count above the sync tick, shrinking both so the pair
@@ -3662,91 +3682,6 @@ body:not(.embedded-match) .grid-match {
     min-width: 0;
   }
 }
-
-/* Mass number import (Импорт номеров) — paste modal + confirmation modal. */
-.numbers-import-dialog {
-  width: min(640px, calc(100vw - var(--space-6)));
-}
-
-.numbers-import-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  max-height: calc(100vh - var(--space-6));
-}
-
-.numbers-import-textarea {
-  width: 100%;
-  resize: vertical;
-  padding: var(--space-2) var(--space-2-5);
-  border: 1px solid var(--action-border);
-  border-radius: var(--radius-sm);
-  background: var(--field-bg);
-  color: var(--text);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-}
-
-.numbers-import-errors {
-  margin: 0;
-  padding-left: 1.2em;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
-.numbers-import-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.numbers-import-row {
-  display: grid;
-  grid-template-columns: 2.5em minmax(0, 1fr) auto minmax(0, 1.4fr) auto;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) 0;
-}
-
-.numbers-import-num {
-  font-weight: var(--fw-bold);
-  text-align: right;
-}
-
-.numbers-import-raw {
-  overflow: hidden;
-  text-overflow: clip;
-  white-space: nowrap;
-}
-
-.numbers-import-arrow {
-  color: var(--muted-light);
-}
-
-.numbers-import-select {
-  width: 100%;
-  min-height: 32px;
-  padding: 4px 6px;
-  border: 1px solid var(--action-border);
-  border-radius: var(--radius-sm);
-  background: var(--field-bg);
-  color: var(--text);
-  font: inherit;
-}
-
-.numbers-import-badge {
-  font-size: var(--text-xs);
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.numbers-import-row.is-fuzzy .numbers-import-badge { color: var(--warn-text); }
-
-.numbers-import-row.is-unmatched .numbers-import-badge { color: var(--muted-light); }
 
 /* Брейн: the бой protocol blocks, mirroring the reference sheet's structure —
    a бой is № | player | mark | mark | player around a running-score header

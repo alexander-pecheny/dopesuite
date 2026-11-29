@@ -111,7 +111,7 @@ func hostTeamsDoc(data hostFestRosterData) *dopeui.Doc {
 	if data.Notice != "" {
 		page = append(page, dopeui.Note(dopeui.Text(data.Notice)))
 	}
-	base, query := "/host/fest/"+ref+"/teams", ""
+	base, query := "/fest/"+ref+"/teams", ""
 	if data.Venue > 0 {
 		query = "?venue=" + idstr.Format(data.Venue)
 	}
@@ -167,15 +167,8 @@ func hostTeamsDoc(data hostFestRosterData) *dopeui.Doc {
 					dopeui.Data("team-edit", idstr.Format(t.ID)))),
 			)...))
 		}
-		if numbered {
-			page = append(page, dopeui.Row(dopeui.Button(dopeui.Href("/host/fest/"+ref+"/numbers"), dopeui.Text(s.Host.Roster.NumbersTools()))))
-		}
 		form := []dopeui.Item{dopeui.DirCol, dopeui.Method("post"), dopeui.Action(base + query), dopeui.Autocomplete("off"), dopeui.Data("dirty-submit", ""),
-			dopeui.Data("unique-values", s.Host.Venue.NumberDuplicate()), refusedForm(data.Numbers != nil),
-			dopeui.Note(dopeui.Text(s.Host.Roster.TeamsEditHint()))}
-		if numbered {
-			form = append(form, dopeui.Note(dopeui.Text(s.Host.Roster.NumbersHint())))
-		}
+			dopeui.Data("unique-values", s.Host.Venue.NumberDuplicate()), refusedForm(data.Numbers != nil)}
 		page = append(page, dopeui.Form(append(form,
 			dopeui.Note(dopeui.Text(s.Host.Roster.FlagsHint())),
 			dopeui.Table(append([]dopeui.Item{dopeui.Scroll()}, rows...)...),
@@ -206,7 +199,7 @@ func hostVenueTeamsTable(teams []hostFestTeam) *dopeui.Element {
 			dopeui.Cell(dopeui.Text(strconv.Itoa(t.Players))),
 		))
 	}
-	return dopeui.Col(dopeui.Note(dopeui.Text(s.Host.Roster.TeamsEditHintVenue())), dopeui.Table(append([]dopeui.Item{dopeui.Scroll()}, rows...)...))
+	return dopeui.Col(dopeui.Table(append([]dopeui.Item{dopeui.Scroll()}, rows...)...))
 }
 
 // teamFlagsField names one team's Flags input; the save handler reads the id
@@ -272,7 +265,7 @@ func hostRatingImportDoc(data hostFestImportData) *dopeui.Doc {
 	if data.RatingID != 0 {
 		sect = []dopeui.Item{
 			dopeui.Note(dopeui.Text(s.Host.Roster.RatingSource(idstr.Format(data.RatingID)))),
-			dopeui.Form(dopeui.DirCol, dopeui.Method("post"), dopeui.Action("/host/fest/"+festRef+"/rating/import"), dopeui.Autocomplete("off"),
+			dopeui.Form(dopeui.DirCol, dopeui.Method("post"), dopeui.Action("/fest/"+festRef+"/rating/import"), dopeui.Autocomplete("off"),
 				dopeui.Note(dopeui.Text(note)),
 				dopeui.Hiddenfield(dopeui.Name("preview"), dopeui.Value("1")),
 				dopeui.Row(dopeui.Button(dopeui.Submit(), dopeui.Text(s.Host.Roster.ImportSubmit()))),
@@ -287,7 +280,7 @@ func hostRatingImportDoc(data hostFestImportData) *dopeui.Doc {
 	}
 	if data.UndoAt != "" && data.Plan == nil {
 		page = append(page, dopeui.Section(
-			dopeui.Form(dopeui.DirCol, dopeui.Method("post"), dopeui.Action("/host/fest/"+festRef+"/rating/undo"), dopeui.Autocomplete("off"),
+			dopeui.Form(dopeui.DirCol, dopeui.Method("post"), dopeui.Action("/fest/"+festRef+"/rating/undo"), dopeui.Autocomplete("off"),
 				dopeui.Note(dopeui.Text(s.Host.Roster.UndoNote(snapshotTime(data.UndoAt)))),
 				dopeui.Row(dopeui.Button(dopeui.Submit(), dopeui.Text(s.Host.Roster.UndoSubmit()))),
 			),
@@ -359,7 +352,7 @@ func hostImportPlanSection(plan imports.ImportPlan, choice imports.RosterChoice,
 			dopeui.Muted(dopeui.Text(strings.Join(kept, "; ")))))
 	}
 	section := []dopeui.Item{dopeui.Subhead(dopeui.Text(s.Host.Roster.PreviewTitle())), dopeui.Col(append([]dopeui.Item{dopeui.SpaceSM}, items...)...)}
-	form := []dopeui.Item{dopeui.DirCol, dopeui.SpaceMD, dopeui.Method("post"), dopeui.Action("/host/fest/" + festRef + "/rating/import"), dopeui.Autocomplete("off")}
+	form := []dopeui.Item{dopeui.DirCol, dopeui.SpaceMD, dopeui.Method("post"), dopeui.Action("/fest/" + festRef + "/rating/import"), dopeui.Autocomplete("off")}
 	for teamID, ratingID := range choice.Merge {
 		form = append(form, dopeui.Hiddenfield(dopeui.Name(rosterChoiceField(teamID)), dopeui.Value(rosterChoiceMerge(ratingID))))
 	}
@@ -397,7 +390,7 @@ func hostImportPlanSection(plan imports.ImportPlan, choice imports.RosterChoice,
 func hostRosterConflictDialog(conflict *imports.RosterConflict, festRef string) *dopeui.Element {
 	s := dopestrings.Default
 	form := []dopeui.Item{
-		dopeui.DirCol, dopeui.SpaceMD, dopeui.Method("post"), dopeui.Action("/host/fest/" + festRef + "/rating/import"), dopeui.Autocomplete("off"),
+		dopeui.DirCol, dopeui.SpaceMD, dopeui.Method("post"), dopeui.Action("/fest/" + festRef + "/rating/import"), dopeui.Autocomplete("off"),
 		dopeui.Subhead(dopeui.Text(s.Host.Roster.ConflictTitle())),
 		dopeui.Note(dopeui.Text(s.Host.Roster.ConflictHint())),
 		// Answered, the import is previewed first, like any other.
@@ -880,7 +873,7 @@ func (s *Server) numberNewTeams(ctx context.Context, festID int64) error {
 	if len(assignments) == 0 {
 		return nil
 	}
-	return s.pages().AssignFestNumbers(ctx, festID, 0, assignments)
+	return s.pages().AssignFestNumbers(ctx, festID, 0, assignments, roster.ResultsTeams)
 }
 
 // importRatingVenues makes the venues a synch fest's tournament has accepted

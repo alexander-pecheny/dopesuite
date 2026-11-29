@@ -31,7 +31,7 @@ func AddMultiGuest(schemeJSON, stateJSON, name string) ([]byte, []byte, error) {
 		number = min(number, p.Number)
 	}
 	next := append(append([]KSIParticipant(nil), participants...), KSIParticipant{Number: number - 1, Name: name})
-	return rewriteMultiParticipants(schemeJSON, state, participants, next)
+	return rewriteMultiParticipants(schemeJSON, state, participants, next, nil)
 }
 
 // RenameMultiGuest renames the guest team numbered number. Its cells and its
@@ -50,7 +50,7 @@ func RenameMultiGuest(schemeJSON, stateJSON string, number int, name string) ([]
 	}
 	next := append([]KSIParticipant(nil), participants...)
 	next[at].Name = name
-	return rewriteMultiParticipants(schemeJSON, state, participants, next)
+	return rewriteMultiParticipants(schemeJSON, state, participants, next, nil)
 }
 
 // RemoveMultiGuest takes the guest team numbered number off the game. A team
@@ -84,7 +84,7 @@ func RemoveMultiGuest(schemeJSON, stateJSON string, number int) ([]byte, []byte,
 			state["declined"] = raw
 		}
 	}
-	return rewriteMultiParticipants(schemeJSON, state, participants, next)
+	return rewriteMultiParticipants(schemeJSON, state, participants, next, nil)
 }
 
 // KeepMultiGuests carries the guest teams of a Multi scheme about to be
@@ -104,7 +104,7 @@ func KeepMultiGuests(oldSchemeJSON string, schemeJSON, stateJSON []byte) ([]byte
 		return nil, nil, err
 	}
 	next := append(append([]KSIParticipant(nil), participants...), guests...)
-	return rewriteMultiParticipants(string(schemeJSON), state, participants, next)
+	return rewriteMultiParticipants(string(schemeJSON), state, participants, next, nil)
 }
 
 func multiGuestDoc(stateJSON string) (map[string]json.RawMessage, []KSIParticipant, error) {

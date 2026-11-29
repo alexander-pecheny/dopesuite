@@ -90,7 +90,7 @@ function fakeShell(viewer) {
     viewerCounter: {setCount() {}},
     recorder: {event: (name, data) => calls.events.push([name, data])},
     renderChrome() {}, refreshLinks() {},
-    presence: {connect: () => calls.presence++, refresh() {}, publish() {}, fromElement() {}},
+    presence: {connect: () => calls.presence++, apply() {}, refresh() {}, publish() {}, fromElement() {}},
   };
 }
 

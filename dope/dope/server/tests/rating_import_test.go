@@ -34,7 +34,7 @@ func TestRemapAnswerMatrixFollowsTeams(t *testing.T) {
 	oldParts := parts(games.KSIParticipant{Number: 1, Name: "A"}, games.KSIParticipant{Number: 2, Name: "B"}, games.KSIParticipant{Number: 3, Name: "C"})
 	newParts := parts(games.KSIParticipant{Number: 3, Name: "C"}, games.KSIParticipant{Number: 2, Name: "B"}, games.KSIParticipant{Number: 9, Name: "D"}) // A removed, D added, reordered
 
-	out := games.RemapAnswerMatrix(old, oldParts, newParts, 5)
+	out := games.RemapAnswerMatrix(old, oldParts, newParts, 5, nil)
 	if len(out) != 3 {
 		t.Fatalf("want 3 rows, got %d: %v", len(out), out)
 	}
@@ -63,7 +63,7 @@ func TestRemapAnswerMatrixDistinguishesDuplicateNamesByNumber(t *testing.T) {
 	oldParts := parts(games.KSIParticipant{Number: 7, Name: "Дубль"}, games.KSIParticipant{Number: 8, Name: "Дубль"})
 	newParts := parts(games.KSIParticipant{Number: 8, Name: "Дубль"}, games.KSIParticipant{Number: 7, Name: "Дубль"}) // swap order
 
-	out := games.RemapAnswerMatrix(old, oldParts, newParts, 5)
+	out := games.RemapAnswerMatrix(old, oldParts, newParts, 5, nil)
 	if out[0][0] != "b" {
 		t.Fatalf("#8's mark should follow it to new index 0, got %q", out[0][0])
 	}
@@ -83,7 +83,7 @@ func TestRemapAnswerMatrixLegacyNameFallback(t *testing.T) {
 	}
 	oldParts := parts(games.KSIParticipant{Number: 0, Name: "A"}, games.KSIParticipant{Number: 0, Name: "B"})
 	newParts := parts(games.KSIParticipant{Number: 2, Name: "B"}, games.KSIParticipant{Number: 1, Name: "A"}) // now numbered, reordered
-	out := games.RemapAnswerMatrix(old, oldParts, newParts, 5)
+	out := games.RemapAnswerMatrix(old, oldParts, newParts, 5, nil)
 	if out[0][0] != "y" {
 		t.Fatalf("B should map by name to new index 0, got %q", out[0][0])
 	}
@@ -95,7 +95,7 @@ func TestRemapAnswerMatrixLegacyNameFallback(t *testing.T) {
 func TestRemapAnswerMatrixLegacyNoParticipantsResizesPositionally(t *testing.T) {
 	t.Parallel()
 	old := [][]string{{"a"}, {"b"}}
-	out := games.RemapAnswerMatrix(old, nil, parts(games.KSIParticipant{Number: 0, Name: "X"}, games.KSIParticipant{Number: 0, Name: "Y"}, games.KSIParticipant{Number: 0, Name: "Z"}), 2)
+	out := games.RemapAnswerMatrix(old, nil, parts(games.KSIParticipant{Number: 0, Name: "X"}, games.KSIParticipant{Number: 0, Name: "Y"}, games.KSIParticipant{Number: 0, Name: "Z"}), 2, nil)
 	if len(out) != 3 || out[0][0] != "a" || out[1][0] != "b" || out[2][0] != "" {
 		t.Fatalf("no old participants should resize positionally: %v", out)
 	}

@@ -436,7 +436,7 @@ func GamePageTarget(parts []string) (suffix string, ok bool) {
 }
 
 // RedirectToGamePage sends an old game sub-path (GamePageTarget) to the game
-// page under prefix ("/fest/x" or "/host/fest/x"), keeping the lockdown's
+// page under prefix ("/fest/x" or "/fest/x"), keeping the lockdown's
 // /static handle.
 func RedirectToGamePage(w http.ResponseWriter, r *http.Request, prefix string, parts []string, static bool) bool {
 	suffix, ok := GamePageTarget(parts)
@@ -566,4 +566,10 @@ const TrustedOriginHostsEnv = "DOPE_TRUSTED_ORIGIN_HOSTS"
 // false when it fails.
 func SameOriginUnsafe(w http.ResponseWriter, r *http.Request) bool {
 	return sameorigin.Guard(w, r, os.Getenv(TrustedOriginHostsEnv))
+}
+
+// ViewerPreview says a host asked to see a page as a viewer does (?viewer=1):
+// the page leaves out everything only a host sees.
+func ViewerPreview(r *http.Request) bool {
+	return r.URL.Query().Get("viewer") == "1"
 }

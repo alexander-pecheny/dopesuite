@@ -14,12 +14,12 @@ entered = 'Введён вопрос {{.n}}'
 [invert]
 # The floating yin-yang button flipping the active entry column's marks: its
 # tooltip and aria-label.
-label = "Инвертировать"
+label = "Поменять отметки в столбце на обратные"
 
 [guard]
 # The numbering guard replacing the entry sheet while a team lacks a number:
 # the lead, then the phrase — a link on the host page, plain text for a viewer.
-lead = "Чтобы ввод работал, надо заполнить "
+lead = "Чтобы вносить ответы, заполните "
 numbers = "номера команд"
 # The same in a venue's Game, whose teams and numbers are on the venue's page.
 lead_venue = "Сначала добавьте команды и их номера "
@@ -113,14 +113,14 @@ card = "Лист"
 # The tie-break columns, short in the head: tours in which the player's table
 # took this many; the tooltip says it in full.
 tours_took = 'по {{.n}}'
-tours_took_hint = 'Туров, в которых стол игрока взял {{.n}}'
+tours_took_hint = 'Туров, в которых стол игрока набрал {{.n}}'
 # A tour's cell tooltip: the table the card sent the player to.
 at_table = 'Стол {{.n}}'
 # Nobody registered yet.
 empty = "Игроков пока нет."
 # The players tab: the add row, its fields and buttons.
 name_placeholder = "Фамилия Имя"
-team_placeholder = "Команда на фестивале"
+team_placeholder = "Команда в фесте"
 add = "Добавить"
 remove = 'Убрать: {{.name}}'
 print = "Печать маршрутных листов"
@@ -130,9 +130,9 @@ blank_count = "Сколько пустых листов напечатать"
 # The name line on a blank card, filled in by hand.
 card_name_line = "Фамилия, имя: ______________________"
 # Refusals of the add row.
-name_required = "Нужны имя и фамилия игрока."
+name_required = "Впишите имя и фамилию игрока."
 card_taken = 'Лист № {{.n}} уже выдан: {{.name}}.'
-card_invalid = "Номер листа — целое число от 1."
+card_invalid = "Номер листа должен быть целым числом от 1."
 # A card past what the tables tell apart: with n tables there are n² routes.
 card_too_high = 'Столов {{.n}}, поэтому листов не больше {{.max}}.'
 # The route cards, one per player, printed from the players tab.
@@ -165,13 +165,13 @@ all = "Все площадки"
 # after the game (dope/dope/domain/contested and od.ts).
 # The errors a host or the jury reads under a refused save.
 no_such_number = "В игре нет команды с таким номером"
-answer_required = "Нужны номер вопроса и текст ответа"
+answer_required = "Впишите номер вопроса и ответ"
 status_invalid = "Решение бывает только «принят», «отклонён» или «не рассмотрен»"
 save_failed = "Не удалось сохранить спорный ответ"
 # The button over the entry sheet, and the dialog it opens.
 add = "Добавить спорный"
 # The same button when the selected cell already holds one.
-edit = "Редактировать спорный"
+edit = "Изменить спорный"
 dialog_title = "Спорный ответ"
 # In a synch fest the team numbers are the venue's.
 dialog_title_venue = 'Спорный ответ, {{.venue}}'

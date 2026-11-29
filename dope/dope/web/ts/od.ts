@@ -117,7 +117,6 @@ const odRoot = document.getElementById("odTable") as HTMLElement;
 const odTabsRoot = document.getElementById("odTabs") as HTMLElement;
 const statusNode = document.getElementById("status");
 const pageHeading = document.querySelector(".host-top h1");
-const progressNode = document.getElementById("odProgress");
 const breadcrumbsNode = document.getElementById("gameBreadcrumbs");
 
 const entryModel = DopeEntryModel;
@@ -591,7 +590,11 @@ function tourSumsForTeam(teamIndex: number, stats: QuestionStat[] = questionStat
   return minus ? minusScore(teamIndex, stats, minus).tourPoints : od.tourSumsForTeam(stats, teamIndex, tourLengths);
 }
 function teamWrongOnQuestion(teamIndex: number, qIndex: number, stats: QuestionStat[] = questionStats()): boolean { return od.teamWrongOnQuestion(stats, teamIndex, qIndex); }
-function ratingForTeam(teamIndex: number, stats: QuestionStat[] = questionStats()): number { return od.ratingForTeam(state, stats, teamIndex); }
+function ratingForTeam(teamIndex: number, stats: QuestionStat[] = questionStats()): number { return od.ratingForTeam(state, stats, teamIndex, outsideRows()); }
+
+// outsideRows is the rows of the teams this game ranks out of competition,
+// which the rating leaves out.
+function outsideRows(): Set<number> { return od.outsideRows(state, fest?.outsideDivisions); }
 // What breaks a tie on the total: in a minus game its own tiebreakers first
 // (od.minusTiebreak), then the shootout.
 function shootoutTiebreakForTeam(teamIndex: number): number[] {
@@ -694,7 +697,7 @@ function invalidateShootoutCaches(): void {
 function numbersPageURL(): string {
   if (!route.festID) return "#";
   const venue = gameVenue(gameInit) || (od.isSynch(docState) ? {id: sheetVenue, title: "", gameLabel: ""} : null);
-  return venue ? venuePageURL(route.festID, venue) : `/host/fest/${route.festID}/numbers`;
+  return venue ? venuePageURL(route.festID, venue) : "#entrants";
 }
 
 function invalidateTabCache(...tabs: string[]): void {
@@ -792,10 +795,7 @@ function getTabPane(tab: string): HTMLElement {
       pane.appendChild(bar);
     }
   }
-  if (tab === "results" || tab === "detailed") {
-    const chips = sheetChips(tab);
-    if (chips) pane.appendChild(chips);
-  }
+  if (tab === "results" || tab === "detailed") pane.appendChild(sheetRow(tab));
   pane.appendChild(node);
   tabCache.set(tab, pane);
   return pane;
@@ -837,10 +837,20 @@ function toggleResultsShootout(roundIndex: number): void {
   render();
 }
 
-function updateHeaderProgress(): void {
-  if (!progressNode) return;
+// progressText is the last question entered, or that nothing is entered yet.
+function progressText(): string {
   const lastQ = lastEnteredQuestion();
-  progressNode.textContent = lastQ ? S.od.progress.entered(String(lastQ)) : S.od.progress.notStarted();
+  return lastQ ? S.od.progress.entered(String(lastQ)) : S.od.progress.notStarted();
+}
+
+// updateHeaderProgress writes the progress into every sheet row that shows
+// it (sheetRow), the cached panes' too.
+function updateHeaderProgress(): void {
+  const text = progressText();
+  for (const node of document.querySelectorAll<HTMLElement>("[data-od-progress]")) node.textContent = text;
+  for (const pane of tabCache.values()) {
+    for (const node of pane.querySelectorAll<HTMLElement>("[data-od-progress]")) node.textContent = text;
+  }
 }
 
 function renderTabs(): void {
@@ -2574,6 +2584,25 @@ function sheetChips(tab: string): HTMLElement | null {
   return bar;
 }
 
+// sheetRow is the row over the standings and the detailed sheet: its chips
+// and controls (sheetChips), then how far the game has got.
+function sheetRow(tab: string): HTMLElement {
+  const progress = document.createElement("span");
+  progress.className = "od-sheet-progress";
+  progress.dataset.odProgress = "";
+  progress.textContent = progressText();
+  const chips = sheetChips(tab);
+  if (chips?.classList.contains("sheet-bar")) {
+    chips.appendChild(progress);
+    return chips;
+  }
+  const bar = document.createElement("div");
+  bar.className = "sheet-bar u-row u-gap-sm u-align-center";
+  if (chips) bar.appendChild(chips);
+  bar.appendChild(progress);
+  return bar;
+}
+
 // mpAnswerCell is one question of a team as the host enters it: the mark as
 // entered, whether or not the team's tour is ticked.
 function mpAnswerCell(teamIndex: number, qIndex: number, row: number, first: boolean): CellSpec {
@@ -3331,7 +3360,7 @@ function populateScreenRows(wrapper: ScreenWrapper): void {
   const tiebreaks = state.teams.map((_, i) => shootoutTiebreakForTeam(i));
   const tourTotals = state.teams.map((_, i) => tourSumsForTeam(i, stats));
   const tourIndex = currentTourIndex();
-  const tourStarted = tourIndex >= 0 && tourHasStarted(tourIndex);
+  const tourStarted = tourIndex >= 0 && tourHasStarted(tourIndex, stats);
 
   const sortKeys = standingOrder(totals, tiebreaks);
 
@@ -3464,9 +3493,10 @@ function buildResultsTableInner(): HTMLTableElement {
     state.shootoutRounds.map((__, roundIndex) => shootoutRoundTotalForTeam(teamIndex, roundIndex)));
   const tiebreaks = state.teams.map((_, i) => shootoutTiebreakForTeam(i));
   const ratings = state.teams.map((_, i) => ratingForTeam(i, stats));
+  const outsiders = outsideRows();
   const tourTotals = state.teams.map((_, i) => tourSumsForTeam(i, stats));
   const tourStarts = tourStartIndexes();
-  const tourStarted = tourLengths.map((_, tourIndex) => tourHasStarted(tourIndex));
+  const tourStarted = tourLengths.map((_, tourIndex) => tourHasStarted(tourIndex, stats));
   const shootoutRoundCount = state.shootoutRounds.length;
 
   const sortKeys = standingOrder(totals, tiebreaks);
@@ -3548,7 +3578,7 @@ function buildResultsTableInner(): HTMLTableElement {
           }
         }
       }
-      tr.appendChild(td(ratings[index], "results-num"));
+      tr.appendChild(td(outsiders.has(index) ? "" : ratings[index], "results-num"));
       tbody.appendChild(tr);
     });
   });
@@ -3631,11 +3661,14 @@ function tourStartIndexes(): number[] {
   return starts;
 }
 
-function tourHasStarted(tourIndex: number): boolean {
+// tourHasStarted says a question of the tour is completed, as questionStats
+// reckons it: in a minus game (the minefield) by the teams' ticks, since
+// state.completed says nothing there.
+function tourHasStarted(tourIndex: number, stats: QuestionStat[] = questionStats()): boolean {
   const start = tourStartIndexes()[tourIndex] || 0;
   const end = start + (tourLengths[tourIndex] || 0);
   for (let q = start; q < end; q++) {
-    if (state.completed[q]) return true;
+    if (stats[q]?.completed) return true;
   }
   return false;
 }

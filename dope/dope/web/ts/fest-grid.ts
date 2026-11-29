@@ -153,6 +153,9 @@ export interface FestGridOptions {
   // scheme passes it, so a slot that names a Match outside the slice still
   // reads its default "Match BU" label.
   letters?: Map<string, string>;
+  // editVenue opens a bout's venue dialog (its room, hosts and start time);
+  // a host's grid offers it on the bout's card.
+  editVenue?: (code: string, title: string) => void;
 }
 
 // A drawn grid: its root, its Blocks of Groups (re-shaped to the screen on
@@ -967,7 +970,7 @@ function matchInfoButton(match: FestGridMatch, venue: Venue | null, ctx: PaintCo
 // full, its bracket, when and where it is played, and the way to it.
 function matchCard(match: FestGridMatch, venue: Venue | null, ctx: PaintContext, startsAt?: string): HTMLElement {
   const card = document.createElement("div");
-  card.className = "popover grid-match-card u-col u-gap-xs";
+  card.className = "popover grid-match-card u-col u-gap-xs u-align-start";
   card.setAttribute("role", "dialog");
   const title = fullMatchLabel(match, ctx.letters);
   card.setAttribute("aria-label", title);
@@ -981,6 +984,14 @@ function matchCard(match: FestGridMatch, venue: Venue | null, ctx: PaintContext,
   if (time) card.appendChild(el("span", "", S.fest.grid.cardStartsAt(time)));
   if (venue) card.appendChild(el("span", "", venueText(venue)));
   if (venue?.hosts) card.appendChild(el("span", "", venue.hosts));
+  const editVenue = ctx.options.editVenue;
+  if (editVenue && match.code) {
+    const edit = el("button", "btn btn-xs", "");
+    edit.setAttribute("type", "button");
+    edit.append(icon("pencil"), S.ek.venue.edit());
+    edit.addEventListener("click", () => editVenue(String(match.code), title));
+    card.appendChild(edit);
+  }
   const href = matchTitleHref(match, ctx);
   if (href) {
     const link = el("a", "", S.fest.grid.cardOpen());

@@ -141,19 +141,19 @@ func (multi) KeepOnClear(oldScheme, _ string, scheme, state []byte) ([]byte, []b
 // one cell grid per minigame, each row a team — so the fold is the same:
 // rewrite the list, and follow every team's row across the reorder. The
 // game's guest teams are not on the roster, so they stay, after the fest's.
-func (multi) FoldRoster(schemeJSON, stateJSON string, teams []RosterTeam, _ map[int]int) ([]byte, []byte, error) {
+func (multi) FoldRoster(schemeJSON, stateJSON string, teams []RosterTeam, entryRemap map[int]int) ([]byte, []byte, error) {
 	state, err := RawJSONObject(stateJSON)
 	if err != nil {
 		return nil, nil, err
 	}
 	oldParticipants := ParseKSIParticipants(state["participants"])
 	participants := append(teamParticipantsFromRoster(teams), MultiGuests(oldParticipants)...)
-	return rewriteMultiParticipants(schemeJSON, state, oldParticipants, participants)
+	return rewriteMultiParticipants(schemeJSON, state, oldParticipants, participants, entryRemap)
 }
 
 // rewriteMultiParticipants writes a new team list into a Multi document, in
 // the scheme and in the state, and moves every team's cells to its new row.
-func rewriteMultiParticipants(schemeJSON string, state map[string]json.RawMessage, oldParticipants, participants []KSIParticipant) ([]byte, []byte, error) {
+func rewriteMultiParticipants(schemeJSON string, state map[string]json.RawMessage, oldParticipants, participants []KSIParticipant, entryRemap map[int]int) ([]byte, []byte, error) {
 	scheme, err := RawJSONObject(schemeJSON)
 	if err != nil {
 		return nil, nil, err
@@ -191,7 +191,7 @@ func rewriteMultiParticipants(schemeJSON string, state map[string]json.RawMessag
 		if raw, ok := grids[i]["cells"]; ok && len(raw) > 0 {
 			_ = json.Unmarshal(raw, &cells)
 		}
-		cellsJSON, err := json.Marshal(RemapAnswerMatrix(cells, oldParticipants, participants, len(game.Columns)))
+		cellsJSON, err := json.Marshal(RemapAnswerMatrix(cells, oldParticipants, participants, len(game.Columns), entryRemap))
 		if err != nil {
 			return nil, nil, err
 		}

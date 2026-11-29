@@ -51,8 +51,8 @@ import type {SlotRound} from "./round-order-dialog.js";
 import type {FestGridData, FestGridStage} from "./fest-grid.js";
 import S from "./i18nstrings.js";
 import {icon} from "./icons_gen.js";
-import {boutWhereWhen, buildGameVenuesTable, venueCopyRow} from "./venue.js";
-import type {GameRef, Room, Venue, VenueLine} from "./venue.js";
+import {boutWhereWhen, buildGameVenuesTable, editBoutVenue, venueCopyRow} from "./venue.js";
+import type {BoutWhereWhenOptions, GameRef, Room, Venue, VenueLine} from "./venue.js";
 import {createEntrantsTab} from "./entrants.js";
 import {createUndo, isUndoKey, valueAt} from "./undo.js";
 import type {UndoResult} from "./undo.js";
@@ -594,6 +594,7 @@ export function mountBoutPage<V extends BoutView, S>(spec: BoutPageSpec<V, S>): 
     }],
     indicator,
     onViewers: (count) => shell.viewerCounter.setCount(count),
+    onPresence: (message) => shell.presence.apply(message),
     onLockdown: scheduleStaticReload,
     reload: fetchMatches,
     onRecoverError: (error) => {
@@ -718,12 +719,6 @@ export function mountBoutPage<V extends BoutView, S>(spec: BoutPageSpec<V, S>): 
     });
     const box = document.createElement("div");
     box.className = "u-col u-gap-sm";
-    if (!viewer) {
-      const intro = document.createElement("p");
-      intro.className = "hint";
-      intro.textContent = S.widgets.venue.gameIntro();
-      box.appendChild(intro);
-    }
     const link = document.createElement("a");
     link.className = "btn";
     link.href = `/fest/${encodeURIComponent(String(route.festID || ""))}/venues`;
@@ -762,7 +757,22 @@ export function mountBoutPage<V extends BoutView, S>(spec: BoutPageSpec<V, S>): 
       },
       matchHref: boutHref,
       groupHref: (stage) => groupHref(stage.code || ""),
+      editVenue: viewer ? undefined : (code, title) => {
+        const view = views.get(code);
+        editBoutVenue(title, view?.venue, view?.startsAt || "", venueEditor(code));
+      },
     });
+  }
+
+  // venueEditor is how a host's venue dialog writes a bout's venue, hosts
+  // and start time.
+  function venueEditor(code: string): NonNullable<BoutWhereWhenOptions["host"]> {
+    return {
+      venues,
+      rooms: () => rooms,
+      pickVenue: (pick, hosts) => void writer.send(matchScope(code), {url: matchURL(code, "venue"), body: {...pick, hosts}}),
+      saveStartsAt: (time, wave) => void writer.send(matchScope(code), {url: matchURL(code, "starts-at"), body: {time, wave}}),
+    };
   }
 
   // reseedTab stacks a tab's reseeds. Where a tab holds several, each goes
@@ -1067,11 +1077,7 @@ export function mountBoutPage<V extends BoutView, S>(spec: BoutPageSpec<V, S>): 
         ...options,
         venue: view?.venue,
         startsAt: view?.startsAt,
-        host: viewer ? undefined : {
-          venues,
-          pickVenue: (number, hosts) => void writer.send(matchScope(code), {url: matchURL(code, "venue"), body: {number, hosts}}),
-          saveStartsAt: (time, wave) => void writer.send(matchScope(code), {url: matchURL(code, "starts-at"), body: {time, wave}}),
-        },
+        host: viewer ? undefined : venueEditor(code),
       });
     },
     finishToggle: (code, options) => finishControl({

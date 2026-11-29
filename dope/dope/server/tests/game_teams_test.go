@@ -130,7 +130,7 @@ func TestAFlatGameKeepsASeparateTeamList(t *testing.T) {
 	list[0].Number = 7
 	list[1].Name = "Чёрный ЧГК"
 	list = append(list[:2], roster.OwnTeam{Number: 9, Name: "Гости", City: "Самара", Players: []roster.OwnPlayer{{Name: "Иван Петров"}}})
-	got = teamsOf(http.MethodPut, game, "/list", map[string]any{"teams": list})
+	got = teamsOf(http.MethodPut, game, "/list?results=teams", map[string]any{"teams": list})
 	if want := []string{"Участник 1", "Чёрный ЧГК", "Гости"}; !slices.Equal(ownNames(got.Teams), want) || !got.Teams[0].Entered {
 		t.Fatalf("after the edits: %+v", got)
 	}
@@ -177,7 +177,7 @@ func TestAFlatGameKeepsASeparateTeamList(t *testing.T) {
 
 	// Back to the fest's teams: the list goes, team 1's answer follows it back
 	// to number 1, and a separate list again is a fresh copy.
-	got = teamsOf(http.MethodPut, game, "", map[string]any{"own": false})
+	got = teamsOf(http.MethodPut, game, "?results=teams", map[string]any{"own": false})
 	if got.Own || !slices.Contains(ownNames(got.Teams), "Новички") {
 		t.Fatalf("back to the fest's teams: %+v", got)
 	}
@@ -363,7 +363,7 @@ func TestAGameFollowsAnotherWithOverrides(t *testing.T) {
 	answer(b, 0, 0, 2)
 	got := write(http.MethodGet, b, "", nil)
 	key2 := got.Teams[1].Key
-	write(http.MethodPut, b, "/number", map[string]any{"team": key2, "number": 20})
+	write(http.MethodPut, b, "/numbers?results=teams&followers=follow", map[string]any{"numbers": map[string]int64{key2: 20}})
 	if e := entries(b); e[0][0] != 20 {
 		t.Fatalf("team 2's answer did not follow it to 20: %v", e)
 	}
@@ -401,6 +401,43 @@ func TestAGameFollowsAnotherWithOverrides(t *testing.T) {
 		}
 		if !found {
 			t.Fatalf("game %d missed the new team: %v", game, seats(game))
+		}
+	}
+}
+
+// An empty team list goes out as [], not null: the Участники tab reads its
+// length, and a null drew nothing at all.
+func TestAnEmptyTeamListIsAnArray(t *testing.T) {
+	t.Parallel()
+	srv := newAuthTestServer(t)
+	db := srv.Eng().DB
+	token := createTestSession(t, srv, systemUserID(t, db))
+	festID := newFest(t, db, "empty-teams", "Фест", systemUserID(t, db))
+	api := func(method, path string, body any) (int, string) {
+		t.Helper()
+		resp := scopedAPIRequest(t, srv, method, fmt.Sprintf("/api/fest/%d%s", festID, path), body, token)
+		return resp.Code, resp.Body.String()
+	}
+	code, body := api(http.MethodPost, "/games", map[string]any{"game_type": "od", "od_tours": 1, "od_questions": 3})
+	var game struct {
+		ID int64 `json:"id"`
+	}
+	if code != http.StatusOK || json.Unmarshal([]byte(body), &game) != nil {
+		t.Fatalf("create: %d %s", code, body)
+	}
+	for _, step := range []struct {
+		method, path string
+		body         any
+	}{
+		{http.MethodGet, "", nil},
+		{http.MethodPut, "", map[string]any{"own": true}},
+		{http.MethodPut, "/list", map[string]any{"teams": []any{}}},
+		{http.MethodGet, "", nil},
+	} {
+		code, out := api(step.method, fmt.Sprintf("/games/%d/teams%s", game.ID, step.path), step.body)
+		var raw map[string]json.RawMessage
+		if code != http.StatusOK || json.Unmarshal([]byte(out), &raw) != nil || string(raw["teams"]) != "[]" {
+			t.Fatalf("%s teams%s: %d %s", step.method, step.path, code, out)
 		}
 	}
 }

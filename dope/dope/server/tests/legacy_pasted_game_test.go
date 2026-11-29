@@ -80,11 +80,11 @@ func TestLegacyPastedGameRefusesASchemeEdit(t *testing.T) {
 	}
 
 	form := url.Values{"title": {"Вставленный ЭК"}, "scheme_dsl": {dsl}}
-	req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/host/fest/%d/game/%d/settings", festID, gameID), strings.NewReader(form.Encode()))
+	req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/fest/%d/game/%d/settings", festID, gameID), strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 	page := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(page, req)
+	srv.HandleFestRouter(page, req)
 	if page.Code != http.StatusOK || !strings.Contains(page.Body.String(), want) {
 		t.Fatalf("a scheme edit through the form: %d, want the page saying %q", page.Code, want)
 	}

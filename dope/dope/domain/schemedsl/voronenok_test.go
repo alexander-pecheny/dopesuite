@@ -99,6 +99,26 @@ func TestVoronenokEKBrackets(t *testing.T) {
 
 // A written single elimination refuses what would seat its rounds a second
 // time, and a winning place no later бой takes.
+// A bracket written bout by bout plays a round's бои side by side and the
+// next round after them, so each round deals its бои venues 1, 2, … again:
+// ЭК Ш's 32 teams need eight rooms, not one per бой of the bracket.
+func TestWrittenBracketDealsVenuesPerRound(t *testing.T) {
+	for file, teams := range map[string]int{"ek-sh.dsl": 32, "ek-m.dsl": 16} {
+		src, err := os.ReadFile("../../../scripts/voronenok/" + file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		scheme := compileSrc(t, string(src), Input{Slug: "ek", Title: "Эрудит-квартет", GameType: games.EK, Entrants: troikaEntrants(teams)})
+		for _, stage := range scheme.Stages {
+			for i, match := range stage.Matches {
+				if match.Venue != i+1 {
+					t.Errorf("%s: %s is at venue %d, want %d", file, match.Code, match.Venue, i+1)
+				}
+			}
+		}
+	}
+}
+
 func TestWrittenSingleEliminationRefuses(t *testing.T) {
 	base := "[scheme]\nkind: single_elimination\nparticipants: 8\nmatch_size: 4\nwinning_places: 2\n"
 	for name, src := range map[string]string{

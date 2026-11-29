@@ -63,10 +63,17 @@ Flags whose teams play вне зачёта (`games.outside_divisions`, ticked on
 «Свойства» page, `outside_divisions` in the settings API). In «Все», and in
 any other Division such a team also carries, the page deals places among the
 rest and lists the teams вне зачёта below them, ranked among themselves, with
-«в/з» for a place. Their own Division ranks them as usual. It is still a view:
-the рейтинг is reckoned over everyone, and the server's standings (the
-results API, a seed from this game) do not know of it. A seed that should leave
-the coaches out names its зачёт with `division:`.
+«в/з» for a place. Their own Division ranks them as usual. It is still a view
+for places: the server's standings (the results API, a seed from this game)
+do not move them, and a seed that should leave the coaches out names its
+зачёт with `division:`.
+
+Amended 28 Nov 2026: the рейтинг leaves the teams вне зачёта out, on the page
+and on the server alike. A question taken by k of the n teams in competition
+is worth n − k + 1; the coaches count in neither and get no рейтинг. They
+are not competing, so their takes must not make a question cheaper for those
+who are. A game offers the зачёты of the teams it plays, so a team an
+override adds under a зачёт of its own (ADR-0038) can be put вне зачёта.
 
 Such a зачёт is the fest's own: organizers type it in dope, and the rating
 site has no use for it. The export to the site neither compares nor sends it,

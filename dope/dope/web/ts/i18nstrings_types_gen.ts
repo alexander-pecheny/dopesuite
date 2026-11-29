@@ -223,6 +223,7 @@ export type Strings = {
       cancel: () => string;
       edit: () => string;
       hosts: () => string;
+      otherRooms: () => string;
       save: () => string;
       time: () => string;
       timeHint: () => string;
@@ -231,11 +232,9 @@ export type Strings = {
   };
   entrants: {
     add: {
-      hint: () => string;
       hintTroika: () => string;
       pick: () => string;
       pickTroika: () => string;
-      replaceHint: () => string;
       submit: () => string;
     };
     error: {
@@ -253,6 +252,13 @@ export type Strings = {
       all: () => string;
       carrying: (flag: string) => string;
       notCarrying: (flag: string) => string;
+    };
+    followers: {
+      cancel: () => string;
+      follow: () => string;
+      games: (games: string) => string;
+      keep: () => string;
+      title: () => string;
     };
     head: {
       declined: () => string;
@@ -322,6 +328,7 @@ export type Strings = {
       numberConflict: (number: string, held: string, team: string) => string;
       numberMissing: (name: string) => string;
       numberTaken: (number: string, first: string, second: string) => string;
+      numbersSave: () => string;
       overrideFailed: () => string;
       own: () => string;
       players: () => string;
@@ -332,6 +339,13 @@ export type Strings = {
       tethered: () => string;
       xlsxImport: () => string;
       xlsxSample: () => string;
+    };
+    results: {
+      cancel: () => string;
+      numbers: () => string;
+      others: (games: string) => string;
+      teams: () => string;
+      title: () => string;
     };
     row: {
       declinedLabel: (name: string) => string;
@@ -362,10 +376,8 @@ export type Strings = {
     state: {
       empty: () => string;
       failed: (err: string) => string;
-      fixed: () => string;
       kept: (reason: string) => string;
       movesDropped: (n: string) => string;
-      resizes: () => string;
       summary: (size: string, seated: string, active: string) => string;
       unranked: (names: string) => string;
     };
@@ -493,7 +505,6 @@ export type Strings = {
       cancel: () => string;
       empty: () => string;
       failed: () => string;
-      hint: () => string;
       label: (team: string) => string;
       locked: () => string;
       playerHasResults: (player: string) => string;
@@ -511,7 +522,6 @@ export type Strings = {
       cancel: () => string;
       confirm: () => string;
       failed: () => string;
-      hint: () => string;
       nothing: () => string;
       playersAdded: (players: string) => string;
       playersRemoved: (players: string) => string;
@@ -826,7 +836,6 @@ export type Strings = {
       deleteBtn: () => string;
       deleteConfirm: () => string;
       deleteGameConfirm: () => string;
-      deleteNote: () => string;
       deleteSubhead: () => string;
       deleteSubmit: () => string;
       descriptionLabel: () => string;
@@ -839,10 +848,7 @@ export type Strings = {
       errorTitleRequired: () => string;
       gamesEmpty: () => string;
       gamesEvery: () => string;
-      gamesNoneHint: () => string;
       gamesSubhead: () => string;
-      jumpLabel: () => string;
-      jumpTitle: () => string;
       kindImportFailed: (err: string) => string;
       newVenueNone: () => string;
       pageTitle: (title: string) => string;
@@ -850,6 +856,8 @@ export type Strings = {
       ratingExportLink: () => string;
       ratingExportMuted: () => string;
       ratingStatusNone: () => string;
+      reorderFailed: () => string;
+      reorderHandle: () => string;
       rosterSubhead: () => string;
       saveSubmit: () => string;
       settingsBtn: () => string;
@@ -858,7 +866,6 @@ export type Strings = {
       syncSubmit: () => string;
       synchImportLink: () => string;
       titleLabel: () => string;
-      venuesHint: () => string;
     };
     festVenues: {
       crumb: () => string;
@@ -878,11 +885,9 @@ export type Strings = {
       createCrumb: () => string;
       createSubmit: () => string;
       createTitle: (title: string) => string;
-      divisionsHint: () => string;
       divisionsLabel: () => string;
       ekHint: () => string;
       entrantTroika: (name: string) => string;
-      entrantsHint: () => string;
       entrantsSummary: () => string;
       errorGridWidth: (min: string, max: string) => string;
       errorMinigames: (err: string) => string;
@@ -913,9 +918,7 @@ export type Strings = {
       odQuestionsLabel: () => string;
       odRatingLabel: () => string;
       odToursLabel: () => string;
-      outsideHint: () => string;
       outsideLabel: () => string;
-      rebuildHint: () => string;
       saveSubmit: () => string;
       schemeLabel: () => string;
       schemePastedNote: () => string;
@@ -949,7 +952,6 @@ export type Strings = {
       typeOd: () => string;
       typeSi: () => string;
       typeTroika: () => string;
-      wholeRosterHint: () => string;
     };
     invites: {
       copiedNotice: () => string;
@@ -962,13 +964,9 @@ export type Strings = {
       expires: (date: string) => string;
       gameLabel: () => string;
       joined: (names: string) => string;
-      juryHint: () => string;
       juryOption: () => string;
       labelLabel: () => string;
       labelPlaceholder: () => string;
-      lead: () => string;
-      leadSynch: () => string;
-      leadVenues: () => string;
       revoke: () => string;
       revokeConfirm: () => string;
       rowMeta: (game: string, state: string, usage: string) => string;
@@ -1005,7 +1003,6 @@ export type Strings = {
       title: () => string;
     };
     multifest: {
-      kindHint: () => string;
       kindLabel: () => string;
       kindMulti: () => string;
       kindRegular: () => string;
@@ -1037,6 +1034,7 @@ export type Strings = {
       waiting: (n: string) => string;
     };
     pages: {
+      backToHosting: () => string;
       createFestSummary: () => string;
       createSubmit: () => string;
       descriptionLabel: () => string;
@@ -1044,22 +1042,16 @@ export type Strings = {
       errorIntRange: (field: string, min: string, max: string) => string;
       festGamesEmpty: () => string;
       festRowUnlisted: (title: string) => string;
-      festsEmpty: () => string;
       gamesSubhead: () => string;
       groupCurrent: () => string;
       groupFuture: () => string;
       groupPast: () => string;
+      groupUndated: () => string;
       homeCrumbLabel: () => string;
       identityUsernameLead: () => string;
-      jumpHostLabel: () => string;
-      jumpHostTitleFest: () => string;
-      jumpHostTitleIndex: () => string;
-      jumpLabel: () => string;
-      jumpTitle: () => string;
-      landingCrumb: () => string;
-      landingTitle: (name: string) => string;
       logoutSubmit: () => string;
       mergedGame: (title: string) => string;
+      mineMark: () => string;
       passwordChangeSubmit: () => string;
       passwordConfirmPlaceholder: () => string;
       passwordCurrentPlaceholder: () => string;
@@ -1099,8 +1091,8 @@ export type Strings = {
       tokensEmpty: () => string;
       tokensLead: () => string;
       tokensSubhead: () => string;
-      usernameFallback: () => string;
       venuesSubhead: () => string;
+      viewAsViewer: () => string;
     };
     ratingExport: {
       allSite: () => string;
@@ -1120,7 +1112,6 @@ export type Strings = {
       factAnswers: () => string;
       factFlags: () => string;
       factRoster: () => string;
-      factsHint: () => string;
       factsSubhead: () => string;
       flagUnknown: (flag: string) => string;
       flagsLine: (team: string, flags: string) => string;
@@ -1129,7 +1120,6 @@ export type Strings = {
       identified: (n: string) => string;
       identify: () => string;
       identifyConfirm: () => string;
-      lead: () => string;
       moveLine: (team: string, venue: string) => string;
       movesSubhead: () => string;
       multiFest: () => string;
@@ -1219,8 +1209,6 @@ export type Strings = {
       keptRemovedTeams: (n: string) => string;
       keptRenamed: (n: string) => string;
       needRatingNote: () => string;
-      numbersHint: () => string;
-      numbersTools: () => string;
       planAddedGames: (games: string) => string;
       planAddedTeams: (teams: string) => string;
       planAddedVenues: (venues: string) => string;
@@ -1247,8 +1235,6 @@ export type Strings = {
       synchImportTitle: (title: string) => string;
       teamLabel: () => string;
       teamsCrumb: () => string;
-      teamsEditHint: () => string;
-      teamsEditHintVenue: () => string;
       teamsEmpty: () => string;
       teamsEmptyVenue: () => string;
       teamsTitle: (title: string) => string;
@@ -1260,7 +1246,6 @@ export type Strings = {
       addSubhead: () => string;
       addSubmit: () => string;
       addedNotice: (n: number) => string;
-      appliedHint: () => string;
       appliedInvalid: () => string;
       appliedLabel: () => string;
       colApplied: () => string;
@@ -1284,7 +1269,6 @@ export type Strings = {
       gameProblem: (game: string, problem: string) => string;
       gamesHint: () => string;
       headTeamUnknown: () => string;
-      hint: () => string;
       lineNoName: (n: string) => string;
       linesHint: () => string;
       linesLabel: () => string;
@@ -1295,7 +1279,6 @@ export type Strings = {
       playerTwice: (team: string, player: string) => string;
       rosterSize: (team: string, n: number) => string;
       savedNotice: () => string;
-      teamHint: () => string;
       teamNone: () => string;
       title: (title: string) => string;
     };
@@ -1309,7 +1292,6 @@ export type Strings = {
       numberTaken: (n: string, first: string, second: string) => string;
       numbersSaved: () => string;
       saveNumbers: () => string;
-      teamsHint: () => string;
       teamsSubhead: (n: string) => string;
       title: (venue: string, fest: string) => string;
     };
@@ -1439,7 +1421,6 @@ export type Strings = {
     };
     index: {
       empty: () => string;
-      note: () => string;
       title: () => string;
     };
     ksi: {
@@ -1508,7 +1489,6 @@ export type Strings = {
     guests: {
       add: () => string;
       failed: (error: string) => string;
-      hint: () => string;
       namePlaceholder: () => string;
       removeConfirm: (name: string) => string;
       removeLabel: () => string;
@@ -1543,67 +1523,21 @@ export type Strings = {
     title: () => string;
   };
   numbers: {
-    action: {
-      auto: () => string;
-      autoConfirm: () => string;
-      cancel: () => string;
-      clear: () => string;
-      clearConfirm: () => string;
-      import: () => string;
-      replace: () => string;
-      save: () => string;
-    };
     apply: {
-      back: () => string;
-      badgeExact: () => string;
-      badgeUnmatched: () => string;
-      empty: () => string;
       foreignTeam: () => string;
-      noAssignments: () => string;
       numberRange: (max: string) => string;
-      readFailed: () => string;
-      saveFailed: () => string;
-      skip: () => string;
-      submit: () => string;
       teamRepeated: () => string;
-      teamRepeatedClient: () => string;
-      title: () => string;
     };
     error: {
-      numberTwoRows: (number: string, first: string, second: string) => string;
-      rowForeignTeam: (n: string) => string;
-      rowNoTeam: (n: string) => string;
-      rowRange: (n: string, max: string) => string;
-      teamTwoRows: (first: string, second: string) => string;
       venueRequired: () => string;
     };
-    help: {
-      edit: () => string;
-    };
     import: {
-      cancel: () => string;
-      emptyInput: () => string;
-      hint: () => string;
       lineDup: (n: string, number: string, prev: string) => string;
       lineFormat: (n: string) => string;
       lineRange: (n: string, max: string) => string;
-      matchFailed: () => string;
-      placeholder: () => string;
-      serverError: (status: string) => string;
-      submit: () => string;
-      title: () => string;
-    };
-    notice: {
-      auto: () => string;
-      cleared: () => string;
-      saved: () => string;
-      savedPartial: (n: string) => string;
     };
     page: {
-      crumb: () => string;
-      empty: () => string;
       noTeams: () => string;
-      title: (fest: string) => string;
       venue: () => string;
     };
   };
@@ -1773,7 +1707,6 @@ export type Strings = {
       admin: () => string;
       festFallback: (n: string) => string;
       home: () => string;
-      host: () => string;
     };
   };
   replay: {
@@ -2041,12 +1974,6 @@ export type Strings = {
       xlsx: () => string;
       xlsxTitle: () => string;
     };
-    jump: {
-      edit: () => string;
-      editTitle: () => string;
-      viewer: () => string;
-      viewerTitle: () => string;
-    };
     tabs: {
       blockGroup: () => string;
       blockRound: (n: string) => string;
@@ -2074,7 +2001,10 @@ export type Strings = {
     };
     trail: {
       home: () => string;
-      host: () => string;
+    };
+    viewSwitch: {
+      back: () => string;
+      viewer: () => string;
     };
   };
   seat: {
@@ -2100,6 +2030,7 @@ export type Strings = {
       current: () => string;
       future: () => string;
       past: () => string;
+      undated: () => string;
     };
     seedImport: {
       fileMissing: () => string;
@@ -2427,7 +2358,6 @@ export type Strings = {
       copyFrom: () => string;
       copyPick: () => string;
       delete: () => string;
-      gameIntro: () => string;
       hostsColumn: () => string;
       nameColumn: () => string;
       noRoom: () => string;

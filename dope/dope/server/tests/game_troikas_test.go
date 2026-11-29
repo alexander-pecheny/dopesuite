@@ -25,10 +25,10 @@ func TestATroikaGameKeepsItsTroikasPage(t *testing.T) {
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 		resp := httptest.NewRecorder()
-		srv.HostPageServer().HandleHostRouter(resp, req)
+		srv.HandleFestRouter(resp, req)
 		return resp
 	}
-	page := fmt.Sprintf("/host/fest/%d/game/%d/troikas", festID, gameID)
+	page := fmt.Sprintf("/fest/%d/game/%d/troikas", festID, gameID)
 	resp := request(http.MethodGet, page, nil)
 	if resp.Code != http.StatusOK || !strings.Contains(resp.Body.String(), fmt.Sprintf(`/game/%d/troikas"`, gameID)) {
 		t.Fatalf("the game's troikas page: %d %s", resp.Code, resp.Body.String())

@@ -96,7 +96,7 @@ test("the URL names the зачёт, and an unknown one is cleared as it is read"
 test("the chip row is «Все» first, then one .match-tab per зачёт", () => {
   const picked = [];
   const row = divisions.divisionChipRow(["Школ", "Студ"], "Студ", (d) => picked.push(d));
-  assert.equal(row.className, "match-tabs division-chips");
+  assert.equal(row.className, "match-tabs tabs-segmented division-chips");
   assert.equal(row.attributes.role, "tablist");
   const chips = row.children.filter((child) => child.className.includes("match-tab"));
   assert.deepEqual(chips.map((c) => c.textContent), ["Все", "Школ", "Студ"]);

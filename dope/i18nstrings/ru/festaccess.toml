@@ -9,9 +9,9 @@ denied = "нет прав менять доступ"
 
 [add]
 # The add-by-nickname form submitted with an empty nickname.
-nickname_required = "введите никнейм"
+nickname_required = "впишите логин"
 # The add form's role is not one the page can hand out.
-role_invalid = "для нового доступа выберите admin или host"
+role_invalid = "выберите роль: админ (admin) или ведущий (host)"
 # The nickname typed into the add form matches no user; the quotes are the
 # Go %q the call site renders.
 user_not_found = 'пользователь "{{.name}}" не найден'
@@ -30,7 +30,7 @@ line_prefix = 'строка {{.n}}: {{.msg}}'
 # Trying to delete or change the fest creator's row.
 creator_protected = "создателя нельзя удалить или изменить"
 # A member row's new role is not admin, host or game_jury.
-role_invalid = "роль должна быть admin, host или game_jury"
+role_invalid = "роль бывает только такая: админ (admin), ведущий (host) или жюри игры (game_jury)"
 # A new game_jury on a fest that is not a synch one: only a synch fest takes
 # contested answers, which a jury rules on.
 jury_needs_synch = "Жюри бывает только у синхрона: на обычном фесте нет спорных ответов."
@@ -54,7 +54,7 @@ venue_scope_name = 'площадку «{{.venue}}» на фесте «{{.fest}}�
 jury_scope_name = 'жюри феста «{{.fest}}»'
 revoked = "Ссылку отозвали. Попросите у организаторов новую."
 expired = "Срок действия ссылки истёк. Попросите у организаторов новую."
-exhausted = "По этой ссылке уже вошло столько людей, сколько было можно. Попросите у организаторов новую."
+exhausted = "По этой ссылке больше нельзя войти: места закончились. Попросите у организаторов новую."
 spent = "Вы уже входили по этой ссылке, а потом вас убрали из доступа. Попросите у организаторов новую ссылку."
 broken = "Ссылка не работает."
 not_found = "Такой ссылки нет. Возможно, её удалили вместе с игрой."

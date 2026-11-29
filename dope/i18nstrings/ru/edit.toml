@@ -4,7 +4,7 @@
 [roster]
 # The team list is owned by a rating.chgk.info import; only a re-import
 # changes it.
-immutable = "команды загружаются из rating.chgk.info; чтобы изменить список, переимпортируйте участников"
+immutable = "Список команд приходит с турнирного сайта. Чтобы его изменить, повторите импорт."
 
 [match]
 # A host edits a бой that is marked «Закончен». The edit is refused, and this

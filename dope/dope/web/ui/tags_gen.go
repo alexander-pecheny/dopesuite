@@ -272,18 +272,6 @@ func Swatchradio(items ...Item) *Element {
 	return base.New("swatchradio", items...)
 }
 
-func Numbersform(items ...Item) *Element {
-	return base.New("numbersform", items...)
-}
-
-func Numberlist(items ...Item) *Element {
-	return base.New("numberlist", items...)
-}
-
-func Numberrow(items ...Item) *Element {
-	return base.New("numberrow", items...)
-}
-
 func Pickgroup(items ...Item) *Element {
 	return base.New("pickgroup", items...)
 }
@@ -328,23 +316,11 @@ func Richtext(items ...Item) *Element {
 	return base.New("richtext", items...)
 }
 
+func Rowmark(items ...Item) *Element {
+	return base.New("rowmark", items...)
+}
+
 // Prop constructors.
-
-func Index(v string) Attr {
-	return Attr{Name: "index", Value: v}
-}
-
-func Num(v string) Attr {
-	return Attr{Name: "num", Value: v}
-}
-
-func Teamlabel(v string) Attr {
-	return Attr{Name: "teamlabel", Value: v}
-}
-
-func Teamid(v string) Attr {
-	return Attr{Name: "teamid", Value: v}
-}
 
 func Tabsid(v string) Attr {
 	return Attr{Name: "tabsid", Value: v}
@@ -358,16 +334,20 @@ func Tabshidden() Attr {
 	return Attr{Name: "tabshidden", Bare: true}
 }
 
-func Progressid(v string) Attr {
-	return Attr{Name: "progressid", Value: v}
-}
-
 func User(v string) Attr {
 	return Attr{Name: "user", Value: v}
 }
 
 func Userlabel(v string) Attr {
 	return Attr{Name: "userlabel", Value: v}
+}
+
+func Switchhref(v string) Attr {
+	return Attr{Name: "switchhref", Value: v}
+}
+
+func Switchlabel(v string) Attr {
+	return Attr{Name: "switchlabel", Value: v}
 }
 
 func Newtab() Attr {

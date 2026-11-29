@@ -234,3 +234,29 @@ func TestMinefieldIsItsOwnGame(t *testing.T) {
 		t.Fatal("a plain OD carries a minus block")
 	}
 }
+
+// The teams out of competition count in no question's rating and have none
+// (ratingForTeam in od-protocol.ts): C coaches, so a question is worth
+// n - k + 1 over A and B alone.
+func TestComputeODResultsLeavesOutsideTeamsOutOfTheRating(t *testing.T) {
+	state := `{
+		"teams":[
+			{"name":"A","number":1},
+			{"name":"B","number":2},
+			{"name":"C","number":3,"flags":["Тренеры"]}
+		],
+		"entries":[[1,2],[1],[1,2,3]],
+		"completed":[true,true,true]
+	}`
+	res, err := ComputeODResultsOutside(`{"tourComp":[3]}`, state, []string{"Тренеры"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rating := map[int64]int{}
+	for _, team := range res.Teams {
+		rating[team.Number] = team.Rating
+	}
+	if rating[1] != 1+2+1 || rating[2] != 1+1 || rating[3] != 0 {
+		t.Fatalf("ratings %v", rating)
+	}
+}

@@ -9,16 +9,14 @@
 divisions_label = "Зачёты"
 # The settings page's width of a бой's box on the game's Сетка, in pixels;
 # empty keeps the default.
-grid_width_label = "Ширина боя на Сетке, px (пусто — по умолчанию, 240)"
+grid_width_label = "Ширина боя на Сетке, px (по умолчанию 240)"
 # The Game's switch for спорные: hosts record them, the game's jury rules. A
 # Game of a synch fest takes them until it is switched off.
 contested_label = "Спорные ответы (ведущие отмечают, жюри принимает или отклоняет)"
 error_grid_width = 'Ширина боя на Сетке должна быть от {{.min}} до {{.max}}.'
-divisions_hint = "Отмеченные зачёты можно выбрать на страницах этой игры. Снимите отметку с зачёта, который в этой игре не нужен."
 # The ОД settings page's вне-зачёта boxes, one per зачёт: a ticked one's
 # teams stand below everyone else in «Все», with no place there.
 outside_label = "Вне зачёта"
-outside_hint = "Команды отмеченного зачёта (например, тренеры) играют наравне со всеми, но в общей таблице стоят ниже всех и места не получают. В таблице своего зачёта места у них есть."
 # A troika in the new game's entrant picker, set apart from the teams.
 entrant_troika = '{{.name}} · тройка'
 # The create-game form (hostGameCreateDoc) and the game settings page
@@ -66,11 +64,11 @@ error_shape_not_editable = 'У игры типа {{.kind}} нет мини-иг�
 # The minefield's fields: what a wrong answer costs and what taking a whole
 # tour adds. Also the field names their errors name.
 od_minus_wrong_label = "Штраф за неправильный ответ"
-od_minus_bonus_label = "Бонус за взятый тур целиком"
+od_minus_bonus_label = "Бонус за тур, в котором все ответы верные"
 # The friendship cup's tables field; also the field its errors name.
 kd_tables_label = "Количество столов"
 # Under the friendship cup's fields: what the tables are and how many to take.
-kd_hint = "Столы играют как команды ОД, а игроки пересаживаются по маршрутным листам. Число столов — простое (7, 11, 13, 17, 19, 23, 29…) и не меньше числа туров, иначе двое игроков встретятся за одним столом дважды. Игроков регистрируют после создания, на вкладке «Игроки»."
+kd_hint = "Столы играют как команды ОД, а игроки пересаживаются по маршрутным листам. Число столов должно быть простым (7, 11, 13, 17, 19, 23, 29…) и не меньше числа туров, иначе двое игроков встретятся за одним столом дважды. Игроков регистрируют после создания, на вкладке «Игроки»."
 # The KSI themes field (plain and stickers KSI); also its error name.
 themes_label = "Количество тем"
 # Hint above the sticker rows of the stickers-KSI section.
@@ -141,23 +139,16 @@ ek_hint = "Тот же язык схем, что у брейна. Он опис�
 # Hint under the Эрудит-Секстет scheme editor: the same language, plus the
 # per-theme seat cap the format adds.
 es_hint = "Тот же язык схем, что у ЭК. players — сколько игроков команда выводит на тему (по умолчанию 3, можно по раундам: players.r3: 2)."
-# Hint at the top of the entrant picker. Shown only for the formats described by
-# a scheme: those deal their own numbers from one.
-entrants_hint = "Отметьте, кто играет в этой игре. Если никого не отметить, играют все. Номера эта игра раздаёт свои, начиная с единицы, поэтому одна и та же команда может быть второй в ЭК и четвёртой в брейне. Командная игра сажает за стол команды, личная — игроков: сначала идут команды, потом игроки."
 # Summary of the entrant-picker disclosure.
 entrants_summary = "Состав игры"
-# Hint under the settings of the flat formats, which have no entrant picker:
-# they seat the whole fest roster under the fest's numbers.
-whole_roster_hint = "Играют все команды феста, под теми же номерами. Кто не играл, отмечается во вкладке «Отказы» на странице игры."
-# The settings-page form: name and slug fields, the scheme-rebuild hint, submit.
+# The settings-page form: name and slug fields, submit.
 title_label = "Название"
 slug_label = "Slug (необязательно, a-z, 0-9, дефис)"
-rebuild_hint = "Пересборка меняет только бои, в которых ещё ничего не внесено. Бой с внесёнными данными должен остаться таким же, иначе новая схема не применится."
 save_submit = "Сохранить"
 # Field name the sticker max-count validation errors use.
 sticker_max_field = "Максимум стикеров"
 # Validation errors rendered above the create/settings forms.
-error_title_required = "Название обязательно."
+error_title_required = "Впишите название."
 error_slug_invalid = 'Slug: {{.err}}'
 error_slug_taken = "Slug уже занят в этом фесте."
 # The API was asked to change the scheme of a game whose settings page does
@@ -181,7 +172,7 @@ team_label = "Команда"
 col_city = "Город"
 col_players = "Игроков"
 # Empty state of the teams table.
-teams_empty = "Команд пока нет. Загрузите их из rating.chgk.info или добавьте вручную."
+teams_empty = "Команд пока нет. Загрузите их с турнирного сайта или добавьте вручную."
 # The same for a host limited to площадки, who cannot import.
 teams_empty_venue = "Команд пока нет. Добавьте их кнопкой «Добавить команду»."
 # The teams page's add button, and a row's edit pencil (ADR-0024).
@@ -193,22 +184,14 @@ edit_team_label = 'Изменить команду «{{.team}}»'
 # A team the host made on the site, and a rating team the host changed.
 badge_hand = "вручную"
 badge_edited = "изменена"
-# Above the teams table: what the host's edits do to an import.
-# The hint a host limited to площадки reads instead of the import and зачёты notes.
-teams_edit_hint_venue = "Здесь команды ваших площадок. Чтобы поменять название или состав, нажмите на карандаш в строке команды. Номера команд меняются на странице площадки."
-teams_edit_hint = "Команду можно добавить, переименовать и поменять её состав прямо здесь. Повторный импорт из rating.chgk.info эти правки сохранит и перед записью покажет, что изменится."
 # The зачёты column of the teams table: its header, the hint above the form and
 # the notice after a save.
 col_flags = "Зачёты"
-# The № column of a fest without venues.
-numbers_hint = "Номер команды стоит в столбце «№». Этот номер команда пишет на бланках. Чтобы поменять номер, исправьте его и нажмите «Сохранить»."
-flags_hint = "Зачёты команды пишутся через запятую: «Школ, Студ». На страницах ОД и КСИ по зачёту можно отфильтровать таблицу, а ЭС может брать в посев из ОД только команды одного зачёта. Зачёты, которые вы поменяли здесь, повторный импорт из rating.chgk.info не трогает."
+flags_hint = "Зачёты команды пишутся через запятую: «Школ, Студ». На страницах ОД и КСИ таблицу можно отфильтровать по зачёту, а посев ЭС из ОД можно ограничить одним зачётом. Зачёты, которые вы поменяли здесь, повторный импорт с турнирного сайта не трогает."
 flags_placeholder = "Школ, Студ"
 flags_saved_notice = "Зачёты сохранены."
 # The teams page of a fest without venues saves the numbers too.
 saved_notice = "Номера и зачёты сохранены."
-# The way to the numbers page, for numbering from a pasted list or by name.
-numbers_tools = "Номера списком или по алфавиту"
 # Flags were sent for a team id this fest does not have.
 error_flags_foreign_team = 'Команды {{.id}} нет в этом фесте.'
 # Players page title and crumb: "<fest title> · игроки".
@@ -227,9 +210,9 @@ delete_btn = "Удалить"
 rating_import_title = '{{.title}} · импорт участников'
 rating_import_crumb = "Импорт участников"
 # The source line above the import form: which rating id the roster comes from.
-rating_source = 'Источник: rating.chgk.info ID {{.id}}'
+rating_source = 'Источник: турнирный сайт, ID {{.id}}'
 # Note above the rating-import form.
-rating_import_note = "Импорт обновит списки команд и игроков феста и список команд в ЧГК, КСИ и Мультииграх. Правки, которые вы сделали на странице команд, сохранятся. Сначала импорт покажет, что изменится, и только потом запишет. В ЭК и ЭС команды приходят из посева, поэтому их составы обновятся, когда вы снова импортируете посев. Оверрайды игроков сохранятся."
+rating_import_note = "Импорт обновит команды и игроков феста и списки команд в ЧГК, КСИ и Мультииграх. Сначала он покажет, что изменится. Ваши правки на странице команд и оверрайды игроков сохранятся. Составы в ЭК и ЭС обновятся, когда вы снова загрузите посев."
 # The same page on a synch fest.
 synch_import_title = '{{.title}} · импорт площадок'
 synch_import_crumb = "Импорт площадок"
@@ -257,22 +240,22 @@ kept_removed_teams = 'убранных команд: {{.n}}'
 kept_added = 'добавленных игроков: {{.n}}'
 kept_removed = 'убранных игроков: {{.n}}'
 # A player the site now puts on another team than the host did.
-conflicts_title = "Спорные игроки"
-conflicts_hint = "На rating.chgk.info эти игроки теперь в других командах, а вы ставили их сами. Отмеченные перейдут в команду с сайта. Остальные останутся там, куда их поставили вы."
+conflicts_title = "Игроки в разных командах"
+conflicts_hint = "На турнирном сайте эти игроки теперь в других командах, а у вас они там, куда вы их поставили сами. Отмеченные перейдут в команду с сайта, остальные останутся на месте."
 conflict_player = '{{.player}}: у вас в «{{.hand}}», на сайте в «{{.site}}»'
 conflict_take_site = "перевести в команду с сайта"
 confirm_submit = "Импортировать"
 # Undo of the last import, while no hand edit has been made since.
-undo_note = 'Последний импорт можно отменить, пока составы не правили вручную. Сохранено: {{.at}}.'
+undo_note = 'Последний импорт ({{.at}}) можно отменить, пока составы не правили вручную.'
 undo_submit = "Отменить последний импорт"
 undo_done_notice = "Импорт отменён: составы такие же, как до него."
 # Shown (as note and as error) when the fest has no rating id yet.
-need_rating_note = "Сначала сохраните rating.chgk.info ID в свойствах феста."
+need_rating_note = "Сначала укажите в свойствах феста ID турнира на турнирном сайте."
 # The dialog the import opens instead of dropping a team that already has
 # results (hostRatingImportDoc, the RosterConflict branch).
 conflict_title = "Команды с результатами уходят из списка"
 # Hint under the dialog title, explaining why the import is asking.
-conflict_hint = "Этих команд больше нет на турнирном сайте под тем же ID, а результаты у них уже есть. Если команде просто сменили ID, выберите её в списке новых команд — номер и результаты останутся. Если команда действительно снялась, выберите удаление."
+conflict_hint = "Этих команд больше нет на турнирном сайте под тем же ID, а результаты у них уже есть. Если команде просто сменили ID, выберите её среди новых команд: номер и результаты перейдут к ней. Если команда снялась, выберите удаление."
 # One conflicted team's heading; {{.team}} is "Название (Город)".
 conflict_team = '№{{.number}} {{.team}}'
 # The line naming where that team already has results.
@@ -282,15 +265,15 @@ conflict_choice_label = "Что с ней сделать"
 # The choice that throws the team and its results away.
 conflict_choice_drop = "Удалить команду вместе с результатами"
 # One merge option: the incoming team this one is really the same team as.
-conflict_choice_merge = 'Это она, новый ID {{.id}}: {{.team}}'
+conflict_choice_merge = 'Та же команда с новым ID {{.id}}: {{.team}}'
 # Shown in place of the picker when the roster brings no new team to merge into.
-conflict_no_candidates = "В новом списке нет команд, которых ещё нет в фесте, — слить не с чем."
+conflict_no_candidates = "В новом списке нет новых команд, поэтому сопоставить её не с чем."
 # The dialog's buttons.
 conflict_submit = "Продолжить импорт"
 conflict_cancel = "Отменить импорт"
 # Notice after an import that merged teams; {{.n}} is how many.
 import_merged_notice = 'Сохранены под новым ID, вместе с номером и результатами: {{.n}}.'
-import_unchanged_notice = 'Списки уже совпадают с турнирным сайтом — изменений нет. Команд: {{.teams}}, игроков: {{.players}}.'
+import_unchanged_notice = 'Списки уже совпадают с турнирным сайтом. Команд: {{.teams}}, игроков: {{.players}}.'
 # After an import into a synch fest: the площадки it made, and whether the
 # site lists any team yet.
 import_venues_notice = 'Новых площадок: {{.n}}.'
@@ -305,10 +288,8 @@ all_venues = "Все площадки"
 # Page title and crumb: "<fest title> · тройки".
 title = '{{.title}} · тройки'
 crumb = "Тройки"
-# The note at the top of the page.
-hint = "Тройка — это 2–4 игрока, заявленные на Тройку. Команды с турнирного сайта здесь ни при чём: тройку можно собрать из игроков разных команд. Заменить игрока можно здесь в любой момент между боями — в следующей теме его можно будет посадить в кресло."
 # The note on how troikas reach a Тройка game, shown under the hint.
-games_hint = "Игра «Тройка», в схеме которой есть строка division, сама берёт тройки своего зачёта: division: Студ — тройки зачёта «Студ», division: -Студ — все остальные. Пока в игре ничего не внесено, её участники меняются вместе с тройками на этой странице."
+games_hint = "Игра «Тройка», в схеме которой есть строка division, сама загружает тройки своего зачёта: division: Студ — тройки зачёта «Студ», division: -Студ — все остальные. Пока в игре ничего не внесено, её участники меняются вместе с тройками на этой странице."
 # The table's column heads, and the edit dialog's name field.
 # col_applied heads the troika's place in the order applications came in.
 col_applied = "№ заявки"
@@ -316,17 +297,15 @@ col_name = "Тройка"
 # The edit dialog's field for that place, and what it does.
 applied_label = "Номер заявки"
 # A number that is not a whole number from 1.
-applied_invalid = "Номер заявки — целое число от 1."
-applied_hint = "Порядок подачи заявок: при равенстве средних и лучших сумм мест выше посев у тройки, подавшей заявку раньше. Новые тройки встают в конец в том порядке, в каком их добавили. Если этот номер занят другой тройкой, остальные сдвинутся."
+applied_invalid = "Номер заявки должен быть целым числом от 1."
 col_players = "Игроки"
 # The team a troika's places count for in the кубок. A new troika gets the team
 # that has at least two of its players; the host can pick another one.
 col_team = "За команду"
 # The troika's зачёт: its team's зачёты, or the one the host chose.
 col_division = "Зачёт"
-# The edit dialog's team select: its hint and the option for no team.
-team_hint = "Сначала здесь стоит команда, в которой играют хотя бы двое из тройки."
-team_none = "Ни за какую"
+# The edit dialog's team select: the option for no team.
+team_none = "Без команды"
 # The edit dialog's зачёт select: follow the team, no зачёт, or one of the
 # fest's зачёты.
 division_follow = "Как у команды"
@@ -336,7 +315,7 @@ division_none = "Без зачёта"
 division_carrying = 'тройки зачёта «{{.flag}}»'
 division_not_carrying = 'все тройки не из зачёта «{{.flag}}»'
 # One note per Тройка game that takes its troikas from a зачёт.
-game_follows = '«{{.game}}» берёт {{.division}}. Сейчас их {{.n}}.'
+game_follows = 'В «{{.game}}» играют {{.division}}, сейчас их {{.n}}.'
 game_frozen = 'В «{{.game}}» уже есть результаты, поэтому новые тройки сами в неё не попадают. Добавить тройку можно на вкладке «Участники» этой игры. Замены игроков внутри тройки по-прежнему делаются здесь.'
 # The Game's list was edited by hand on its Участники tab, or imported from
 # another source, so it no longer follows the зачёт.
@@ -368,7 +347,7 @@ line_no_name = 'Строка {{.n}}: нужно название и двоето
 name_missing = "У тройки нет названия."
 player_twice = 'В тройке «{{.team}}» дважды записан игрок {{.player}}.'
 roster_size = 'В тройке «{{.team}}» {{plural .n "игрок" "игрока" "игроков"}}, а нужно от двух до четырёх.'
-name_taken = 'Тройка «{{.name}}» уже есть — у двух троек названия не должны совпадать.'
+name_taken = 'Тройка «{{.name}}» уже есть. Выберите другое название.'
 delete_seated = "Эта тройка уже играет в игре, удалить её нельзя."
 
 [dash]
@@ -378,14 +357,9 @@ sync_submit = "Загрузить с турнирного сайта"
 # access section, the participants links and the delete section.
 # Dashboard page title: "<fest title> · ведущий".
 page_title = '{{.title}} · ведущий'
-# Body data-jump-* attrs menu.js reads to offer the jump to this fest's viewer
-# page.
-jump_label = "Страница зрителя"
-jump_title = "Открыть зрительскую страницу"
 # The delete-fest section.
 delete_subhead = "Удаление"
-delete_confirm = "Удалить турнир? Все игры, команды и результаты будут удалены."
-delete_note = "Удаление убирает фест со всеми играми, командами и результатами."
+delete_confirm = "Удалить фест? Его игры, команды и результаты удалятся вместе с ним."
 delete_submit = "Удалить фест"
 # The fest-edit form: fields and submit.
 public_label = "Публичный"
@@ -397,32 +371,33 @@ end_date_label = "Дата окончания"
 save_submit = "Сохранить"
 # The games list: subhead, per-row controls, empty state and the add button.
 games_subhead = "Игры"
+# The handle a manager drags a game by, and what the page says when the
+# new order did not save.
+reorder_handle = "Перетащить"
+reorder_failed = "Не удалось сохранить порядок игр. Обновите страницу и попробуйте ещё раз."
 settings_btn = "Свойства"
-clear_confirm = "Очистить игру? Будут удалены все результаты, список участников вместе с отказами и посев: игра вернётся в исходное состояние, и отказы придётся отметить заново. Настройки и ссылка сохранятся."
+clear_confirm = "Очистить игру? Удалятся результаты, посев и список участников с отказами. Настройки и ссылка останутся."
 clear_btn = "Очистить"
-delete_game_confirm = "Удалить игру? Все результаты этой игры будут потеряны."
+delete_game_confirm = "Удалить игру вместе с результатами?"
 delete_btn = "Удалить"
 games_empty = "Игр пока нет."
 add_game_btn = "Добавить игру"
 # The access section: subhead, bulk dialog, roster table.
 access_subhead = "Доступ"
-bulk_label = "Массовое действие"
-bulk_data_label = "Данные"
+bulk_label = "Доступ списком"
+bulk_data_label = "Строки вида логин:роль"
 bulk_apply = "Применить"
 cancel_btn = "Отмена"
 # The access roster table.
-col_nickname = "Никнейм"
+col_nickname = "Логин"
 col_role = "Роль"
 # Access table column: the Games a host may run.
 col_games = "Игры"
 # An admin's or the creator's Games cell: they run every Game.
 games_every = "все игры"
-# Under a host's Game boxes: what ticking none means.
-games_none_hint = "ничего не отмечено — ведёт все игры"
 # A host's venue boxes in a synch or multi fest (ADR-0032): the summary's
 # label, and what ticking a venue gives.
 col_venues = "Площадки"
-venues_hint = "Ведущий площадки ведёт её игры и правит её команды и номера."
 delete_access_confirm = 'Удалить доступ для {{.name}}?'
 add_btn = "Добавить"
 # The add row's venue select on a synch fest, where a host needs one; its
@@ -432,7 +407,7 @@ new_venue_none = "Площадка ведущего"
 roster_subhead = "Участники"
 # A synch fest's import row, which brings in the venues and their teams, and
 # its status note.
-rating_status_none = "нет rating ID"
+rating_status_none = "нет ID турнира"
 synch_import_link = "Загрузить площадки"
 rating_export_link = "Выгрузить на турнирный сайт"
 rating_export_muted = "составы и ответы ОД"
@@ -440,18 +415,18 @@ rating_export_muted = "составы и ответы ОД"
 audit_link = "История изменений"
 audit_muted = "откат состояния"
 # Dashboard errors and notices.
-error_title_required = "Название обязательно."
+error_title_required = "Впишите название."
 error_slug_invalid = 'Slug: {{.err}}'
 error_slug_taken = "Slug уже занят."
 # Only the fest's creator may delete it.
 error_delete_creator_only = "Удалить фест может только его создатель."
-bulk_done_notice = 'Массовое действие выполнено: {{.n}}.'
+bulk_done_notice = 'Готово, применено строк: {{.n}}.'
 access_saved_notice = "Доступ сохранён."
 # The fest type (ADR-0031): an unknown one, and a change once Games exist.
 error_kind_invalid = "Такого типа турнира нет."
 error_kind_has_games = "Смена типа удалит игры турнира. Подтвердите удаление игр."
 # The type changed to a strict synch, and loading its площадки from the site failed.
-kind_import_failed = 'Тип турнира поменян, но площадки с rating.chgk.info не загрузились: {{.err}} Загрузите команды на странице «Команды».'
+kind_import_failed = 'Тип турнира изменился, но площадки с турнирного сайта не загрузились: {{.err}} Загрузите команды на странице «Команды».'
 
 [venue]
 # The площадка page (venue_page.go): a venue's teams with their numbers, and
@@ -462,7 +437,6 @@ games_empty = "У этой площадки пока нет игр. Их зав�
 teams_subhead = 'Команды: {{.n}}'
 col_number = "№"
 number_label = 'Номер команды {{.team}}'
-teams_hint = "Номер команда получает сама, по порядку добавления. Этот номер команда пишет на бланках. Чтобы поменять номер, исправьте его в таблице и нажмите «Сохранить номера». Чтобы поменять название или состав, нажмите на карандаш."
 save_numbers = "Сохранить номера"
 numbers_saved = "Номера сохранены."
 number_range = 'Номер команды «{{.team}}» должен быть от 1 до {{.max}}.'
@@ -508,7 +482,6 @@ kind_synch = "Строгий синхрон"
 kind_multi = "Несколько очных турниров"
 # Asked before a new type deletes the fest's Games, which it names.
 kind_replace_confirm = 'Если поменять тип турнира, удалятся его игры: {{.games}}. Поменять тип?'
-kind_hint = "В строгом синхроне загрузка команд с rating.chgk.info раскладывает их по площадкам и заводит каждой площадке свою игру. Если поменять тип, игры турнира удалятся."
 subhead = "Площадки"
 teams = 'команд: {{.n}}'
 # A team put on a venue this fest does not have.
@@ -520,16 +493,10 @@ player_elsewhere = '{{.player}} играет за команду «{{.team}}» �
 [invites]
 # The dashboard's host invite links (hostDashInvitesSection, ADR-0030).
 subhead = "Ссылки для ведущих"
-lead = "Кто перейдёт по ссылке, станет ведущим одной игры. Остальные игры феста он будет видеть как зритель. Например, сделайте по ссылке на каждую городскую игру и отправьте их организаторам площадок."
-# The lead in a fest with venues (ADR-0032).
-lead_venues = "Кто перейдёт по ссылке на площадку, станет её ведущим: будет вести её игры и править её команды и номера. По ссылке на игру можно вести только эту игру. Остальное ведущий видит как зритель. У каждой площадки уже есть своя ссылка. Отправьте её организаторам этой площадки."
-# The lead on a synch fest, whose hosts are invited to a venue only.
-lead_synch = "Кто перейдёт по ссылке на площадку, станет её ведущим: будет вносить ответы её команд и править её команды и номера. Остальное ведущий видит как зритель. У каждой площадки уже есть своя ссылка. Отправьте её ведущему этой площадки."
 game_label = "Игра"
 venue_label = "Площадка"
 venue_or_game_label = "Площадка или игра"
 jury_option = "Жюри феста"
-jury_hint = "Кто перейдёт по ссылке «Жюри феста», станет жюри: будет принимать и отклонять спорные ответы. Какие команды их дали, жюри не видит."
 label_label = "Название"
 label_placeholder = "например, «Минск»"
 uses_label = "Сколько человек может войти (пусто — сколько угодно)"
@@ -590,31 +557,29 @@ other_venue = "Эту площадку ведёт другой ведущий. �
 open_fest = "Открыть фест"
 
 [pages]
-# The host landing (/host), the profile page (/profile) and the two public
-# viewer pages (/, /fest/{ref}).
-# Body data-jump-* attrs menu.js reads to offer the jump to the viewer page
-# from the host landing.
-jump_label = "Страница зрителя"
-jump_title = "Открыть зрительскую страницу"
-# Host landing title and crumb: "Мои фесты · <username>".
-landing_title = 'Мои фесты · {{.name}}'
-landing_crumb = "Мои фесты"
+# The home page (/), the profile page (/profile) and a fest's public page
+# (/fest/{ref}).
+# The bar's switch between a fest's page as its host sees it and as a viewer
+# does (?viewer=1).
+view_as_viewer = "Как видит зритель"
+back_to_hosting = "Вернуться к ведению"
+# The mark on a fest of the home page the visitor runs.
+mine_mark = "Вы ведёте этот фест"
 # The landing page's fest-group headings, authored by groupHostFests in
 # host_dash.go.
 group_current = "Текущие"
 group_future = "Будущие"
 group_past = "Прошедшие"
+group_undated = "Без даты"
 # A fest row title on the landing marked not public.
 fest_row_unlisted = '{{.title}} · непубличный'
-# Empty state of the landing's fest list.
-fests_empty = "Фестов пока нет."
 # The create-fest disclosure on the landing and its form.
 create_fest_summary = "Создать фест"
 title_label = "Название"
 description_label = "Описание (markdown)"
-start_date_label = "Дата начала (YYYY-MM-DD)"
+start_date_label = "Дата начала (ГГГГ-ММ-ДД)"
 end_date_label = "Дата окончания"
-rating_id_label = "rating.chgk.info ID (опционально)"
+rating_id_label = "ID турнира на турнирном сайте (необязательно)"
 public_label = "Публичный"
 create_submit = "Создать"
 # Lead of the identity hint "Вы вошли как <username>." — the strong-wrapped
@@ -630,10 +595,8 @@ password_confirm_placeholder = "Повторите новый пароль"
 # Profile page title and crumb.
 profile_title = "Профиль"
 profile_crumb = "Профиль"
-# The landing title's fallback username when the account has none.
-username_fallback = "Профиль"
 # Logout button.
-logout_submit = "Разлогиниться"
+logout_submit = "Выйти"
 # The API tokens section of /profile: tokens a script or an agent uses to act
 # as this account (ADR-0021).
 tokens_subhead = "API-токены"
@@ -667,16 +630,13 @@ rating_token_forget_confirm = "Удалить токен? dope больше не
 rating_token_empty = "Вставьте токен."
 # The out-of-range error parsePositiveFormInt/parseNonNegativeFormInt build:
 # "<field> должно быть от <min> до <max>".
-error_int_range = '{{.field}} должно быть от {{.min}} до {{.max}}'
+error_int_range = '{{.field}}: нужно число от {{.min}} до {{.max}}'
 # The public fest index (/): title, jump-to-host nav, crumbs, empty state.
 public_index_title = "Фесты"
-jump_host_label = "Режим ведущего"
-jump_host_title_index = "Перейти в режим ведущего"
 home_crumb_label = "Главная"
 public_index_crumb = "Фесты"
 public_index_empty = "Нет публичных фестов."
-# A fest's public page: jump-to-host nav, empty games state, games subhead.
-jump_host_title_fest = "Открыть в режиме ведущего"
+# A fest's public page: empty games state, games subhead.
 fest_games_empty = "В этом фесте пока нет игр."
 games_subhead = "Игры"
 # A multi-site fest's площадки, each with its games: its view of the fest's
@@ -689,7 +649,6 @@ merged_game = '{{.title}} (сводная)'
 [rating_export]
 title = 'Выгрузка на турнирный сайт · {{.fest}}'
 crumb = "Выгрузка на турнирный сайт"
-lead = "dope сравнит составы, зачёты и ответы в ОД каждой команды с турнирным сайтом и отправит туда только то, что поменялось в dope. Что поменяли только на сайте, там и останется, а составы и зачёты dope загрузит к себе. Если команду поменяли и в dope, и на сайте, выберите, чья версия верна. Новые команды каждой площадки попадут в заявку её представителя. Сначала посмотрите, что уйдёт, а потом нажмите «Выгрузить»."
 game_label = "Игра"
 no_game = "В фесте нет ОД всех команд, выгружать нечего."
 no_token = "Чтобы выгружать на турнирный сайт, сохраните в профиле свой токен турнирного сайта."
@@ -700,13 +659,13 @@ site_unreachable = "Турнирный сайт не отвечает. Попр�
 no_tournament = "У феста не указан турнир на турнирном сайте. Укажите его ID в настройках феста."
 multi_fest = "Мультитурнир выгружается по турнирам площадок, и dope этого пока не умеет."
 not_fest_od = "Выгрузить можно только ОД всех команд феста."
-questions_differ = 'В игре {{.dope}} вопросов, а на турнирном сайте {{.site}}. Пока число вопросов не совпадёт, результаты не выгрузить.'
-unfinished = 'Закрыто {{.done}} вопросов из {{.total}}. Незакрытые вопросы уйдут как не взятые.'
-venue_unfinished = 'Площадка {{.venue}} закрыла {{.done}} вопросов из {{.total}}. Незакрытые вопросы уйдут как не взятые.'
+questions_differ = 'Вопросов в игре: {{.dope}}, на турнирном сайте: {{.site}}. Пока число не совпадёт, результаты не выгрузить.'
+unfinished = 'Закрыто вопросов: {{.done}} из {{.total}}. На остальные вопросы уйдут пустые ответы.'
+venue_unfinished = 'Площадка {{.venue}}: закрыто вопросов {{.done}} из {{.total}}. На остальные вопросы уйдут пустые ответы.'
 all_teams = "Все команды"
 no_request = 'У площадки {{.venue}} нет принятой заявки на турнирном сайте.'
 no_representative = 'У заявки площадки {{.venue}} на турнирном сайте нет представителя.'
-no_venue = "Команда не на площадке."
+no_venue = "У команды не выбрана площадка."
 team_remark = '{{.team}}: {{.message}}'
 rosters_subhead = 'Составы, турнир {{.tournament}}'
 representative = 'Представитель {{.name}} (ID {{.id}}), заявка {{.request}}'
@@ -716,12 +675,12 @@ moves_subhead = "Перенос в заявку площадки"
 move_line = '{{.team}} уже есть на сайте в другой заявке. Её перенесут в заявку площадки {{.venue}}.'
 skipped_subhead = "Не уйдёт на сайт"
 skipped_line = '{{.team}}: {{.reason}}'
-results_note = 'Ответы уйдут для {{.teams}} команд, по {{.questions}} вопросов у каждой.'
+results_note = 'Уйдут ответы команд: {{.teams}}, вопросов у каждой: {{.questions}}.'
 send = "Выгрузить"
-send_confirm = 'Выгрузить составы и ответы {{.teams}} команд на турнирный сайт?'
+send_confirm = 'Выгрузить на турнирный сайт составы и ответы команд ({{.teams}})?'
 sent_subhead = "Выгружено"
 sent = 'Отправлено составов: {{.rosters}}, зачётов: {{.flags}}, ответов: {{.results}}.'
-sent_taken = 'Составов и зачётов, которые dope взял с турнирного сайта: {{.n}}.'
+sent_taken = 'Загружено с турнирного сайта составов и зачётов: {{.n}}.'
 sent_moved = 'Команд, перенесённых в заявки своих площадок: {{.moved}}.'
 open_tournament = "Открыть турнир на сайте"
 back_to_preview = "Вернуться к выгрузке"
@@ -739,9 +698,8 @@ identify_confirm = "Записать выбранные ID в составы? Н
 identified = 'ID турнирного сайта записаны: {{.n}}.'
 typed_id = "или ID на турнирном сайте"
 no_such_id = 'На турнирном сайте нет ID {{.id}}, который указан для {{.name}}.'
-bad_choice = 'Для {{.name}} выбран непонятный вариант. Выберите его из списка.'
+bad_choice = 'Для {{.name}} выбран вариант не из списка. Выберите вариант из списка.'
 facts_subhead = "Расхождения с турнирным сайтом"
-facts_hint = "Где с прошлой сверки поменялась только одна сторона, dope решил сам. Где поменялись обе, выберите версию."
 fact_roster = "состав"
 fact_flags = "зачёты"
 fact_answers = "ответы"

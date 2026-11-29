@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"strconv"
 
@@ -250,6 +251,17 @@ func (s *server) broadcastVenues(festID, revision int64, games []int64) {
 			}
 		}
 		s.broadcastFestView(festScope{FestID: festID, GameID: gameID}, revision)
+	}
+	s.eng.BroadcastState(festID, fmt.Sprintf("venues:%d", festID), revision, []byte(`{}`))
+}
+
+// signalVenues tells the fest's open pages to read their venues again, after
+// a write that changed a game's venues on its way (a bout moved to a room).
+func (s *server) signalVenues(ctx context.Context, festID int64) {
+	var revision int64
+	if err := s.eng.DB.QueryRowContext(ctx, `select revision from fests where id = ?`, festID).Scan(&revision); err != nil {
+		log.Printf("venues signal: %v", err)
+		return
 	}
 	s.eng.BroadcastState(festID, fmt.Sprintf("venues:%d", festID), revision, []byte(`{}`))
 }

@@ -27,10 +27,10 @@ insert into fest_team_flags(team_id, short, full, position)
 select id, case when number % 2 = 0 then 'М' else 'Ш' end, '', 1 from fest_teams where fest_id = ?`, festID); err != nil {
 		t.Fatal(err)
 	}
-	page := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/host/fest/%d/game/new", festID), nil)
+	page := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/fest/%d/game/new", festID), nil)
 	page.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 	pageResp := httptest.NewRecorder()
-	srv.HostPageServer().HandleHostRouter(pageResp, page)
+	srv.HandleFestRouter(pageResp, page)
 	body := pageResp.Body.String()
 	for _, want := range []string{`<select class="input" name="game_type">`, `name="title"`, `name="slug"`, `name="division_shown" value="Ш"`} {
 		if !strings.Contains(body, want) {
@@ -40,11 +40,11 @@ select id, case when number % 2 = 0 then 'М' else 'Ш' end, '', 1 from fest_tea
 
 	post := func(values url.Values) *httptest.ResponseRecorder {
 		t.Helper()
-		req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/host/fest/%d/game/new", festID), strings.NewReader(values.Encode()))
+		req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/fest/%d/game/new", festID), strings.NewReader(values.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 		resp := httptest.NewRecorder()
-		srv.HostPageServer().HandleHostRouter(resp, req)
+		srv.HandleFestRouter(resp, req)
 		return resp
 	}
 	type stored struct {

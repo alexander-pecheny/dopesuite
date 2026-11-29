@@ -197,6 +197,9 @@ func (s *Server) HandleFestRouter(w http.ResponseWriter, r *http.Request) {
 	s.Settle()
 }
 func (s *Server) HandleLogin(w http.ResponseWriter, r *http.Request) { s.handleLogin(w, r) }
+
+// HandleIndex serves the home page, /.
+func (s *Server) HandleIndex(w http.ResponseWriter, r *http.Request) { s.handlePublicIndex(w, r) }
 func (s *Server) HandleScopedAPI(w http.ResponseWriter, r *http.Request) {
 	s.handleScopedAPI(w, r)
 	s.Settle()

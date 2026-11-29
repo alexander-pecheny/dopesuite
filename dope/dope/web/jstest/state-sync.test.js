@@ -268,6 +268,49 @@ test("a stream that errors after the tab woke is still recovered", async () => {
   assert.equal(calls.length, 1, "a re-seeded page ends the retry chain");
 });
 
+// iOS freezes a hidden tab and kills its socket, which still reads OPEN when
+// the tab returns, and its error comes seconds later. A tab back from a hide
+// longer than a server ping does not wait for it: it recovers on the wake.
+test("a tab back from a long hide re-seeds at once though its stream reads OPEN", async () => {
+  const realNow = Date.now;
+  let wall = 1000000;
+  Date.now = () => wall;
+  try {
+    const calls = fakeFetch([{headers: {"X-State-Seq": "9"}, body: {v: 42}}]);
+    const {streams, states, statuses} = connectGame();
+    globalThis.document.visibilityState = "hidden";
+    await fire("visibilitychange");
+    wall += 60000;
+    globalThis.document.visibilityState = "visible";
+    await fire("visibilitychange");
+    assert.equal(streams.length, 2, "the stream is re-opened on the wake");
+    assert.equal(calls.length, 1);
+    assert.deepEqual(states, [{v: 42}]);
+    assert.equal(statuses.at(-1), "saved");
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test("a tab back from a short hide keeps its stream", async () => {
+  const realNow = Date.now;
+  let wall = 1000000;
+  Date.now = () => wall;
+  try {
+    const calls = fakeFetch([]);
+    const {streams} = connectGame();
+    globalThis.document.visibilityState = "hidden";
+    await fire("visibilitychange");
+    wall += 5000;
+    globalThis.document.visibilityState = "visible";
+    await fire("visibilitychange");
+    assert.equal(streams.length, 1);
+    assert.equal(calls.length, 0);
+  } finally {
+    Date.now = realNow;
+  }
+});
+
 // The server does not replay what it sent while the socket was down, so a
 // stream that native EventSource re-opened on its own must not show "saved"
 // on the state from before the drop.

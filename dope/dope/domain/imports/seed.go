@@ -786,6 +786,9 @@ func odTourCandidates(ctx context.Context, q store.Queryer, festID int64, gameCo
 	if err != nil {
 		return 0, nil, err
 	}
+	if reading.outside, err = store.LoadOutsideDivisions(ctx, q, doc.GameID); err != nil {
+		return 0, nil, err
+	}
 	results, err := odResultsAfterTours(gameCode, doc, reading)
 	if err != nil {
 		return 0, nil, err

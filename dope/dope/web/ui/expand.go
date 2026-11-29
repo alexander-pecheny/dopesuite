@@ -1,14 +1,15 @@
 package ui
 
 import (
+	"code.pecheny.me/pecheny/dopesuite/dopeuikit/icons"
 	dopestrings "dope/i18nstrings"
 
 	base "code.pecheny.me/pecheny/dopesuite/dopeuikit/kit"
 )
 
 // expandGameTopbar builds the game pages' header: the game-header-main column
-// (the breadcrumb nav the page scripts fill, the tabs mount, an optional OD
-// progress readout) and the host-actions sync-stack dot. It is self-contained —
+// (the breadcrumb nav the page scripts fill, the tabs mount) and the
+// host-actions sync-stack dot. It is self-contained —
 // the ids and class variants the game scripts bind to are fixed here, not
 // authored per page.
 func expandGameTopbar(c *base.ExpandCtx, p *base.Element) []base.Node {
@@ -19,10 +20,6 @@ func expandGameTopbar(c *base.ExpandCtx, p *base.Element) []base.Node {
 		base.El("nav", []base.Attr{base.ClassAttr("crumbs"), base.At("id", "gameBreadcrumbs"), base.At("aria-label", s.Ui.Crumbs.Label())}),
 	}
 	kids = append(kids, gameTopbarTabs(p))
-
-	if pid, ok := base.Get(p, "progressid"); ok {
-		kids = append(kids, base.El("span", []base.Attr{base.ClassAttr("od-header-progress"), base.At("id", pid)}))
-	}
 
 	headerMain := base.El("div", []base.Attr{base.ClassAttr(mainCls...)}, kids...)
 
@@ -75,6 +72,14 @@ func expandPublicTopbar(c *base.ExpandCtx, p *base.Element) []base.Node {
 		label, _ := base.Get(p, "userlabel")
 		kids = append(kids, base.Inl("a", []base.Attr{base.ClassAttr("public-user"), base.At("href", user)}, &base.TextNode{Value: label}))
 	}
+	// The switch between a page as its host sees it and as a viewer does
+	// (?viewer=1): an icon link at the bar's end, always in view.
+	if href, ok := base.Get(p, "switchhref"); ok {
+		label, _ := base.Get(p, "switchlabel")
+		name, _ := base.Get(p, "icon")
+		kids = append(kids, base.Inl("a", []base.Attr{base.ClassAttr("action-icon", "view-switch"), base.At("href", href),
+			base.At("aria-label", label), base.At("title", label)}, iconSVG(name)))
+	}
 	return one(base.El("header", []base.Attr{base.ClassAttr("public-top")}, kids...))
 }
 
@@ -112,7 +117,7 @@ func expandCodeDisplay(c *base.ExpandCtx, p *base.Element) []base.Node {
 
 // expandNote renders a muted notice paragraph: <p class="muted">…</p> (the
 // server-rendered pages' informational lines). It carries id + universal meta so
-// a toggled note (the numbers-edit help line) can be found and hidden by its JS.
+// a page script can find and toggle a note.
 func expandNote(c *base.ExpandCtx, p *base.Element) []base.Node {
 	attrs := []base.Attr{base.ClassAttr("muted")}
 	attrs = append(attrs, base.IDAttr(p)...)
@@ -157,39 +162,21 @@ func expandSwatchradio(c *base.ExpandCtx, p *base.Element) []base.Node {
 	return one(base.El("label", labelAttrs, base.El("input", boxAttrs), dot))
 }
 
-// expandNumbersform is the fest-numbers editing form: a column carrying the
-// number-form class the .number-form(.editing) descendant selectors key on.
-func expandNumbersform(c *base.ExpandCtx, p *base.Element) []base.Node {
-	attrs := []base.Attr{base.ClassAttr("u-col", "u-gap-md", "number-form")}
-	attrs = append(attrs, base.IDAttr(p)...)
-	attrs = append(attrs, base.At("method", "post"))
-	attrs = append(attrs, base.CopyProps(p, "action")...)
-	attrs = append(attrs, base.At("autocomplete", "off"))
-	attrs = append(attrs, base.MetaAttrs(p)...)
-	return one(base.El("form", attrs, c.Nodes(p.Block)...))
+// expandRowmark is a small glyph a list row carries to say something of the
+// row at a glance (a fest the visitor runs, on the home page), read out by
+// its label.
+func expandRowmark(c *base.ExpandCtx, p *base.Element) []base.Node {
+	name, _ := base.Get(p, "icon")
+	label, _ := base.Get(p, "label")
+	return one(base.Inl("span", []base.Attr{base.ClassAttr("row-mark"), base.At("title", label), base.At("aria-label", label), base.At("role", "img")}, iconSVG(name)))
 }
 
-func expandNumberlist(c *base.ExpandCtx, p *base.Element) []base.Node {
-	return one(base.El("ol", []base.Attr{base.ClassAttr("number-list")}, c.Nodes(p.Block)...))
-}
-
-// expandNumberrow renders one team's number row: the (initially read-only) number
-// input plus the team label and the hidden team_label/team_id fields the save
-// handler reads back, all keyed by the row index.
-func expandNumberrow(c *base.ExpandCtx, p *base.Element) []base.Node {
-	idx, _ := base.Get(p, "index")
-	num, _ := base.Get(p, "num")
-	teamlabel, _ := base.Get(p, "teamlabel")
-	teamid, _ := base.Get(p, "teamid")
-	numInput := base.El("input", []base.Attr{
-		base.ClassAttr("number-row-num"), base.At("type", "text"),
-		base.At("inputmode", "numeric"), base.At("maxlength", "4"),
-		base.At("name", "num_"+idx), base.At("value", num), base.BareAt("readonly"),
-	})
-	team := base.Inl("span", []base.Attr{base.ClassAttr("number-row-team")}, &base.TextNode{Value: teamlabel})
-	hiddenLabel := base.El("input", []base.Attr{base.At("type", "hidden"), base.At("name", "team_label_"+idx), base.At("value", teamlabel)})
-	hiddenID := base.El("input", []base.Attr{base.At("type", "hidden"), base.At("name", "team_id_"+idx), base.At("value", teamid)})
-	return one(base.El("li", []base.Attr{base.ClassAttr("number-row")}, numInput, team, hiddenLabel, hiddenID))
+// iconSVG is a named glyph as the kit draws its own, for the overlay's
+// primitives that carry one.
+func iconSVG(name string) base.Item {
+	body, _ := icons.Body(name)
+	return base.Raw(`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" ` +
+		`stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` + body + `</svg>`)
 }
 
 // expandFestgroup is the fest-list collapsible bucket (current/upcoming/past)
@@ -216,11 +203,11 @@ func expandPickgroup(c *base.ExpandCtx, p *base.Element) []base.Node {
 // expandActionlist / expandActionrow / expandRowlink build a list whose rows pair
 // a growing link with trailing action controls (the dashboard games list).
 func expandActionlist(c *base.ExpandCtx, p *base.Element) []base.Node {
-	return one(base.El("ul", []base.Attr{base.ClassAttr("list")}, c.Nodes(p.Block)...))
+	return one(base.El("ul", append([]base.Attr{base.ClassAttr("list")}, base.MetaAttrs(p)...), c.Nodes(p.Block)...))
 }
 
 func expandActionrow(c *base.ExpandCtx, p *base.Element) []base.Node {
-	return one(base.El("li", []base.Attr{base.ClassAttr("list-action-row")}, c.Nodes(p.Block)...))
+	return one(base.El("li", append([]base.Attr{base.ClassAttr("list-action-row")}, base.MetaAttrs(p)...), c.Nodes(p.Block)...))
 }
 
 func expandRowlink(c *base.ExpandCtx, p *base.Element) []base.Node {

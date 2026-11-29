@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"dope/dope/domain/view"
+	"dope/dope/platform/util"
 	dopeui "dope/dope/web/ui"
 )
 
@@ -19,9 +21,9 @@ func renderPublic(t *testing.T, doc *dopeui.Doc) string {
 // TestPublicIndexDocTrail: / is home, so its 🏠 is the current page rather than
 // a link out — and there is no "←" anywhere.
 func TestPublicIndexDocTrail(t *testing.T) {
-	body := renderPublic(t, PublicIndexDoc([]PublicFestGroup{
+	body := renderPublic(t, IndexDoc([]PublicFestGroup{
 		{Title: "Текущие", Fests: []PublicFest{{Ref: "kubok", Title: "Кубок Города", Dates: "15–17 мая"}}},
-	}))
+	}, nil))
 	for _, want := range []string{
 		`<nav class="crumbs"`,
 		`<span class="crumb crumb-home"`, // home is not a link on the page that IS home
@@ -41,7 +43,7 @@ func TestPublicIndexDocTrail(t *testing.T) {
 }
 
 func TestPublicIndexDocEmpty(t *testing.T) {
-	body := renderPublic(t, PublicIndexDoc(nil))
+	body := renderPublic(t, IndexDoc(nil, nil))
 	if !strings.Contains(body, "Нет публичных фестов.") {
 		t.Error("missing the empty note")
 	}
@@ -57,7 +59,6 @@ func TestPublicFestDocTrail(t *testing.T) {
 		`<section class="public-description">`,
 		`<p>Привет <b>мир</b></p>`,
 		`href="/fest/kubok/game/od"`,
-		`data-jump-href="/host/fest/kubok"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %q", want)
@@ -68,6 +69,41 @@ func TestPublicFestDocTrail(t *testing.T) {
 	}
 	if strings.Contains(body, "public-back") {
 		t.Error("the back link should be gone")
+	}
+}
+
+// TestIndexDocListsTheVisitorsFestsFirst: a signed-in visitor's own fests
+// come first, marked as theirs, with the form that makes one; the public list
+// leaves them out.
+func TestIndexDocListsTheVisitorsFestsFirst(t *testing.T) {
+	mine := &MyFests{
+		Groups: []hostFestGroup{{Title: "Текущие", Fests: []view.HostFest{{ID: 7, Slug: "svoi", Title: "Свой фест", IsPublic: true}}}},
+		IDs:    map[int64]bool{7: true},
+	}
+	body := renderPublic(t, IndexDoc([]PublicFestGroup{{Title: "Текущие", Fests: []PublicFest{
+		{ID: 7, Ref: "svoi", Title: "Свой фест"}, {ID: 8, Ref: "chuzhoi", Title: "Чужой фест"},
+	}}}, mine))
+	mineAt, otherAt := strings.Index(body, `href="/fest/svoi"`), strings.Index(body, `href="/fest/chuzhoi"`)
+	if mineAt < 0 || otherAt < mineAt || strings.Count(body, `href="/fest/svoi"`) != 1 {
+		t.Fatalf("own fest once and first, then the public one: %s", body)
+	}
+	for _, want := range []string{`class="row-mark"`, `action="/fest"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+}
+
+// TestPublicFestDocPreview: an organizer looking at the fest's page as a
+// viewer gets the way back to hosting in the bar.
+func TestPublicFestDocPreview(t *testing.T) {
+	d := PublicFestDetail{Ref: "kubok", Title: "Кубок Города", Preview: true}
+	if body := renderPublic(t, PublicFestDoc(d)); !strings.Contains(body, `class="action-icon view-switch" href="/fest/kubok"`) {
+		t.Errorf("missing the switch back: %s", body)
+	}
+	d.Preview = false
+	if body := renderPublic(t, PublicFestDoc(d)); strings.Contains(body, "view-switch") {
+		t.Error("a viewer got the switch")
 	}
 }
 
@@ -88,4 +124,27 @@ func PublicFestDetailFixture() *dopeui.Doc {
 		Description: "<p>Привет <b>мир</b></p>",
 		Games:       []PublicFestGame{{ID: 1, Slug: "od", Title: "ОД", URL: "/fest/kubok/game/od"}},
 	})
+}
+
+// TestIndexDocBucketsByDate: the home page lists future, current, past and
+// undated fests in that order, the visitor's own first in each bucket.
+func TestIndexDocBucketsByDate(t *testing.T) {
+	mine := &MyFests{
+		Groups: []hostFestGroup{{Bucket: util.FestPast, Title: "Прошедшие", Fests: []view.HostFest{{ID: 1, Slug: "moi", Title: "Мой прошедший", IsPublic: true}}}},
+		IDs:    map[int64]bool{1: true},
+	}
+	body := renderPublic(t, IndexDoc([]PublicFestGroup{
+		{Bucket: util.FestCurrent, Title: "Текущие", Fests: []PublicFest{{ID: 2, Ref: "sei", Title: "Сейчас"}}},
+		{Bucket: util.FestPast, Title: "Прошедшие", Fests: []PublicFest{{ID: 3, Ref: "byl", Title: "Был"}}},
+		{Bucket: util.FestUndated, Title: "Без даты", Fests: []PublicFest{{ID: 4, Ref: "nikogda", Title: "Никогда"}}},
+		{Bucket: util.FestFuture, Title: "Будущие", Fests: []PublicFest{{ID: 5, Ref: "budet", Title: "Будет"}}},
+	}, mine))
+	last := -1
+	for _, want := range []string{"Будущие", "/fest/budet", "Текущие", "/fest/sei", "Прошедшие", "/fest/moi", "/fest/byl", "Без даты", "/fest/nikogda"} {
+		at := strings.Index(body, want)
+		if at <= last {
+			t.Fatalf("%q out of order (at %d, after %d)", want, at, last)
+		}
+		last = at
+	}
 }

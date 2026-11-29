@@ -23,7 +23,11 @@ function defaultEventSource(url: string): EventSource {
 }
 
 // Backoff between wake-recovery attempts, in ms; the last entry repeats.
-const WAKE_RETRY_MS = [3000, 6000, 12000, 30000];
+const WAKE_RETRY_MS = [1000, 3000, 6000, 12000, 30000];
+// A tab hidden longer than one server ping (sseKeepaliveInterval) may have
+// been frozen with its socket killed, which still reads OPEN when the tab
+// comes back: it is re-opened and re-seeded at once rather than trusted.
+const SUSPECT_HIDDEN_MS = 15000;
 
 // How long an unacknowledged op stays in local storage by default.
 const PENDING_OP_TTL_MS = 15 * 60 * 1000;
@@ -48,8 +52,9 @@ const SESSION_ID_END = 10;
 // RESYNC_JITTER_MS so reconnecting tabs spread out.
 const RESYNC_TIMEOUT_MS = 20000;
 const RESYNC_JITTER_MS = 400;
-// How often presence drops remote cursors that went silent.
-const PRESENCE_PRUNE_MS = 1000;
+// How long cursor moves gather before presence sends the last of them; the
+// server batches what it hears in the same window (realtime.PresenceWindow).
+const PRESENCE_POST_DELAY_MS = 150;
 
 interface WakeRecoveryOptions {
   // live reports a stream that needs no recovery, so a tab switch on a working
@@ -95,6 +100,9 @@ function createWakeRecovery(options: WakeRecoveryOptions): WakeRecovery {
   // failedMeanwhile records an error reported while an attempt ran: that
   // attempt's success is already out of date, and the chain goes on.
   let failedMeanwhile = false;
+  // When the tab was last hidden, by the wall clock, which goes on while a
+  // frozen tab sleeps; null while it is visible.
+  let hiddenAt: number | null = null;
 
   function cancelRetry(): void {
     if (timer !== null) {
@@ -164,11 +172,23 @@ function createWakeRecovery(options: WakeRecoveryOptions): WakeRecovery {
     if (timer === null) scheduleRetry();
   }
 
+  // wake is a tab or network event. A tab back from a long hide does not
+  // trust its stream: it recovers at once.
+  function wake(): void {
+    if (document.visibilityState !== "visible") {
+      if (hiddenAt === null) hiddenAt = Date.now();
+      return;
+    }
+    if (hiddenAt !== null && Date.now() - hiddenAt > SUSPECT_HIDDEN_MS) recovering = true;
+    hiddenAt = null;
+    kick();
+  }
+
   return {
     bind(): void {
-      document.addEventListener("visibilitychange", kick);
-      window.addEventListener("pageshow", kick);
-      window.addEventListener("online", kick);
+      document.addEventListener("visibilitychange", wake);
+      window.addEventListener("pageshow", wake);
+      window.addEventListener("online", wake);
     },
     kick,
     later,
@@ -1051,6 +1071,8 @@ export interface LiveEventsOptions {
   epoch?: string | null;
   indicator?: SyncIndicator;
   onViewers?: (count: number | undefined) => void;
+  // The game's hosts and their cursors, sent to a host's stream in batches.
+  onPresence?: (message: unknown) => void;
   onLockdown?: () => void;
   // Wake recovery re-seeds the page from a fresh fetch before reopening the
   // stream. Default: resync every scope that has a stateURL.
@@ -1179,18 +1201,20 @@ export function createLiveEvents(options: LiveEventsOptions): LiveEvents {
     else void reload();
   }
 
-  async function reload(): Promise<void> {
+  // reload re-seeds every scope. A tab's own recovery skips the jitter, which
+  // is for a fleet of viewers that all gapped on the same event.
+  async function reload(jitter = true): Promise<void> {
     if (options.reload) return options.reload();
-    if (!(await resync())) throw new Error("resync failed");
+    if (!(await resync(undefined, jitter))) throw new Error("resync failed");
   }
 
   // resync refetches a scope's full state and realigns seq/epoch from the
   // headers so the next delta chains. Jittered so a fleet of viewers that all
   // gap on the same dropped event don't refetch in lockstep; deadlined because
   // a frozen tab can leave the fetch hanging, and deltas are dropped meanwhile.
-  async function resync(scope?: string): Promise<boolean> {
+  async function resync(scope?: string, jitter = true): Promise<boolean> {
     if (scope === undefined) {
-      const results = await Promise.all(options.scopes.filter((s) => s.stateURL).map((s) => resync(s.prefix)));
+      const results = await Promise.all(options.scopes.filter((s) => s.stateURL).map((s) => resync(s.prefix, jitter)));
       return results.every(Boolean);
     }
     const spec = specFor(scope);
@@ -1200,7 +1224,7 @@ export function createLiveEvents(options: LiveEventsOptions): LiveEvents {
     const abort = new AbortController();
     const deadline = window.setTimeout(() => abort.abort(), RESYNC_TIMEOUT_MS);
     try {
-      await new Promise((r) => window.setTimeout(r, Math.floor(Math.random() * RESYNC_JITTER_MS)));
+      if (jitter) await new Promise((r) => window.setTimeout(r, Math.floor(Math.random() * RESYNC_JITTER_MS)));
       const response = await fetch(spec.stateURL(scope), {signal: abort.signal});
       if (!response.ok) return false;
       const seq = Number(response.headers.get("X-State-Seq")) || 0;
@@ -1241,7 +1265,7 @@ export function createLiveEvents(options: LiveEventsOptions): LiveEvents {
     wake.settle();
     seeding = true;
     try {
-      await reload();
+      await reload(false);
     } catch (error: unknown) {
       options.onRecoverError?.(error);
       wake.later();
@@ -1328,6 +1352,16 @@ export function createLiveEvents(options: LiveEventsOptions): LiveEvents {
         // ignore malformed viewer-count payloads
       }
     });
+    events.addEventListener("presence", (event) => {
+      heard();
+      const onPresence = options.onPresence;
+      if (!onPresence) return;
+      try {
+        onPresence(JSON.parse((event as MessageEvent<string>).data));
+      } catch (error) {
+        console.error(error);
+      }
+    });
     events.addEventListener("open", () => {
       if (events !== stream) return;
       heard();
@@ -1360,7 +1394,7 @@ export function createLiveEvents(options: LiveEventsOptions): LiveEvents {
     seeding = true;
     connect();
     try {
-      await reload();
+      await reload(false);
     } catch (error: unknown) {
       options.onRecoverError?.(error);
       return false;
@@ -1383,11 +1417,8 @@ export function createLiveEvents(options: LiveEventsOptions): LiveEvents {
 
 export interface HostPresenceOptions {
   root?: HTMLElement;
-  eventsURL?: string;
   presenceURL?: string;
   postDelayMs?: number;
-  heartbeatMs?: number;
-  staleMs?: number;
   cursorFromElement?: (element: Element | EventTarget | null) => unknown;
   getCursor?: () => unknown;
   findTarget?: (cursor: unknown) => Element | null | undefined;
@@ -1396,17 +1427,18 @@ export interface HostPresenceOptions {
 export interface HostPresence {
   connect(): void;
   disconnect(): void;
+  // apply takes the game's hosts as the page's stream brings them.
+  apply(message: unknown): void;
   publish(cursor: unknown): void;
   publishCurrent(): void;
   publishFromElement(element: Element | EventTarget | null): void;
   refresh(): void;
 }
 
-interface PresenceMessage {
+interface PresenceHostMessage {
   userID?: number | string;
   username?: string;
   color?: string;
-  active?: boolean;
   cursor?: unknown;
 }
 
@@ -1415,52 +1447,59 @@ interface RemotePresence {
   username: string;
   color: string;
   cursor: unknown;
-  seenAt: number;
   node?: HTMLElement;
 }
 
+// createHostPresence shows the other hosts' cursors on the sheet and tells the
+// server where this host's is. Nothing goes out while the cursor stays put:
+// the server takes a host as present for as long as the page's own event
+// stream is open (realtime/presence.go), and sends the game's hosts down that
+// stream, which the page hands to apply(). A hidden tab says so once, and
+// says where it is again when it is shown.
 export function createHostPresence(options: HostPresenceOptions): HostPresence {
   const root = options.root || document.body;
-  const postDelayMs = typeof options.postDelayMs === "number" && Number.isFinite(options.postDelayMs) ? options.postDelayMs : 80;
-  const heartbeatMs = typeof options.heartbeatMs === "number" && Number.isFinite(options.heartbeatMs) ? options.heartbeatMs : 5000;
-  const staleMs = typeof options.staleMs === "number" && Number.isFinite(options.staleMs) ? options.staleMs : 16000;
+  const postDelayMs = typeof options.postDelayMs === "number" && Number.isFinite(options.postDelayMs) ? options.postDelayMs : PRESENCE_POST_DELAY_MS;
   const remotes = new Map<number | string, RemotePresence>();
   let selfUserID: number | string | null = null;
-  let source: EventSource | null = null;
   let layer: HTMLElement | null = null;
   let publishTimer: number | null = null;
-  let heartbeatTimer: number | null = null;
-  let staleTimer: number | null = null;
-  let lastCursor: unknown = null;
+  // sent is the cursor the server last heard, as JSON; "" when it heard none.
+  let sent = "";
+  // last is the cursor this host last had. A redraw can take the focused cell
+  // out of the page, and then it is the only place the cursor is still known.
+  let last: unknown = null;
   let connected = false;
   let refreshFrame = 0;
   let stickyStyleCache: WeakMap<Element, CSSStyleDeclaration> | null = null;
 
   function connect(): void {
-    if (connected || !options.eventsURL || !options.presenceURL) return;
+    if (connected || !options.presenceURL) return;
     connected = true;
     ensureLayer();
     void loadSelf();
-    source = new EventSource(options.eventsURL);
-    source.addEventListener("presence", (event) => {
-      try {
-        applyPresence(JSON.parse((event as MessageEvent<string>).data) as PresenceMessage | null);
-      } catch (error) {
-        console.error(error);
-      }
-    });
     root.addEventListener("focusin", handleFocusOrClick, true);
     root.addEventListener("click", handleFocusOrClick, true);
     document.addEventListener("keydown", handleKeydown, true);
     document.addEventListener("scroll", scheduleRefresh, {capture: true, passive: true});
+    document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("scroll", scheduleRefresh, {passive: true});
     window.addEventListener("resize", scheduleRefresh);
-    window.addEventListener("beforeunload", sendInactive);
-    heartbeatTimer = window.setInterval(() => {
-      if (lastCursor) void postPresence(true, lastCursor);
-    }, heartbeatMs);
-    staleTimer = window.setInterval(pruneStale, PRESENCE_PRUNE_MS);
+    window.addEventListener("pagehide", sendInactive);
     publishCurrentSoon();
+  }
+
+  function handleVisibility(): void {
+    if (document.visibilityState === "hidden") sendInactive();
+    else republishSoon();
+  }
+
+  // republishSoon says where this host is again: where the page shows it now,
+  // or else the last cursor it had.
+  function republishSoon(): void {
+    window.requestAnimationFrame(() => {
+      const cursor = currentCursor() || last;
+      if (cursor) publish(cursor);
+    });
   }
 
   async function loadSelf(): Promise<void> {
@@ -1494,17 +1533,27 @@ export function createHostPresence(options: HostPresenceOptions): HostPresence {
     window.requestAnimationFrame(publishCurrent);
   }
 
+  function currentCursor(): unknown {
+    return options.getCursor?.() || options.cursorFromElement?.(document.activeElement) || null;
+  }
+
   function publishCurrent(): void {
-    const cursor = options.getCursor?.() || options.cursorFromElement?.(document.activeElement);
+    const cursor = currentCursor();
     if (cursor) publish(cursor);
   }
 
+  // publish sends the cursor once the moves stop for postDelayMs, and only
+  // if it is not where the server already has it.
   function publish(cursor: unknown): void {
     if (!cursor) return;
-    lastCursor = cursor;
+    last = cursor;
+    if (document.visibilityState === "hidden") return;
     window.clearTimeout(publishTimer ?? undefined);
     publishTimer = window.setTimeout(() => {
       publishTimer = null;
+      const json = JSON.stringify(cursor);
+      if (json === sent) return;
+      sent = json;
       void postPresence(true, cursor);
     }, postDelayMs);
   }
@@ -1524,7 +1573,10 @@ export function createHostPresence(options: HostPresenceOptions): HostPresence {
   }
 
   function sendInactive(): void {
-    if (!options.presenceURL) return;
+    window.clearTimeout(publishTimer ?? undefined);
+    publishTimer = null;
+    if (!options.presenceURL || !sent) return;
+    sent = "";
     const payload = JSON.stringify({active: false});
     if (navigator.sendBeacon) {
       navigator.sendBeacon(options.presenceURL, new Blob([payload], {type: "application/json"}));
@@ -1538,21 +1590,32 @@ export function createHostPresence(options: HostPresenceOptions): HostPresence {
     });
   }
 
-  function applyPresence(message: PresenceMessage | null): void {
-    if (!message || !message.userID) return;
-    if (selfUserID && message.userID === selfUserID) return;
-    if (!message.active || !message.cursor) {
-      removeRemote(message.userID);
-      return;
+  // apply takes the game's whole set of hosts: whoever is not in it left.
+  function apply(message: unknown): void {
+    const hosts = (message as {hosts?: PresenceHostMessage[]} | null)?.hosts;
+    if (!Array.isArray(hosts)) return;
+    // The set leaves this host out when the server lost its cursor: a restart,
+    // or a stream that opened after the move. Say it again.
+    if (sent && selfUserID && !hosts.some((host) => host?.userID === selfUserID)) {
+      sent = "";
+      republishSoon();
     }
-    const remote = remotes.get(message.userID) || ({} as RemotePresence);
-    remote.userID = message.userID;
-    remote.username = message.username || `user-${message.userID}`;
-    remote.color = message.color || "var(--blue)";
-    remote.cursor = message.cursor;
-    remote.seenAt = Date.now();
-    remotes.set(message.userID, remote);
-    renderRemote(remote);
+    const seen = new Set<number | string>();
+    for (const host of hosts) {
+      if (!host?.userID || !host.cursor) continue;
+      if (selfUserID && host.userID === selfUserID) continue;
+      seen.add(host.userID);
+      const remote = remotes.get(host.userID) || ({} as RemotePresence);
+      remote.userID = host.userID;
+      remote.username = host.username || `user-${host.userID}`;
+      remote.color = host.color || "var(--blue)";
+      remote.cursor = host.cursor;
+      remotes.set(host.userID, remote);
+      renderRemote(remote);
+    }
+    for (const userID of Array.from(remotes.keys())) {
+      if (!seen.has(userID)) removeRemote(userID);
+    }
   }
 
   function ensureLayer(): HTMLElement {
@@ -1698,15 +1761,6 @@ export function createHostPresence(options: HostPresenceOptions): HostPresence {
     return out;
   }
 
-  function pruneStale(): void {
-    const cutoff = Date.now() - staleMs;
-    for (const [userID, remote] of remotes.entries()) {
-      if (remote.seenAt < cutoff) {
-        removeRemote(userID);
-      }
-    }
-  }
-
   function removeRemote(userID: number | string): void {
     const remote = remotes.get(userID);
     if (remote?.node) remote.node.remove();
@@ -1716,24 +1770,21 @@ export function createHostPresence(options: HostPresenceOptions): HostPresence {
   function disconnect(): void {
     if (!connected) return;
     connected = false;
-    window.clearTimeout(publishTimer ?? undefined);
-    window.clearInterval(heartbeatTimer ?? undefined);
-    window.clearInterval(staleTimer ?? undefined);
     if (refreshFrame) {
       cancelAnimationFrame(refreshFrame);
       refreshFrame = 0;
     }
-    source?.close();
-    source = null;
     sendInactive();
     root.removeEventListener("focusin", handleFocusOrClick, true);
     root.removeEventListener("click", handleFocusOrClick, true);
     document.removeEventListener("keydown", handleKeydown, true);
     document.removeEventListener("scroll", scheduleRefresh, {capture: true});
+    document.removeEventListener("visibilitychange", handleVisibility);
     window.removeEventListener("scroll", scheduleRefresh);
     window.removeEventListener("resize", scheduleRefresh);
+    window.removeEventListener("pagehide", sendInactive);
     for (const userID of Array.from(remotes.keys())) removeRemote(userID);
   }
 
-  return {connect, disconnect, publish, publishCurrent, publishFromElement, refresh: scheduleRefresh};
+  return {connect, disconnect, apply, publish, publishCurrent, publishFromElement, refresh: scheduleRefresh};
 }

@@ -11,7 +11,7 @@ import (
 // eval, no third-party origins. dope emits no inline <script> (the per-request
 // init payload is a <script type="application/json"> data block read by init.js)
 // and no inline style, so 'self' needs neither a nonce nor 'unsafe-inline'. The
-// SSE streams (/events, /host-events) and the JSON API are same-origin, covered
+// SSE stream (/events) and the JSON API are same-origin, covered
 // by connect-src 'self'; the projector board and every page are JS-built from
 // same-origin assets. frame-ancestors 'none' (with X-Frame-Options) blocks
 // clickjacking.
@@ -52,7 +52,7 @@ func slideSessionCookie(next http.Handler) http.Handler {
 		// that actually carry the session already slide it.
 		p := r.URL.Path
 		if c, err := r.Cookie(session.CookieName); err == nil && c.Value != "" &&
-			!strings.HasPrefix(p, "/static/") && p != "/events" && p != "/host-events" {
+			!strings.HasPrefix(p, "/static/") && p != "/events" {
 			session.SetCookie(w, c.Value)
 		}
 		next.ServeHTTP(w, r)

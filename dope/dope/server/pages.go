@@ -34,7 +34,7 @@ func (s *server) serveCompiledPage(path string) http.HandlerFunc {
 // ours arrives as /login?next=<path> and has to land back there afterwards, so
 // that case compiles a copy carrying its own destination (the shared page reads
 // it off data-login-redirect); everything else gets the cached page, whose
-// destination is /host. `next` is attacker input, and kit.SafeLoginRedirect is
+// destination is the home page. `next` is attacker input, and kit.SafeLoginRedirect is
 // the rule that keeps it from turning /login into an open redirect.
 func (s *server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	next := kit.SafeLoginRedirect(r.URL.Query().Get("next"))
@@ -86,7 +86,7 @@ func (s *server) pageBytes(path string) ([]byte, error) {
 func (s *server) pageSet() *kit.PageSet {
 	s.pagesOnce.Do(func() {
 		s.pages = kit.NewPageSet(s.eng.Assets, s.eng.AssetNoCache, dopeui.Compile).
-			Provide("ui/login.dopeui", kit.LoginPage(dopestrings.Default.Server.Login.Title(), "/host"))
+			Provide("ui/login.dopeui", kit.LoginPage(dopestrings.Default.Server.Login.Title(), "/"))
 	})
 	return s.pages
 }

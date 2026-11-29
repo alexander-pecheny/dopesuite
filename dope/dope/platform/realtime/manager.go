@@ -17,13 +17,15 @@ import (
 // and coalesces deltas, then calls Broadcast/BroadcastTo to fan out. The
 // Manager itself is scope-agnostic — it just routes Events to channels.
 type Manager struct {
-	// subMu guards both subscriber maps independently of the server's write
+	// subMu guards the subscriber map independently of the server's write
 	// mutex so DB writes don't block event fan-out.
 	subMu sync.RWMutex
 	// subscribers maps fest -> SSE channel -> SubInfo. Editors (fest organizers)
 	// get every state delta immediately; viewers get coalesced merged deltas.
-	subscribers     map[int64]map[chan Event]SubInfo
-	hostSubscribers map[int64]map[chan HostPresenceEvent]struct{}
+	subscribers map[int64]map[chan Event]SubInfo
+
+	// presence is the hosts' cursors per game (presence.go).
+	presence presenceHub
 
 	// viewerCount* throttle the "viewers" tally fan-out so a connection storm
 	// costs at most one fan-out per fest per viewerCountInterval.
@@ -36,7 +38,6 @@ type Manager struct {
 func NewManager() *Manager {
 	return &Manager{
 		subscribers:      make(map[int64]map[chan Event]SubInfo),
-		hostSubscribers:  make(map[int64]map[chan HostPresenceEvent]struct{}),
 		viewerCountAt:    make(map[int64]time.Time),
 		viewerCountTimer: make(map[int64]*time.Timer),
 	}
@@ -44,18 +45,12 @@ func NewManager() *Manager {
 
 // Event is one item queued on a subscriber channel. Name is the SSE event name;
 // empty means "state" (the common case); "viewers" carries the concurrent
-// tally, "lockdown" is a server sentinel telling a viewer to drop the stream.
+// tally, "presence" the game's hosts' cursors (editors only), "lockdown" is a server sentinel telling a viewer to drop the stream.
 type Event struct {
 	FestID   int64
 	Revision int64
 	Data     []byte
 	Name     string
-}
-
-// HostPresenceEvent is one item queued on a host-presence (/host-events) channel.
-type HostPresenceEvent struct {
-	FestID int64
-	Data   []byte
 }
 
 // SubInfo records per SSE connection whether it is an editor (organizer) vs a
@@ -222,71 +217,9 @@ func (m *Manager) BroadcastViewerCount(festID int64) {
 	}
 }
 
-// AddHostSubscriber registers a host-presence (/host-events) connection.
-func (m *Manager) AddHostSubscriber(festID int64, ch chan HostPresenceEvent) {
-	m.subMu.Lock()
-	defer m.subMu.Unlock()
-	if m.hostSubscribers == nil {
-		m.hostSubscribers = make(map[int64]map[chan HostPresenceEvent]struct{})
-	}
-	bucket, ok := m.hostSubscribers[festID]
-	if !ok {
-		bucket = make(map[chan HostPresenceEvent]struct{})
-		m.hostSubscribers[festID] = bucket
-	}
-	bucket[ch] = struct{}{}
-}
-
-// RemoveHostSubscriber deregisters a host-presence connection and closes ch.
-// Closing is safe here (unlike RemoveSubscriber): host-presence is never sent
-// from a detached timer, so there is no concurrent post-lock send to race.
-func (m *Manager) RemoveHostSubscriber(festID int64, ch chan HostPresenceEvent) {
-	m.subMu.Lock()
-	if bucket, ok := m.hostSubscribers[festID]; ok {
-		delete(bucket, ch)
-		if len(bucket) == 0 {
-			delete(m.hostSubscribers, festID)
-		}
-	}
-	m.subMu.Unlock()
-	close(ch)
-}
-
-// BroadcastHostPresence fans a host-presence event to all host-presence
-// subscribers for the fest.
-func (m *Manager) BroadcastHostPresence(ev HostPresenceEvent) {
-	var chs []chan HostPresenceEvent
-	m.subMu.RLock()
-	if bucket, ok := m.hostSubscribers[ev.FestID]; ok && len(bucket) > 0 {
-		chs = make([]chan HostPresenceEvent, 0, len(bucket))
-		for ch := range bucket {
-			chs = append(chs, ch)
-		}
-	}
-	m.subMu.RUnlock()
-	for _, ch := range chs {
-		sendHostDropOldest(ch, ev)
-	}
-}
-
 // sendDropOldest does a non-blocking send; if the buffer is full it drops the
 // oldest queued event and retries, so a late subscriber always sees the latest.
 func sendDropOldest(ch chan Event, ev Event) {
-	select {
-	case ch <- ev:
-	default:
-		select {
-		case <-ch:
-		default:
-		}
-		select {
-		case ch <- ev:
-		default:
-		}
-	}
-}
-
-func sendHostDropOldest(ch chan HostPresenceEvent, ev HostPresenceEvent) {
 	select {
 	case ch <- ev:
 	default:

@@ -397,6 +397,14 @@ func odMinusTours(minus ODMinus, tours []int, answers odAnswers, teamIdx int) (p
 // the client-side helpers in static/od.js (sumRow, tourSumsForTeam,
 // ratingForTeam, computePlaces).
 func ComputeODResults(schemeJSON, stateJSON string) (ODResults, error) {
+	return ComputeODResultsOutside(schemeJSON, stateJSON, nil)
+}
+
+// ComputeODResultsOutside is ComputeODResults for a game that ranks the
+// teams of the outside Divisions out of competition (games.outside_divisions):
+// they count in no question's rating and have none (ratingForTeam in
+// od-protocol.ts).
+func ComputeODResultsOutside(schemeJSON, stateJSON string, outside []string) (ODResults, error) {
 	tours := ParseTourComp(schemeJSON)
 	var state ODState
 	if stateJSON != "" {
@@ -424,9 +432,10 @@ func ComputeODResults(schemeJSON, stateJSON string) (ODResults, error) {
 	answers, anyCompleted := odAnswersOf(state, indexByNumber, tours, minus != nil)
 	took := answers.took
 
+	worth := questionWorth(state.Teams, took, outside)
 	teams := make([]ODResultsTeam, teamCount)
 	for teamIdx, team := range state.Teams {
-		row := odTeamRow(team, teamIdx, teamCount, tours, took)
+		row := odTeamRow(team, teamIdx, tours, took, worth)
 		if minus != nil {
 			row.scoreMinus(*minus, tours, answers)
 		}
@@ -454,9 +463,35 @@ func ComputeODResults(schemeJSON, stateJSON string) (ODResults, error) {
 	return ODResults{TourComp: tours, Teams: ranked}, nil
 }
 
+// questionWorth is what question q adds to team teamIdx's rating when it
+// took it: n - k + 1 over the n teams in competition, k of them took it. A
+// team out of competition gets nothing and is counted in neither.
+func questionWorth(teams []ODTeam, took []map[int]bool, outside []string) func(q, teamIdx int) int {
+	out := make([]bool, len(teams))
+	competing := 0
+	for i, team := range teams {
+		out[i] = slices.ContainsFunc(team.Flags, func(flag string) bool { return slices.Contains(outside, flag) })
+		if !out[i] {
+			competing++
+		}
+	}
+	return func(q, teamIdx int) int {
+		if out[teamIdx] {
+			return 0
+		}
+		takers := 0
+		for i, ok := range took[q] {
+			if ok && i < len(out) && !out[i] {
+				takers++
+			}
+		}
+		return competing - takers + 1
+	}
+}
+
 // odTeamRow is a team's row as a plain ChGK scores it: the questions it
 // took, per tour and overall, its rating and its mask.
-func odTeamRow(team ODTeam, teamIdx, teamCount int, tours []int, took []map[int]bool) ODResultsTeam {
+func odTeamRow(team ODTeam, teamIdx int, tours []int, took []map[int]bool, worth func(q, teamIdx int) int) ODResultsTeam {
 	row := ODResultsTeam{Index: teamIdx, Number: team.Number, Name: team.Name, City: team.City, TourTotals: make([]int, len(tours))}
 	var mask strings.Builder
 	q := 0
@@ -465,7 +500,7 @@ func odTeamRow(team ODTeam, teamIdx, teamCount int, tours []int, took []map[int]
 			if q < len(took) && took[q] != nil && took[q][teamIdx] {
 				row.Total++
 				row.TourTotals[tourIdx]++
-				row.Rating += teamCount - len(took[q]) + 1
+				row.Rating += worth(q, teamIdx)
 				mask.WriteByte('1')
 			} else {
 				mask.WriteByte('0')

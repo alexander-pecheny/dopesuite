@@ -32,11 +32,11 @@ insert into fest_teams(fest_id, name, city, position, number) values(?, ?, '', ?
 
 	createGame := func(form url.Values) {
 		t.Helper()
-		req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/host/fest/%d/game/new", festID), strings.NewReader(form.Encode()))
+		req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/fest/%d/game/new", festID), strings.NewReader(form.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
 		resp := httptest.NewRecorder()
-		srv.HostPageServer().HandleHostRouter(resp, req)
+		srv.HandleFestRouter(resp, req)
 		if resp.Code != http.StatusSeeOther {
 			t.Fatalf("create game status = %d, body %s", resp.Code, resp.Body.String())
 		}

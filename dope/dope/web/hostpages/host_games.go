@@ -198,7 +198,7 @@ func hostGameCreateDoc(data hostGameCreateData) *dopeui.Doc {
 		sel = games.All()[0].Code
 		data.SelectedType = sel
 	}
-	form := []dopeui.Item{dopeui.DirCol, dopeui.Method("post"), dopeui.Action("/host/fest/" + ref + "/game/new"),
+	form := []dopeui.Item{dopeui.DirCol, dopeui.Method("post"), dopeui.Action("/fest/" + ref + "/game/new"),
 		dopeui.Autocomplete("off"), dopeui.Data("game-create-form", ""),
 		dopeui.Field(dopeui.Label(s.Host.Games.TypeLabel()), dopeui.Selectfield(append([]dopeui.Item{dopeui.Name("game_type")}, typeOptions(sel)...)...)),
 		// An empty title is the format's, which the placeholder shows
@@ -242,7 +242,7 @@ type formVariant struct {
 var formatForms = map[string]formatForm{
 	games.OD: {
 		knobs: func() []dopeui.Item {
-			return append(toursKnobs(games.OD), dopeui.Hint(dopeui.Text(dopestrings.Default.Host.Games.WholeRosterHint())))
+			return toursKnobs(games.OD)
 		},
 		read: func(spec *gamebuild.Spec, form url.Values) error { return readTours(spec, form, games.OD) },
 	},
@@ -250,7 +250,6 @@ var formatForms = map[string]formatForm{
 		knobs: func() []dopeui.Item {
 			s := dopestrings.Default
 			return append(toursKnobs(games.MP),
-				dopeui.Hint(dopeui.Text(s.Host.Games.WholeRosterHint())),
 				dopeui.Field(dopeui.Label(s.Host.Games.OdMinusWrongLabel()), dopeui.Textfield(dopeui.Name("mp_wrong"), dopeui.Inputmode("numeric"), dopeui.Value(strconv.Itoa(games.DefaultODMinus.Wrong)))),
 				dopeui.Field(dopeui.Label(s.Host.Games.OdMinusBonusLabel()), dopeui.Textfield(dopeui.Name("mp_bonus"), dopeui.Inputmode("numeric"), dopeui.Value("0"))),
 			)
@@ -268,7 +267,6 @@ var formatForms = map[string]formatForm{
 			s := dopestrings.Default
 			return []dopeui.Item{
 				dopeui.Field(dopeui.Label(s.Host.Games.ThemesLabel()), dopeui.Textfield(dopeui.Name("ksi_themes"), dopeui.Inputmode("numeric"), dopeui.Value("20"))),
-				dopeui.Hint(dopeui.Text(s.Host.Games.WholeRosterHint())),
 			}
 		},
 		read: func(spec *gamebuild.Spec, form url.Values) (err error) {
@@ -282,7 +280,6 @@ var formatForms = map[string]formatForm{
 				s := dopestrings.Default
 				return []dopeui.Item{
 					dopeui.Field(dopeui.Label(s.Host.Games.ThemesLabel()), dopeui.Textfield(dopeui.Name("ksis_themes"), dopeui.Inputmode("numeric"), dopeui.Value("20"))),
-					dopeui.Hint(dopeui.Text(s.Host.Games.WholeRosterHint())),
 					dopeui.Hint(dopeui.Text(s.Host.Games.StickersHint())),
 					stickerRow(s.Host.Games.StickerNeutral(), "ksis_neutral_max", "20", "ksis_neutral_color", games.KSIStickerNeutralColor),
 					stickerRow(s.Host.Games.StickerX2Row(), "ksis_x2_max", "2", "ksis_x2_color", games.KSIStickerX2Color),
@@ -315,7 +312,6 @@ var formatForms = map[string]formatForm{
 						dopeui.Placeholder(s.Host.Games.MinigamesPlaceholder()))),
 				dopeui.Hint(dopeui.Text(s.Host.Games.MinigamesHint())),
 				dopeui.Hint(dopeui.Text(s.Host.Games.MinigamesShareHint())),
-				dopeui.Hint(dopeui.Text(s.Host.Games.WholeRosterHint())),
 				dopeui.Field(dopeui.Label(s.Host.Games.MultiSortingLabel()),
 					dopeui.Textfield(dopeui.Name("multi_sorting"), dopeui.Placeholder("total, game2, plus"))),
 				dopeui.Hint(dopeui.Text(s.Host.Games.MultiSortingHint())),
@@ -478,7 +474,6 @@ func divisionsField(divisions, hidden []string) []dopeui.Item {
 	}
 	return []dopeui.Item{
 		dopeui.Field(dopeui.Label(s.Host.Games.DivisionsLabel()), dopeui.Row(append([]dopeui.Item{dopeui.SpaceMD}, boxes...)...)),
-		dopeui.Hint(dopeui.Text(s.Host.Games.DivisionsHint())),
 	}
 }
 
@@ -538,8 +533,6 @@ func entrantPicker(data hostGameCreateData) dopeui.Item {
 		return dopeui.Empty()
 	}
 	boxes := make([]dopeui.Item, 0, len(data.Entrants)+1)
-	boxes = append(boxes,
-		dopeui.Hint(dopeui.Text(s.Host.Games.EntrantsHint())))
 	for _, entrant := range data.Entrants {
 		boxes = append(boxes, dopeui.Checkbox(dopeui.Name("entrant_id"),
 			dopeui.Value(entrant.value()), dopeui.Text(entrant.Label)))
@@ -566,7 +559,6 @@ func outsideDivisionsField(divisions, outside []string) []dopeui.Item {
 	}
 	return []dopeui.Item{
 		dopeui.Field(dopeui.Label(s.Host.Games.OutsideLabel()), dopeui.Row(append([]dopeui.Item{dopeui.SpaceMD}, boxes...)...)),
-		dopeui.Hint(dopeui.Text(s.Host.Games.OutsideHint())),
 	}
 }
 
@@ -583,7 +575,7 @@ func hostGameSettingsDoc(data hostGameSettingsData) *dopeui.Doc {
 		page = append(page, dopeui.Empty(dopeui.Text(data.Error)))
 	}
 	form := []dopeui.Item{dopeui.DirCol, dopeui.Method("post"),
-		dopeui.Action("/host/fest/" + festRef + "/game/" + data.Game.Ref() + "/settings"), dopeui.Autocomplete("off"),
+		dopeui.Action("/fest/" + festRef + "/game/" + data.Game.Ref() + "/settings"), dopeui.Autocomplete("off"),
 		dopeui.Field(dopeui.Label(s.Host.Games.TypeLabel()), dopeui.Textfield(dopeui.Value(data.Game.Type), dopeui.Disabled())),
 		dopeui.Field(dopeui.Label(s.Host.Games.TitleLabel()), dopeui.Textfield(dopeui.Name("title"), dopeui.Value(data.Game.Title), dopeui.Required())),
 		dopeui.Field(dopeui.Label(s.Host.Games.SlugLabel()), dopeui.Textfield(dopeui.Name("slug"), dopeui.Value(data.Slug), dopeui.Pattern("[a-z0-9-]+"))),
@@ -608,7 +600,6 @@ func hostGameSettingsDoc(data hostGameSettingsData) *dopeui.Doc {
 		form = append(form,
 			dopeui.Field(dopeui.Label(s.Host.Games.SchemeLabel()),
 				dopeui.Editor(dopeui.Name("scheme_dsl"), dopeui.Rows("14"), dopeui.Spellcheck("false"), dopeui.Text(data.SchemeDSL))),
-			dopeui.Hint(dopeui.Text(s.Host.Games.RebuildHint())),
 		)
 	}
 	if data.Pasted {
@@ -674,7 +665,7 @@ from games g join fests f on f.id = g.fest_id where g.id = ? and g.fest_id = ?`,
 		if _, ok := games.As[games.Contestable](gameType); ok && synch {
 			data.Contested = &contestedOn
 		}
-		divisions, err := festops.OfferedDivisions(r.Context(), s.h.Engine().DB, festID, gameType)
+		divisions, err := festops.OfferedDivisions(r.Context(), s.h.Engine().DB, festID, gameID, gameType)
 		if err != nil {
 			return nil, err
 		}
@@ -796,7 +787,7 @@ func (s *Server) settingsWritten(w http.ResponseWriter, r *http.Request, festID,
 		s.renderHostGameSettings(w, r, festID, gameID, err.Error())
 		return
 	}
-	http.Redirect(w, r, fmt.Sprintf("/host/fest/%s/game/%s/settings", s.festRefOrID(r.Context(), festID), gameRef), http.StatusSeeOther)
+	http.Redirect(w, r, fmt.Sprintf("/fest/%s/game/%s/settings", s.festRefOrID(r.Context(), festID), gameRef), http.StatusSeeOther)
 }
 
 // DeleteGame deletes one game of the fest and moves the active-game pointer
@@ -813,7 +804,7 @@ func (s *Server) handleHostDeleteGame(w http.ResponseWriter, r *http.Request, fe
 		route.WriteError(w, r, err)
 		return
 	}
-	http.Redirect(w, r, fmt.Sprintf("/host/fest/%s", s.festRefOrID(r.Context(), festID)), http.StatusSeeOther)
+	http.Redirect(w, r, fmt.Sprintf("/fest/%s", s.festRefOrID(r.Context(), festID)), http.StatusSeeOther)
 }
 
 // ClearGame resets a game to its just-created state (festops.ClearGameTx)
@@ -834,7 +825,7 @@ func (s *Server) handleHostClearGame(w http.ResponseWriter, r *http.Request, fes
 		route.WriteError(w, r, err)
 		return
 	}
-	http.Redirect(w, r, fmt.Sprintf("/host/fest/%s", s.festRefOrID(r.Context(), festID)), http.StatusSeeOther)
+	http.Redirect(w, r, fmt.Sprintf("/fest/%s", s.festRefOrID(r.Context(), festID)), http.StatusSeeOther)
 }
 
 func (s *Server) renderHostCreateGamePage(w http.ResponseWriter, r *http.Request, festID int64, errMsg string, selectedType string) {
@@ -1082,7 +1073,7 @@ func (s *Server) handleHostCreateGame(w http.ResponseWriter, r *http.Request, fe
 		s.renderHostCreateGamePage(w, r, festID, err.Error(), gameType)
 		return
 	}
-	http.Redirect(w, r, fmt.Sprintf("/host/fest/%s/game/%s/", s.festRefOrID(r.Context(), festID), s.gameRefOrID(r.Context(), gameID)), http.StatusSeeOther)
+	http.Redirect(w, r, fmt.Sprintf("/fest/%s/game/%s/", s.festRefOrID(r.Context(), festID), s.gameRefOrID(r.Context(), gameID)), http.StatusSeeOther)
 }
 
 // gameSpecFromForm reads the creation form into what gamebuild needs: the

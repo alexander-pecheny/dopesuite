@@ -260,7 +260,7 @@ func emitLivesBracket(b Block, group, groups int, plan *dePlan, entrants []store
 				Code:             code,
 				Title:            title,
 				Letter:           letter,
-				Venue:            lanes.Pick(boutIndex + 1),
+				Venue:            lanes.Pick(i + 1),
 				ParticipantCount: len(slots),
 				Slots:            slots,
 				Bracket:          plan.bracketOf(boutIndex),

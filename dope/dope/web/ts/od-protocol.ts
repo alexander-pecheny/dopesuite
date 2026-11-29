@@ -659,16 +659,39 @@ export function tourSumsForTeam(stats: QuestionStat[], teamIndex: number, tourLe
   return out;
 }
 
+// outsideRows is the rows of the teams the game ranks out of competition:
+// those with a Flag among its outside Divisions (games.outside_divisions).
+export function outsideRows(state: ODState, outside: readonly string[] | undefined): Set<number> {
+  const rows = new Set<number>();
+  if (!outside?.length) return rows;
+  state.teams.forEach((team, index) => {
+    if ((team.flags || []).some((flag) => outside.includes(flag))) rows.add(index);
+  });
+  return rows;
+}
+
 // ratingForTeam is the ChGK rating: a question taken by k of n teams is worth
-// n − k + 1 to each of them.
-export function ratingForTeam(state: ODState, stats: QuestionStat[], teamIndex: number): number {
-  const teamCount = state.teams.length;
+// n − k + 1 to each of them. The teams out of competition (outside) count in
+// neither n nor k, and have no rating: they play, but the question's worth
+// is the competitors' alone. The server's odTeamRow reckons the same.
+export function ratingForTeam(state: ODState, stats: QuestionStat[], teamIndex: number, outside: ReadonlySet<number> = new Set()): number {
+  if (outside.has(teamIndex)) return 0;
+  const teamCount = state.teams.length - outside.size;
   let r = 0;
   for (let q = 0; q < stats.length; q++) {
     if (!teamTookQuestion(stats, teamIndex, q)) continue;
-    r += teamCount - countValidEntries(stats, q) + 1;
+    r += teamCount - competingTakers(stats, q, outside) + 1;
   }
   return r;
+}
+
+// competingTakers is how many teams in competition took question q.
+function competingTakers(stats: QuestionStat[], q: number, outside: ReadonlySet<number>): number {
+  let k = 0;
+  for (const teamIndex of stats[q]?.counts.keys() || []) {
+    if (!outside.has(teamIndex)) k++;
+  }
+  return k;
 }
 
 export function shootoutQuestionCompleted(state: ODState, roundIndex: number, questionIndex: number): boolean {
@@ -766,8 +789,8 @@ export function placesFor(state: ODState, stats: QuestionStat[], totals: number[
 
 // rows is the whole standings sheet from one document: totals, tour sums,
 // ratings, places and the row order — narrowed to a Division's members when
-// given. The rating stays reckoned over the whole field: everyone played the
-// question, whatever Division they are in.
+// given. The rating stays reckoned over the whole field: everyone in
+// competition played the question, whatever Division they are in.
 export interface ODRow {
   index: number;
   total: number;
@@ -776,7 +799,8 @@ export interface ODRow {
   place: string;
 }
 
-export function rows(state: ODState, tourLengths: number[], members?: readonly number[], minus: MinusRules | null = null): ODRow[] {
+export function rows(state: ODState, tourLengths: number[], members?: readonly number[], minus: MinusRules | null = null, outside: readonly string[] = []): ODRow[] {
+  const outsiders = outsideRows(state, outside);
   const total = tourLengths.reduce((acc, n) => acc + n, 0);
   const stats = questionStats(state, total, numberIndex(state), tourLengths);
   const scores = minus ? state.teams.map((_, i) => minusScore(stats, i, tourLengths, minus)) : null;
@@ -787,7 +811,7 @@ export function rows(state: ODState, tourLengths: number[], members?: readonly n
     index,
     total: totals[index],
     tourSums: scores ? scores[index].tourPoints : tourSumsForTeam(stats, index, tourLengths),
-    rating: ratingForTeam(state, stats, index),
+    rating: ratingForTeam(state, stats, index, outsiders),
     place: places[index],
   }));
 }

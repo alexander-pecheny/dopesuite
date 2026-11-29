@@ -201,8 +201,6 @@ export function createEntrantsTab(options: EntrantsTabOptions): EntrantsTab {
       if (view.movesDropped) nodes.push(hint(S.entrants.state.movesDropped(String(view.movesDropped))));
       if (view.unranked?.length) nodes.push(hint(S.entrants.state.unranked(view.unranked.join(", "))));
       const rows = view.rows || [];
-      if (view.resizes) nodes.push(hint(S.entrants.state.resizes()));
-      else if (view.entered) nodes.push(hint(S.entrants.state.fixed()));
       if (rows.length) {
         const seated = rows.filter((row) => row.seedNumber && !row.waitlist).length;
         nodes.push(hint(S.entrants.state.summary(String(view.drawSize || seated), String(seated), String(view.activeCount || 0))));
@@ -584,8 +582,7 @@ export function createEntrantsTab(options: EntrantsTabOptions): EntrantsTab {
       });
     });
     wrap.appendChild(form);
-    wrap.appendChild(hint(troika ? S.entrants.add.hintTroika() : S.entrants.add.hint()));
-    if ((current.rows || []).length) wrap.appendChild(hint(S.entrants.add.replaceHint()));
+    if (troika) wrap.appendChild(hint(S.entrants.add.hintTroika()));
     return wrap;
   }
 

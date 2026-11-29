@@ -5,7 +5,7 @@ import S from "./i18nstrings.js";
 
 window.dopeMenuConfig = {
   profileLabel: S.widgets.menu.profile(),
-  loginHref: "/host",
+  loginHref: "/login",
   loginLabel: S.widgets.menu.login(),
 };
 

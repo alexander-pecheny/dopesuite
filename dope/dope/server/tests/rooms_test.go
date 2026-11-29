@@ -149,3 +149,89 @@ func TestRoomsAndAGamesVenueMap(t *testing.T) {
 		t.Fatalf("deleting a room no map uses: %d %s", code, body)
 	}
 }
+
+// A bout moves to any of the fest's rooms, not only those its game's map has
+// (ADR-0041): a room the map has no venue in opens the game's next number
+// there; a room it has one in reuses it; a bout moved away and back reuses
+// the number it opened; a room the fest does not have is refused.
+func TestABoutMovesToAnyRoomOfTheFest(t *testing.T) {
+	t.Parallel()
+	srv := newAuthTestServer(t)
+	db := srv.Eng().DB
+	res, err := db.Exec(`insert into fests(title, revision, created_at, updated_at) values('Воронёнок', 1, '2026-11-27', '2026-11-27')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	festID, _ := res.LastInsertId()
+	seedFestTeams(t, db, festID, 4)
+	gameID := createSchemeGame(t, db, festID, "brain", "Брейн", "[defaults]\nquestions: 5\nvenues: 2\n\n[scheme]\nkind: roundrobin\ngroups: 2\ngroup_size: 2\n")
+	id, token := createAPITestSession(t, srv, "host")
+	addAPITestRole(t, srv, festID, id, roles.Admin)
+	api := func(method, path string, body any) (int, string) {
+		t.Helper()
+		resp := scopedAPIRequest(t, srv, method, fmt.Sprintf("/api/fest/%d%s", festID, path), body, token)
+		return resp.Code, resp.Body.String()
+	}
+	game := fmt.Sprintf("/games/%d", gameID)
+	for _, title := range []string{"Б-414", "Б-209", "Б-202"} {
+		if code, body := api(http.MethodPost, "/rooms", map[string]any{"title": title}); code != http.StatusOK {
+			t.Fatalf("add %s: %d %s", title, code, body)
+		}
+	}
+	if code, body := api(http.MethodPut, game+"/venues", map[string]any{"venues": []map[string]any{
+		{"number": 1, "room": "Б-414"}, {"number": 2, "room": "Б-209"},
+	}}); code != http.StatusOK {
+		t.Fatalf("map: %d %s", code, body)
+	}
+	var boutCode string
+	if err := db.QueryRow(`select code from matches where game_id = ? and venue = 1 order by position limit 1`, gameID).Scan(&boutCode); err != nil {
+		t.Fatal(err)
+	}
+	move := func(body map[string]any) store.VenueView {
+		t.Helper()
+		code, out := api(http.MethodPost, game+"/matches/"+boutCode+"/venue", body)
+		var view struct {
+			Venue *store.VenueView `json:"venue"`
+		}
+		if code != http.StatusOK || json.Unmarshal([]byte(out), &view) != nil || view.Venue == nil {
+			t.Fatalf("move %v: %d %s", body, code, out)
+		}
+		return *view.Venue
+	}
+	venues := func() []store.VenueView {
+		t.Helper()
+		code, body := api(http.MethodGet, game+"/venues", nil)
+		var out []store.VenueView
+		if code != http.StatusOK || json.Unmarshal([]byte(body), &out) != nil {
+			t.Fatalf("venues: %d %s", code, body)
+		}
+		return out
+	}
+
+	if got := move(map[string]any{"room": "б-202", "hosts": "Игорь Попов"}); got.Number != 3 || got.Title != "Б-202" || got.Hosts != "Игорь Попов" {
+		t.Fatalf("the bout in a room its game had no venue in = %+v", got)
+	}
+	if got := venues(); len(got) != 3 || got[2].Number != 3 || got[2].Title != "Б-202" {
+		t.Fatalf("the game's venues after = %+v", got)
+	}
+	if got := move(map[string]any{"room": "Б-209"}); got.Number != 2 {
+		t.Fatalf("the bout in a room its game has a venue in = %+v", got)
+	}
+	if got := venues(); len(got) != 2 {
+		t.Fatalf("the opened venue, once no bout sits there, is still listed: %+v", got)
+	}
+	if got := move(map[string]any{"room": "Б-202"}); got.Number != 3 || got.Title != "Б-202" {
+		t.Fatalf("the bout back in the room it opened = %+v", got)
+	}
+	// The dialog names the room by its id.
+	var roomID int64
+	if err := db.QueryRow(`select id from rooms where fest_id = ? and title = 'Б-414'`, festID).Scan(&roomID); err != nil {
+		t.Fatal(err)
+	}
+	if got := move(map[string]any{"room": fmt.Sprint(roomID), "hosts": ""}); got.Number != 1 || got.Title != "Б-414" {
+		t.Fatalf("the bout in a room named by id = %+v", got)
+	}
+	if code, _ := api(http.MethodPost, game+"/matches/"+boutCode+"/venue", map[string]any{"room": "Б-999"}); code != http.StatusBadRequest {
+		t.Fatalf("a room the fest does not have answered %d", code)
+	}
+}

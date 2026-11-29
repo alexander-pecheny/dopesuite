@@ -38,6 +38,34 @@ is «Добавить оверрайд». The words are the hosts': «оверр
 A change to a source reaches every game that follows it, in dependency
 order: a sync, an override of game X, X switching to a separate list.
 
+A number typed in the table waits for «Сохранить», and the numbers apply
+together as one renumbering after the other overrides, so teams can swap
+numbers; two teams that would share a number keep the ones they had.
+
+### A renumbering asks about the games that follow
+
+A host renumbering a game nearly always means that game alone. So a write
+that would change the numbers of a game following it («Как в игре X») is
+refused with those games' titles until the host answers, before anything
+else: «Там номера не менять» pins each follower's numbers as its own number
+overrides (it keeps following X for everything else), «Поменять номера и
+там» lets them change. Only the games following X directly are asked about;
+a game further down follows the answer.
+
+### Where a renumbered team's results go
+
+Hosts mostly type the number printed on a team's blank. When numbers were
+given to the wrong teams, the results are right for their numbers and must
+stay; when a team really took a new number, its results go with it. Only the
+host knows which. So a write that changes a number a game holds results for
+(the number a team leaves or the one it takes), in that game or in any game
+that follows it, is refused with the games' titles until the host answers:
+«Результаты остаются по текущим номерам» or «Результаты переходят вместе с
+командами». The tab and the API ask the same way; a write that touches no
+result asks nothing. КСИ and Мультиигры move their
+rows by the same old-to-new numbers as ОД, and match a numbered row by its
+number alone.
+
 ### What a change upstream never does
 
 - **It never reseats.** Who sits where in a bout game (the seeding, the grid,
@@ -47,15 +75,16 @@ order: a sync, an override of game X, X switching to a separate list.
 - **It never drops results.** A team the game holds answers for stays seated
   when it leaves the source, under its last name and number, and the tab says
   it is not in the source. A team renumbered upstream takes its answers to
-  the new number, as a fest renumbering did. When the new number is taken by
+  the new number, or leaves them with the number, as the host answered. When the new number is taken by
   a team the game seats, the game is not refolded and the tab says why.
 - **It seats new teams only in a flat game**, which seats everyone. A bout
   game seats a team only through its entrant list.
 
 ## Consequences
 
-The fest's «Команды», «Игроки», «Тройки» and «Номера» pages go once every
-format reads its teams this way; the sync, which numbers new teams itself,
+The fest's «Номера» page is gone (November 2026): numbers are typed on a
+game's tab, and a venue numbers its teams on its own page. Its «Команды»,
+«Игроки» and «Тройки» pages go once every format reads its teams this way; the sync, which numbers new teams itself,
 moves next to the rating site's id in the fest settings. Until then the
 fest's roster, hand edits included, is what «Как на турнирном сайте» reads.
 A synch fest keeps its pages until a design round of its own: a venue as a

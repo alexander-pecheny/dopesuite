@@ -115,7 +115,7 @@ function openSheetDialog(api: string, file: File, plan: SheetPlan): void {
       error.hidden = false;
     });
   });
-  form.append(title, muted(S.fest.rosterSheet.hint()), lines, error, actions);
+  form.append(title, lines, error, actions);
   dialog.appendChild(form);
   dialog.addEventListener("close", () => dialog.remove());
   document.body.appendChild(dialog);

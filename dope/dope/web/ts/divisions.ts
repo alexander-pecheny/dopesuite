@@ -57,15 +57,16 @@ export function setDivisionInURL(division: string): void {
 }
 
 // divisionChipRow is the single-choice row: the whole field first, then one
-// chip per Division. It is the tab strip's own primitive — a chip per Division
-// is the same gesture a tab per pane is — so the two cannot drift apart.
+// tab per Division. It is the tab strip itself, in the header strip's
+// segmented skin: a tab per Division is the same gesture a tab per pane is,
+// so the two look and behave alike.
 export function divisionChipRow(
   divisions: readonly string[],
   active: string,
   onPick: (division: string) => void,
 ): HTMLElement {
   const row = document.createElement("div");
-  row.className = "match-tabs division-chips";
+  row.className = "match-tabs tabs-segmented division-chips";
   row.setAttribute("role", "tablist");
   row.setAttribute("aria-label", S.screen.division.label());
   renderTabBar(

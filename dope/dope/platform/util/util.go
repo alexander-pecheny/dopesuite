@@ -290,12 +290,16 @@ const (
 	FestCurrent = iota
 	FestFuture
 	FestPast
+	FestUndated
 )
+
+// FestBuckets are the date buckets in the order the home page lists them.
+var FestBuckets = []int{FestFuture, FestCurrent, FestPast, FestUndated}
 
 // ClassifyFestDate buckets a fest by its start/end ("YYYY-MM-DD") relative to
 // today: FestCurrent when start <= today <= end, FestFuture when it starts
-// after today, otherwise FestPast (including fests with no usable date). An
-// empty start falls back to end and vice-versa.
+// after today, FestUndated when it has no date at all, otherwise FestPast.
+// An empty start falls back to end and vice-versa.
 func ClassifyFestDate(start, end, today string) int {
 	start = strings.TrimSpace(start)
 	end = strings.TrimSpace(end)
@@ -307,7 +311,7 @@ func ClassifyFestDate(start, end, today string) int {
 	}
 	switch {
 	case start == "":
-		return FestPast
+		return FestUndated
 	case start <= today && today <= end:
 		return FestCurrent
 	case start > today:

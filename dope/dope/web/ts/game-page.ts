@@ -53,9 +53,9 @@ export function gameVenue(init: Record<string, unknown> | null | undefined): Gam
   return v && typeof v.id === "number" ? v : null;
 }
 
-// venuePageURL is a venue's page on the host tree.
+// venuePageURL is a venue's page, its hosts' way to its teams and numbers.
 export function venuePageURL(festID: string | number, venue: GameVenue): string {
-  return `/host/fest/${festID}/venue/${venue.id}`;
+  return `/fest/${festID}/venue/${venue.id}`;
 }
 
 export interface GameBreadcrumbsOptions {
@@ -67,9 +67,6 @@ export interface GameBreadcrumbsOptions {
   // A Game of a synch fest sits under its venue's page, the host's way to the
   // venue's teams and numbers.
   venue?: GameVenue | null;
-  // Host pages sit under /host/fest/…, so their trail carries the My fests
-  // crumb the URL does; the public viewer's does not.
-  host?: boolean;
 }
 
 // renderGameBreadcrumbs paints the header path, mirroring the URL: 🏠, then one
@@ -85,7 +82,6 @@ export function renderGameBreadcrumbs(root: HTMLElement | null | undefined, opti
   const trail: Array<{ text: string; href?: string; home?: boolean }> = [
     { text: "", href: "/", home: true },
   ];
-  if (options.host) trail.push({ text: S.screen.trail.host(), href: "/host" });
   trail.push({ text: festTitle, href: options.festHref || "/" });
   let shownGame = gameTitle;
   if (options.venue && options.festHref) {
@@ -127,21 +123,6 @@ function breadcrumbSeparator(): HTMLElement {
   return sep;
 }
 
-export function mountEditorLink(): {refresh(): void} {
-  const set = () => (window as Window & PageGlobals).dopeMenu?.setJump({
-    label: S.screen.jump.edit(),
-    href: editorHrefForCurrentLocation(),
-    title: S.screen.jump.editTitle(),
-    icon: "pencil",
-  });
-  set();
-  return {refresh: set};
-}
-
-function editorHrefForCurrentLocation(): string {
-  return "/host" + window.location.pathname + window.location.search;
-}
-
 // mountUnnumberedBanner shows a sticky notice when the fest has teams without
 // numbers. Team number is the universal team identity, so the server blocks
 // result editing until every team is numbered (409); this points the host at
@@ -162,7 +143,7 @@ export function mountUnnumberedBanner(festID: string | number | null | undefined
   });
   bar.append(S.screen.banner.unassignedLead());
   const link = document.createElement("a");
-  link.href = venue ? venuePageURL(festID, venue) : `/host/fest/${festID}/numbers`;
+  link.href = venue ? venuePageURL(festID, venue) : "#entrants";
   link.textContent = venue ? S.screen.banner.venue() : S.screen.banner.assign();
   Object.assign(link.style, {color: "inherit", fontWeight: "600", textDecoration: "underline"});
   bar.appendChild(link);
@@ -170,21 +151,47 @@ export function mountUnnumberedBanner(festID: string | number | null | undefined
   return bar;
 }
 
-export function mountViewerLink(): {refresh(): void} {
-  const set = () => (window as Window & PageGlobals).dopeMenu?.setJump({
-    label: S.screen.jump.viewer(),
-    href: viewerHrefForCurrentLocation(),
-    title: S.screen.jump.viewerTitle(),
-    external: true,
-    icon: "eye",
-  });
-  set();
-  return {refresh: set};
+// hostsGame says the init payload lets this visitor edit the game or one of
+// its venue sheets.
+export function hostsGame(init: GameInitLike | null | undefined): boolean {
+  const sheets = Array.isArray(init?.sheets) ? init.sheets as Array<{editable?: boolean}> : [];
+  return Boolean(init?.canEdit) || sheets.some((sheet) => sheet.editable);
 }
 
-function viewerHrefForCurrentLocation(): string {
-  const path = window.location.pathname.replace(/^\/host(?=\/|$)/, "");
-  return (path || "/") + window.location.search;
+// previewing says the URL asks for the page as a viewer sees it (?viewer=1).
+export function previewing(search: string = window.location.search): boolean {
+  return new URLSearchParams(search).get("viewer") === "1";
+}
+
+// viewSwitchHref is this page as a viewer sees it, or, while previewing, as
+// its host does: the same address with or without ?viewer=1.
+export function viewSwitchHref(preview: boolean, location: {pathname: string; search: string; hash: string} = window.location): string {
+  const params = new URLSearchParams(location.search);
+  if (preview) params.delete("viewer");
+  else params.set("viewer", "1");
+  const query = params.toString();
+  return `${location.pathname}${query ? `?${query}` : ""}${location.hash}`;
+}
+
+// mountViewSwitch puts the switch between the host's page and the viewer's
+// next to the header's sync dot: an eye for a host, a pencil back while
+// previewing. It follows the tab the page is on, whose hash it keeps.
+export function mountViewSwitch(preview: boolean): HTMLElement | null {
+  const actions = document.querySelector(".game-host-top .host-actions");
+  if (!actions) return null;
+  const link = document.createElement("a");
+  link.className = "action-icon view-switch";
+  const label = preview ? S.screen.viewSwitch.back() : S.screen.viewSwitch.viewer();
+  link.title = label;
+  link.setAttribute("aria-label", label);
+  link.replaceChildren(icon(preview ? "pencil" : "eye"));
+  const sync = () => { link.href = viewSwitchHref(preview); };
+  sync();
+  link.addEventListener("pointerenter", sync);
+  link.addEventListener("focus", sync);
+  link.addEventListener("click", sync);
+  actions.prepend(link);
+  return link;
 }
 
 // mountGameDownloads registers the game's archive download links in the ☰ menu:
@@ -218,31 +225,28 @@ export function mountGameDownloads(opts: {apiBase?: string; canEdit?: boolean; v
 
 export interface GameRoute {
   viewer?: boolean;
+  // preview says a host is looking at the page as a viewer (?viewer=1).
+  preview?: boolean;
   festID?: string;
   gameID?: string;
   apiBase?: string;
 }
 
-export function parseGameRoute(pathname: string = window.location.pathname): GameRoute {
-  const host = pathname.match(/^\/host\/fest\/([^/]+)\/game\/([^/]+)/);
-  if (host) {
-    return {
-      viewer: false,
-      festID: host[1],
-      gameID: host[2],
-      apiBase: `/api/fest/${host[1]}/games/${host[2]}`,
-    };
-  }
-  const pub = pathname.match(/^\/fest\/([^/]+)\/game\/([^/]+)/);
-  if (pub) {
-    return {
-      viewer: true,
-      festID: pub[1],
-      gameID: pub[2],
-      apiBase: `/api/fest/${pub[1]}/games/${pub[2]}`,
-    };
-  }
-  return {};
+export function parseGameRoute(pathname: string = window.location.pathname, search: string = window.location.search): GameRoute {
+  const match = pathname.match(/^\/fest\/([^/]+)\/game\/([^/]+)/);
+  if (!match) return {};
+  // One address for host and viewer: the page is the host's when the server
+  // lets this visitor edit the game or one of its venue sheets, unless they
+  // asked to see it as a viewer does.
+  const hosts = hostsGame((window as Window & PageGlobals).__GAME_INIT__);
+  const preview = hosts && previewing(search);
+  return {
+    viewer: !hosts || preview,
+    preview,
+    festID: match[1],
+    gameID: match[2],
+    apiBase: `/api/fest/${match[1]}/games/${match[2]}`,
+  };
 }
 
 export interface LocalCache {

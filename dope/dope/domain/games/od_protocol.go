@@ -13,10 +13,14 @@ import (
 // number.
 var odFormat = Definition{Code: OD, Label: dopestrings.Default.Games.Od.Label(), Title: dopestrings.Default.Host.Games.TypeOd(),
 	Page: "static/od.html", Flat: true, Divisions: true, OutsideDivisions: true, DSL: DSLAccepted, ToursSeed: true,
-	Results: odResults, Sheets: SheetsODRating, Journal: JournalODPatches, Protocol: od{}}
+	Results: odResults, ResultsOutside: odResultsOutside, Sheets: SheetsODRating, Journal: JournalODPatches, Protocol: od{}}
 
 func odResults(schemeJSON, stateJSON string) (any, error) {
 	return ComputeODResults(schemeJSON, stateJSON)
+}
+
+func odResultsOutside(schemeJSON, stateJSON string, outside []string) (any, error) {
+	return ComputeODResultsOutside(schemeJSON, stateJSON, outside)
 }
 
 // od is OD's Protocol: OD's sheet, seated by the fest teams' numbers and

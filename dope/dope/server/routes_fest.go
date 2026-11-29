@@ -14,9 +14,15 @@ import (
 	"code.pecheny.me/pecheny/dopesuite/dopecore/session"
 )
 
-// handleFestRouter serves /fest/…: the public fest page and the viewer game
-// pages, as the table below.
+// handleFestRouter serves /fest/…. A fest has one address for everyone: the
+// organizers' pages (hostpages' table: settings, rosters, the export…) where
+// the path names one, else the table below — the fest page and the game
+// pages, which show a host the host's page and anyone else the viewer's.
 func (s *server) handleFestRouter(w http.ResponseWriter, r *http.Request) {
+	if h, ok := s.hostPageServer().HostRoute(r); ok {
+		h.ServeHTTP(w, r)
+		return
+	}
 	s.fest().Mux.ServeHTTP(w, r)
 }
 
@@ -24,6 +30,13 @@ func (s *server) fest() *route.Table {
 	s.festOnce.Do(func() {
 		t := route.New(&s.eng, route.DenyAPI)
 		t.Handle("GET /fest/{fest}", route.Public, func(w http.ResponseWriter, r *http.Request, sc route.Scope) error {
+			// An organizer sees the dashboard; ?viewer=1 shows them the
+			// page everyone else sees.
+			if !route.ViewerPreview(r) {
+				if served, err := s.hostPageServer().ServeFestDashboard(w, r, sc); served || err != nil {
+					return err
+				}
+			}
 			s.renderPublicFestPage(w, r, sc.FestID)
 			return nil
 		})
