@@ -40,8 +40,31 @@ func readArchive(ext string, data []byte, opt Options) (*Credits, error) {
 }
 
 // archiveFiles gives the files of an archive picked as the packet, none when it
-// holds no packet.
+// holds no packet. With opt.Member it is that file alone: ErrNoMember when the
+// archive has no such document with questions.
 func archiveFiles(ext string, data []byte, opt Options) ([]file, error) {
+	files, images, err := archivePackets(ext, data, opt)
+	if err != nil || len(files) == 0 {
+		return nil, err
+	}
+	picked := pick(files, opt.Questions)
+	if opt.Member != "" {
+		i := slices.IndexFunc(files, func(f file) bool { return f.name == opt.Member })
+		if i < 0 {
+			return nil, fmt.Errorf("%w: %q", ErrNoMember, opt.Member)
+		}
+		picked = []file{files[i]}
+	}
+	// A .4s names pictures it does not hold: the archive's, beside it.
+	for i := range picked {
+		picked[i].images = append(slices.Clip(picked[i].images), images...)
+	}
+	return picked, nil
+}
+
+// archivePackets reads every document of an archive that has questions, with
+// the archive's pictures when opt asks for them; none when it holds no packet.
+func archivePackets(ext string, data []byte, opt Options) ([]file, []chgkimport.Image, error) {
 	var (
 		files                  []file
 		candidates, locked, ok int
@@ -100,22 +123,63 @@ func archiveFiles(ext string, data []byte, opt Options) ([]file, error) {
 		err = walk7z(data, visit)
 	}
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	switch {
 	case len(files) > 0:
-		picked := pick(files, opt.Questions)
-		// A .4s names pictures it does not hold: the archive's, beside it.
-		for i := range picked {
-			picked[i].images = append(slices.Clip(picked[i].images), images...)
-		}
-		return picked, nil
+		return files, images, nil
 	case candidates > 0 && locked == candidates:
-		return nil, fmt.Errorf("%w: the archive's documents are password-protected", ErrEncrypted)
+		return nil, nil, fmt.Errorf("%w: the archive's documents are password-protected", ErrEncrypted)
 	case candidates > 0 && ok == 0:
-		return nil, fmt.Errorf("no packet in the archive: no document in it could be read")
+		return nil, nil, fmt.Errorf("no packet in the archive: no document in it could be read")
 	}
-	return nil, nil
+	return nil, nil, nil
+}
+
+// Member is a document of an archive that has questions: a file an organizer
+// may name as the packet. Picked is the one Read takes without being told.
+type Member struct {
+	Name      string `json:"name"`
+	Questions int    `json:"questions"`
+	Picked    bool   `json:"picked"`
+}
+
+// Members lists the documents of an archive that have questions, in natural
+// order of their names; for a single document, none. Errors are Read's.
+func Members(name string, data []byte, opt Options) ([]Member, error) {
+	ext := strings.ToLower(path.Ext(name))
+	if !slices.Contains(archives, ext) {
+		if !slices.Contains(documents, ext) {
+			return nil, fmt.Errorf("%w: %s", chgkimport.ErrUnsupported, path.Ext(name))
+		}
+		return []Member{}, nil
+	}
+	opt.Member = ""
+	files, _, err := archivePackets(ext, data, opt)
+	if err != nil {
+		return nil, err
+	}
+	out := []Member{}
+	if len(files) == 0 {
+		return out, nil
+	}
+	picked := map[string]bool{}
+	for _, f := range pick(slices.Clone(files), opt.Questions) {
+		picked[f.name] = true
+	}
+	for _, f := range files {
+		out = append(out, Member{Name: f.name, Questions: f.questions, Picked: picked[f.name]})
+	}
+	slices.SortStableFunc(out, func(a, b Member) int {
+		switch {
+		case naturalLess(a.Name, b.Name):
+			return -1
+		case naturalLess(b.Name, a.Name):
+			return 1
+		}
+		return 0
+	})
+	return out, nil
 }
 
 // mayBePacket skips the members of an archive that cannot be a packet:

@@ -70,6 +70,8 @@ func main() {
 		err = creditsCmd(os.Args[2:])
 	case "question":
 		err = questionCmd(os.Args[2:])
+	case "members":
+		err = membersCmd(os.Args[2:])
 	case "-h", "--help", "help":
 		usage()
 		return
@@ -82,6 +84,9 @@ func main() {
 		if errors.Is(err, credits.ErrEncrypted) {
 			// The rating site tells a locked packet from a broken one by this code.
 			os.Exit(exitEncrypted)
+		}
+		if errors.Is(err, credits.ErrNoMember) {
+			os.Exit(exitNoMember)
 		}
 		if errors.Is(err, credits.ErrNoQuestion) {
 			os.Exit(exitNoQuestion)
@@ -108,3 +113,7 @@ const (
 	exitNoStats = 5
 	exitNoToken = 6
 )
+
+// exitNoMember is `credits` or `question` given a --member the archive has no
+// packet under.
+const exitNoMember = 7

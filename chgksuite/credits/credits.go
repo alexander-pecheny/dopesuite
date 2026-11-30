@@ -90,6 +90,10 @@ type Options struct {
 	// PDFToText is the pdftotext binary (poppler) PDFs are read with; empty
 	// means "pdftotext" on PATH. With none available, PDFs are skipped.
 	PDFToText string
+	// Member is the archive's file to read as the packet, by its path in the
+	// archive (Members lists them): the organizer's choice over pick's. Ignored
+	// for a single document.
+	Member string
 	// images keeps the files' pictures (Question).
 	images bool
 }
@@ -118,6 +122,9 @@ const (
 // ErrEncrypted is a file, or every candidate in an archive, under a password:
 // nothing can be read, and nothing is wrong with the reader either.
 var ErrEncrypted = errors.New("encrypted")
+
+// ErrNoMember is Options.Member naming no document with questions in the archive.
+var ErrNoMember = errors.New("no such packet in the archive")
 
 // documents are the formats a packet can come in; archives hold any number of them.
 var (

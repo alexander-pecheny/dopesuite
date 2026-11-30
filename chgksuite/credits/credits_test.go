@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -544,5 +545,42 @@ func TestZipSkipsColumnsCopy(t *testing.T) {
 	only, err := Read("packet.zip", zipOf(t, map[string]string{"пакет_колонки.4s": cols.String()}), Options{Questions: 12})
 	if err != nil || only.Questions != 12 {
 		t.Fatalf("columns alone: %v %+v", err, only)
+	}
+}
+
+// An archive lists its documents with questions, the one Read picks marked;
+// Member reads the organizer's choice instead, and a name that is no packet of
+// the archive is ErrNoMember.
+func TestArchiveMembers(t *testing.T) {
+	data := zipOf(t, map[string]string{
+		"пакет.4s":        "## Тур 1\n\n#EDITOR Редактор — Настоящий\n\n" + questions(12),
+		"online/экран.4s": "## Тур 1\n\n#EDITOR Редактор — Экранный\n\n" + questions(12),
+		"запасные.4s":     "## Запасные\n\n" + questions(2),
+		"раздатка.txt":    "Раздаточный материал",
+		"handouts/01.jpg": "jpeg",
+	})
+	got, err := Members("p.zip", data, Options{Questions: 12})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []Member{{Name: "online/экран.4s", Questions: 12}, {Name: "запасные.4s", Questions: 2}, {Name: "пакет.4s", Questions: 12, Picked: true}}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("members %+v", got)
+	}
+	chosen, err := Read("p.zip", data, Options{Questions: 12, Member: "online/экран.4s"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(chosen.Sources, []string{"online/экран.4s"}) || !strings.Contains(chosen.Paragraphs[0].Text, "Экранный") {
+		t.Fatalf("chosen %+v", chosen)
+	}
+	if _, err := Read("p.zip", data, Options{Member: "раздатка.txt"}); !errors.Is(err, ErrNoMember) {
+		t.Fatalf("not a packet: %v", err)
+	}
+	if q, err := Question("p.zip", data, "1", Options{Questions: 12, Member: "online/экран.4s"}); err != nil || q.File != "online/экран.4s" {
+		t.Fatalf("question %v %+v", err, q)
+	}
+	if one, err := Members("p.4s", []byte(questions(3)), Options{}); err != nil || len(one) != 0 {
+		t.Fatalf("single document: %v %+v", err, one)
 	}
 }
