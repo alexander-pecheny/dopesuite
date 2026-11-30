@@ -156,7 +156,10 @@ type file struct {
 	tours      []Tour
 	paragraphs []Paragraph
 	authors    []Author
-	doc        fsource.Doc // the file as chgksuite parsed it; Question reads it
+	// tableQuestions and plainQuestions count the questions whose text was read
+	// out of a table row and the others with any text: see columns.
+	tableQuestions, plainQuestions int
+	doc                            fsource.Doc // the file as chgksuite parsed it; Question reads it
 	// images are the pictures the file carries (a .docx), or the archive beside
 	// it: read only for Question.
 	images []chgkimport.Image
@@ -376,7 +379,8 @@ func language(text string) string {
 // structured, a PDF is text recovered from a layout.
 var formats = []string{"docx", "doc", "4s", "pdf"}
 
-// pick chooses which of an archive's files are the packet. Files are grouped by
+// pick chooses which of an archive's files are the packet. A packet laid out
+// in columns is left out while another file remains. Files are grouped by
 // format and language, the most trusted format first and, within it, Russian
 // first: an archive with the packet in Russian and in Ukrainian credits from the
 // Russian one, whose names match the site's players. With the question count
@@ -388,6 +392,9 @@ var formats = []string{"docx", "doc", "4s", "pdf"}
 // twice the questions of the next (the packet beside spare questions), else
 // all of them.
 func pick(files []file, questions int) []file {
+	if plain := slices.DeleteFunc(slices.Clone(files), columns); len(plain) > 0 {
+		files = plain
+	}
 	groups, order := groupFiles(files)
 	if questions > 0 {
 		if g := matchCount(groups, order, questions); g != nil {
@@ -413,6 +420,15 @@ func pick(files []file, questions int) []file {
 		return g
 	}
 	return files
+}
+
+// columns reports whether every question of the file that has any text sits
+// in a table: the packet laid out in two columns (the host's version beside
+// the screen's), a copy of a plain one. Its fields run on past the cell
+// borders («Автор: Дмитрий Пономарев | Версия для экрана Вопрос 2. … О. Генри
+// …»), so an archive's other files are read instead.
+func columns(f file) bool {
+	return f.tableQuestions > 0 && f.plainQuestions == 0
 }
 
 // repeatsTour reports whether two of the files have a tour heading in common.
@@ -682,6 +698,12 @@ func (f *file) addQuestion(p fsource.Pair, tour int, pending []int) {
 		f.tours[tour].Last = n
 	}
 	if q, ok := p.Content.(*fsource.Question); ok {
+		switch body := text(q.Get("question")); {
+		case strings.Contains(body, "|"):
+			f.tableQuestions++
+		case body != "":
+			f.plainQuestions++
+		}
 		if s := text(q.Get("author")); s != "" {
 			f.authors = append(f.authors, Author{Question: n, Text: s})
 		}

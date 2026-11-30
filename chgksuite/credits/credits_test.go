@@ -516,3 +516,33 @@ func TestUnnumberedQuestionWithAGapKeepsItsNumber(t *testing.T) {
 		t.Fatalf("questions: %d, want 3", got.Questions)
 	}
 }
+
+// The packet laid out in two columns (the host's version beside the screen's)
+// is a table, and its fields run on past the cell borders: an archive holding
+// it beside the plain packet credits from the plain one, though the columns
+// copy has a paragraph more (a table border) and its name comes first.
+func TestZipSkipsColumnsCopy(t *testing.T) {
+	head := "## Тур 1\n\n# Редакторы благодарят всех.\n\n"
+	var plain, cols strings.Builder
+	plain.WriteString(head)
+	cols.WriteString(head + "# |---|---|\n\n")
+	for i := range 12 {
+		fmt.Fprintf(&plain, "? в%d\n! о\n@ Иван Иванов\n\n", i)
+		fmt.Fprintf(&cols, "? | в%d | Версия для экрана в%d. О. Генри называет |\n! о\n@ Иван Иванов | Версия для экрана\n\n", i, i)
+	}
+	data := zipOf(t, map[string]string{"online/пакет_колонки.4s": cols.String(), "пакет.4s": plain.String()})
+	for _, n := range []int{12, 0} {
+		got, err := Read("packet.zip", data, Options{Questions: n})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(got.Sources, []string{"пакет.4s"}) || got.Authors[0].Text != "Иван Иванов" {
+			t.Fatalf("questions=%d: sources %v, authors %+v", n, got.Sources, got.Authors[:1])
+		}
+	}
+	// Alone, it is still read.
+	only, err := Read("packet.zip", zipOf(t, map[string]string{"пакет_колонки.4s": cols.String()}), Options{Questions: 12})
+	if err != nil || only.Questions != 12 {
+		t.Fatalf("columns alone: %v %+v", err, only)
+	}
+}
