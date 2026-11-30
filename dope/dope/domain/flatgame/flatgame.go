@@ -112,8 +112,8 @@ select g.game_type, m.state_json from matches m join games g on g.id = m.game_id
 }
 
 // seatTx makes the Match's slots the document's team list: seat i is the
-// Participant playing under the i-th team's number, minted or renamed as the
-// document says; a team without a number, or a guest team, sits in an empty
+// Participant of the fest team the i-th team is (seatFestNumbers), minted or
+// renamed as the document says; a team without a number, or a guest team, sits in an empty
 // seat. The Game's
 // entrant list follows when every seat is numbered, and is dropped otherwise
 // so the numbering guard falls back to the fest's registry.
@@ -132,6 +132,7 @@ func seatTx(ctx context.Context, tx *sql.Tx, festID, gameID, matchID int64, seat
 	if err != nil {
 		return err
 	}
+	festOf := seatFestNumbers(seats, festNumber, festNames, multiFestVenueID == 0)
 	wanted := make([]int64, len(seats))
 	numbered := true
 	for i, seat := range seats {
@@ -141,8 +142,8 @@ func seatTx(ctx context.Context, tx *sql.Tx, festID, gameID, matchID int64, seat
 			// stop the numbered teams from being the Game's entrant list.
 			continue
 		}
-		number, ok := festNumber(seat.Number)
-		if !ok || seat.Name == "" {
+		number := festOf[i]
+		if number == 0 {
 			numbered = false
 			continue
 		}
@@ -172,7 +173,12 @@ select coalesce(participant_id, 0) from match_slots where match_id = ? order by 
 			same = same && current[i] == wanted[i]
 		}
 		if same {
-			return gameNamesTx(ctx, tx, gameID, seats, wanted, festNames, festNumber)
+			if same, err = sameNumbersTx(ctx, tx, gameID, seats, wanted); err != nil {
+				return err
+			}
+		}
+		if same {
+			return gameNamesTx(ctx, tx, gameID, seats, wanted, festNames, festOf)
 		}
 	}
 	for _, q := range []string{
@@ -219,7 +225,90 @@ on conflict(game_id, participant_id) do update set position = excluded.position,
 	if _, err := tx.ExecContext(ctx, `update matches set participant_count = ? where id = ?`, len(seats), matchID); err != nil {
 		return err
 	}
-	return gameNamesTx(ctx, tx, gameID, seats, wanted, festNames, festNumber)
+	return gameNamesTx(ctx, tx, gameID, seats, wanted, festNames, festOf)
+}
+
+// sameNumbersTx reports whether the Game already numbers each seated
+// Participant as the document does: two teams that swap numbers keep their
+// seats and change only these.
+func sameNumbersTx(ctx context.Context, tx *sql.Tx, gameID int64, seats []games.Seat, wanted []int64) (bool, error) {
+	stored, err := store.CollectRows(ctx, tx, `select number, participant_id from game_assignments where game_id = ?`, []any{gameID},
+		func(rows *sql.Rows) ([2]int64, error) {
+			var pair [2]int64
+			return pair, rows.Scan(&pair[0], &pair[1])
+		})
+	if err != nil {
+		return false, err
+	}
+	want := map[[2]int64]bool{}
+	for i, seat := range seats {
+		if wanted[i] != 0 {
+			want[[2]int64{seat.Number, wanted[i]}] = true
+		}
+	}
+	if len(stored) != len(want) {
+		return false, nil
+	}
+	for _, pair := range stored {
+		if !want[pair] {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
+// seatFestNumbers is the fest team each seat is, by the fest's number: the
+// team under the seat's number when the names agree, else the one fest team
+// of the seat's name, else the team under its number, which this Game names
+// its own way. A Game whose own list numbers its teams unlike the fest
+// (ADR-0038) seats each team as itself, so its results, the seedings drawn
+// from it and the rating export follow the team and not the number. 0 is a
+// seat with no fest team: a guest, a team without a name, a number the venue
+// gives no team, or one whose team another seat already is. A Game on a venue
+// (byNames false) seats by number alone: a name could find the team of
+// another venue.
+func seatFestNumbers(seats []games.Seat, festNumber func(int64) (int64, bool), festNames map[int64][2]string, byNames bool) []int64 {
+	byName := map[string]int64{}
+	for number, names := range festNames {
+		if !byNames {
+			break
+		}
+		key := util.AlphaKey(names[0])
+		if _, twice := byName[key]; twice {
+			byName[key] = 0
+			continue
+		}
+		byName[key] = number
+	}
+	under := func(seat games.Seat) int64 {
+		if seat.Number < 0 || seat.Name == "" {
+			return 0
+		}
+		number, ok := festNumber(seat.Number)
+		if !ok {
+			return 0
+		}
+		return number
+	}
+	out := make([]int64, len(seats))
+	taken := map[int64]bool{}
+	take := func(i int, number int64) {
+		if number > 0 && out[i] == 0 && !taken[number] && under(seats[i]) > 0 {
+			out[i], taken[number] = number, true
+		}
+	}
+	for i, seat := range seats {
+		if number := under(seat); util.AlphaKey(festNames[number][0]) == util.AlphaKey(seat.Name) {
+			take(i, number)
+		}
+	}
+	for i, seat := range seats {
+		take(i, byName[util.AlphaKey(seat.Name)])
+	}
+	for i, seat := range seats {
+		take(i, under(seat))
+	}
+	return out
 }
 
 // festTeamNames is the fest's teams' own names and cities, by number.
@@ -247,14 +336,34 @@ select number, name, coalesce(city, '') from fest_teams where fest_id = ? and de
 }
 
 // gameNamesTx keeps for the game the name and city each seat
-// has in this game where they are not its fest team's own.
-func gameNamesTx(ctx context.Context, tx *sql.Tx, gameID int64, seats []games.Seat, wanted []int64, festNames map[int64][2]string, festNumber func(int64) (int64, bool)) error {
+// has in this game where they are not its fest team's own, and drops the
+// names of the Participants it no longer seats.
+func gameNamesTx(ctx context.Context, tx *sql.Tx, gameID int64, seats []games.Seat, wanted []int64, festNames map[int64][2]string, festOf []int64) error {
+	seated := map[int64]bool{}
+	for _, id := range wanted {
+		seated[id] = true
+	}
+	named, err := store.CollectRows(ctx, tx, `select participant_id from game_team_names where game_id = ?`, []any{gameID},
+		func(rows *sql.Rows) (int64, error) {
+			var id int64
+			return id, rows.Scan(&id)
+		})
+	if err != nil {
+		return err
+	}
+	for _, id := range named {
+		if seated[id] {
+			continue
+		}
+		if _, err := tx.ExecContext(ctx, `delete from game_team_names where game_id = ? and participant_id = ?`, gameID, id); err != nil {
+			return err
+		}
+	}
 	for i, seat := range seats {
 		if wanted[i] == 0 {
 			continue
 		}
-		number, _ := festNumber(seat.Number)
-		own, ok := festNames[number]
+		own, ok := festNames[festOf[i]]
 		if !ok {
 			continue
 		}

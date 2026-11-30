@@ -80,6 +80,20 @@ number alone.
 - **It seats new teams only in a flat game**, which seats everyone. A bout
   game seats a team only through its entrant list.
 
+### A game's number is not the fest's
+
+A flat game's results are kept by the numbers its document gives, and a
+game's own list or overrides may number the teams unlike the fest. Each of
+its teams is still the fest team it is: the one under its number when the
+names agree, else the one fest team of its name, else the one under its
+number, which the game names its own way (`flatgame.seatFestNumbers`). The
+game's table, a seeding drawn from it and the export to the tournament site
+follow the team. The export reads each team's answers under its number in
+the game (`game_participants.number`). Until 2026-11-30 a flat game took the
+fest team under each number, and memory-v-msk's ОД, whose list dropped team
+25 and moved every later team down one, ranked its results onto the fest's
+teams one number up.
+
 ## Consequences
 
 The fest's «Номера» page is gone (November 2026): numbers are typed on a

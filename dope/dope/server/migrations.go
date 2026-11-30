@@ -1324,6 +1324,11 @@ create table game_team_names (
 `)
 		return err
 	}},
+	// A flat Game seated by number the fest team under each of its numbers,
+	// so a Game whose own list numbered its teams unlike the fest kept its
+	// results on the wrong teams (memory-v-msk's ОД). Settling every flat Game
+	// again seats each team as itself (flatgame.seatFestNumbers).
+	{Version: 69, Name: "a flat game seats each team as itself", Up: settleFlatGamesBackfill},
 }
 
 // overridesToHandRosters keeps every Game's teams playing with whom they play

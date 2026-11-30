@@ -190,6 +190,86 @@ func TestAFlatGameKeepsASeparateTeamList(t *testing.T) {
 	}
 }
 
+// A separate list that numbers its teams unlike the fest still plays the
+// fest's teams as themselves: the ОД's table, a seeding drawn from it and the
+// export to the tournament site follow the team and not the number. Here
+// Участник 1 and Участник 2 swap numbers in the ОД, and only Участник 1, now
+// number 2, answers.
+func TestASeparateListRenumberedKeepsEachTeamItself(t *testing.T) {
+	t.Parallel()
+	srv := newAuthTestServer(t)
+	db := srv.Eng().DB
+	token := createTestSession(t, srv, systemUserID(t, db))
+	festID := newFest(t, db, "own-renumbered", "Фест", systemUserID(t, db))
+	seedFestTeams(t, db, festID, 3)
+	api := func(method, path string, body any) (int, string) {
+		t.Helper()
+		resp := scopedAPIRequest(t, srv, method, fmt.Sprintf("/api/fest/%d%s", festID, path), body, token)
+		return resp.Code, resp.Body.String()
+	}
+	code, body := api(http.MethodPost, "/games", map[string]any{"game_type": "od", "od_tours": 1, "od_questions": 3})
+	var game struct {
+		ID int64 `json:"id"`
+	}
+	if code != http.StatusOK || json.Unmarshal([]byte(body), &game) != nil {
+		t.Fatalf("create: %d %s", code, body)
+	}
+	code, body = api(http.MethodPut, fmt.Sprintf("/games/%d/teams", game.ID), map[string]any{"own": true})
+	var got gameTeamsView
+	if code != http.StatusOK || json.Unmarshal([]byte(body), &got) != nil {
+		t.Fatalf("separate list: %d %s", code, body)
+	}
+	list := slices.Clone(got.Teams)
+	for i := range list {
+		list[i].Prev = list[i].Number
+	}
+	list[0].Number, list[1].Number = 2, 1
+	if code, body := api(http.MethodPut, fmt.Sprintf("/games/%d/teams/list", game.ID), map[string]any{"teams": list}); code != http.StatusOK {
+		t.Fatalf("renumber: %d %s", code, body)
+	}
+	if code, body := api(http.MethodPatch, fmt.Sprintf("/games/%d/state", game.ID), map[string]any{"ops": []map[string]any{
+		{"op": "set", "path": []any{"entries", 0, 0}, "value": 2},
+		{"op": "set", "path": []any{"completed", 0}, "value": true},
+	}}); code != http.StatusOK {
+		t.Fatalf("answer: %d %s", code, body)
+	}
+
+	var first string
+	if err := db.QueryRow(`
+select p.name from stage_standings st join stages s on s.id = st.stage_id join participants p on p.id = st.participant_id
+where s.game_id = ? and st.rank = 1`, game.ID).Scan(&first); err != nil {
+		t.Fatal(err)
+	}
+	if first != "Участник 1" {
+		t.Errorf("the ОД's table puts %q first, want Участник 1, who answered as number 2", first)
+	}
+	numbers := map[string]int64{}
+	rows, err := db.Query(`
+select p.name, gp.number from game_participants gp join participants p on p.id = gp.participant_id where gp.game_id = ?`, game.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for rows.Next() {
+		var name string
+		var number int64
+		if err := rows.Scan(&name, &number); err != nil {
+			t.Fatal(err)
+		}
+		numbers[name] = number
+	}
+	_ = rows.Close()
+	if numbers["Участник 1"] != 2 || numbers["Участник 2"] != 1 || numbers["Участник 3"] != 3 {
+		t.Errorf("the game's numbers: %v", numbers)
+	}
+	var renamed int
+	if err := db.QueryRow(`select count(*) from game_team_names where game_id = ?`, game.ID).Scan(&renamed); err != nil {
+		t.Fatal(err)
+	}
+	if renamed != 0 {
+		t.Errorf("the game keeps %d names of its own for teams that are the fest's", renamed)
+	}
+}
+
 // A separate list loads from a roster sheet: the sample the tab offers is
 // the list itself, and a sheet's teams become the list, a team with no
 // number taking the next one free.

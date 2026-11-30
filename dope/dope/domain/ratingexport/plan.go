@@ -241,9 +241,17 @@ func Build(ctx context.Context, db *sql.DB, festID, gameID int64, site Site, cho
 	for _, team := range state.Teams {
 		seated[team.Number] = true
 	}
+	played, err := gameNumbers(ctx, db, gameID)
+	if err != nil {
+		return p, err
+	}
 	for _, team := range teams {
-		if team.number > 0 && seated[team.number] {
-			if err := b.add(ctx, team, mask(state, team.number, p.Questions)); err != nil {
+		number := team.number
+		if played != nil {
+			number = played[team.number]
+		}
+		if number > 0 && seated[number] {
+			if err := b.add(ctx, team, mask(state, number, p.Questions)); err != nil {
 				return p, err
 			}
 		}
@@ -338,6 +346,27 @@ func withGameRoster(ctx context.Context, db *sql.DB, festID, gameID int64, teams
 		}
 	}
 	return teams, nil
+}
+
+// gameNumbers is the number each fest team (by the fest's number) plays
+// under in the game, which its answers are kept by: a game's own list may
+// number its teams unlike the fest (ADR-0038). nil for a game that seats no
+// entrant list, whose numbers are the fest's.
+func gameNumbers(ctx context.Context, db *sql.DB, gameID int64) (map[int64]int64, error) {
+	rows, err := store.CollectRows(ctx, db, `
+select p.number, gp.number from game_participants gp join participants p on p.id = gp.participant_id
+where gp.game_id = ? and p.roster = 'team' and p.number is not null and gp.number > 0`, []any{gameID}, func(rows *sql.Rows) ([2]int64, error) {
+		var pair [2]int64
+		return pair, rows.Scan(&pair[0], &pair[1])
+	})
+	if err != nil || len(rows) == 0 {
+		return nil, err
+	}
+	out := make(map[int64]int64, len(rows))
+	for _, pair := range rows {
+		out[pair[0]] = pair[1]
+	}
+	return out, nil
 }
 
 func loadTeams(ctx context.Context, db *sql.DB, festID int64) ([]festTeam, error) {
