@@ -119,6 +119,68 @@ func TestAGamesToursChangeWithItsAnswersKept(t *testing.T) {
 	}
 }
 
+// One Сохранить is one write: the title and the tours make one revision, and
+// a save whose settings are refused leaves the tours as they were, as one
+// whose tours are refused leaves the title.
+func TestAGamesSettingsSaveIsOneWrite(t *testing.T) {
+	t.Parallel()
+	srv := newAuthTestServer(t)
+	db := srv.Eng().DB
+	token := createTestSession(t, srv, systemUserID(t, db))
+	festID := newFest(t, db, "retour-once", "Фест", systemUserID(t, db))
+	seedFestTeams(t, db, festID, 2)
+	create := func(slug string) int64 {
+		t.Helper()
+		resp := scopedAPIRequest(t, srv, http.MethodPost, fmt.Sprintf("/api/fest/%d/games", festID), map[string]any{"game_type": "od", "slug": slug, "od_tours": 2, "od_questions": 3}, token)
+		var game struct {
+			ID int64 `json:"id"`
+		}
+		if resp.Code != http.StatusOK || json.Unmarshal(resp.Body.Bytes(), &game) != nil {
+			t.Fatalf("create: %d %s", resp.Code, resp.Body.String())
+		}
+		return game.ID
+	}
+	gameID := create("")
+	create("taken")
+	post := func(fields url.Values) int {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/fest/%d/game/%d/settings", festID, gameID), strings.NewReader(fields.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.AddCookie(&http.Cookie{Name: session.CookieName, Value: token})
+		out := httptest.NewRecorder()
+		srv.HandleFestRouter(out, req)
+		return out.Code
+	}
+	stored := func() (title string, tours []int, revision int64) {
+		t.Helper()
+		var scheme string
+		if err := db.QueryRow(`select g.title, g.scheme_json, f.revision from games g join fests f on f.id = g.fest_id where g.id = ?`, gameID).Scan(&title, &scheme, &revision); err != nil {
+			t.Fatal(err)
+		}
+		return title, games.ParseTourComp(scheme), revision
+	}
+	_, _, before := stored()
+	if code := post(url.Values{"title": {"ЧГК"}, "tours": {"3 3"}}); code != http.StatusSeeOther {
+		t.Fatalf("save: %d", code)
+	}
+	title, tours, revision := stored()
+	if title != "ЧГК" || !slices.Equal(tours, []int{3, 3}) || revision != before+1 {
+		t.Fatalf("stored %q %v at revision %d, want one revision after %d", title, tours, revision, before)
+	}
+	if code := post(url.Values{"title": {"ЧГК-2"}, "slug": {"taken"}, "tours": {"4 4"}}); code != http.StatusOK {
+		t.Fatalf("a taken slug was saved: %d", code)
+	}
+	if title, tours, after := stored(); title != "ЧГК" || !slices.Equal(tours, []int{3, 3}) || after != revision {
+		t.Fatalf("a refused save stored %q %v at revision %d", title, tours, after)
+	}
+	if code := post(url.Values{"title": {"ЧГК-3"}, "tours": {"0 6"}}); code != http.StatusOK {
+		t.Fatalf("a tour of no questions was saved: %d", code)
+	}
+	if title, tours, after := stored(); title != "ЧГК" || !slices.Equal(tours, []int{3, 3}) || after != revision {
+		t.Fatalf("a refused save stored %q %v at revision %d", title, tours, after)
+	}
+}
+
 // A ЧГК's tours are on its settings form with the title: one Сохранить
 // saves both, and it comes before the load from the site, which Enter in a
 // field must not press.

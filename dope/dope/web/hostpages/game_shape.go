@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"net/http"
-	"strings"
 
 	"dope/dope/domain/core"
 	"dope/dope/domain/festops"
@@ -19,10 +18,7 @@ import (
 // tasks. The settings page shows the spec as the creation form took it.
 
 // GameShape is a Game's shape: its minigames' spec and its sorting.
-type GameShape struct {
-	Spec    string `json:"spec"`
-	Sorting string `json:"sorting"`
-}
+type GameShape = festops.Shape
 
 // loadGameShape reads the shape block; nil for a format that has no shape
 // to write again.
@@ -62,37 +58,21 @@ func shapeFields(shape GameShape) []dopeui.Item {
 	}
 }
 
-// SetGameShape gives a Game a new shape (festops.SetShapeTx).
-func (s *Server) SetGameShape(ctx context.Context, festID, gameID int64, shape GameShape) error {
-	_, err := s.commit(ctx, festID, "game-shape", []int64{gameID}, func(ctx context.Context, tx *sql.Tx) (core.FestWrite, error) {
-		return festops.SetShapeTx(ctx, tx, festID, gameID, shape.Spec, shape.Sorting)
-	})
-	return err
-}
-
-// formShape writes the shape the settings form carries, when it differs
-// from the Game's; a form without the minigames, or with them as they are,
-// writes nothing.
-func (s *Server) formShape(r *http.Request, festID, gameID int64) error {
+// formShape is the shape the settings form carries, nil for a form without
+// the minigames.
+func formShape(r *http.Request) *GameShape {
 	if !r.Form.Has("multi_games") {
 		return nil
 	}
-	shape := GameShape{Spec: r.Form.Get("multi_games"), Sorting: r.Form.Get("multi_sorting")}
-	current, err := loadGameShape(r.Context(), s.h.Engine().DB, festID, gameID)
-	if err != nil || current == nil || normalizedShape(*current) == normalizedShape(shape) {
-		return err
-	}
-	return s.SetGameShape(r.Context(), festID, gameID, shape)
+	return &GameShape{Spec: r.Form.Get("multi_games"), Sorting: r.Form.Get("multi_sorting")}
 }
 
-// normalizedShape compares two shapes as typed: line ends and the space
-// around them do not count.
-func normalizedShape(shape GameShape) GameShape {
-	lines := strings.Split(strings.ReplaceAll(shape.Spec, "\r\n", "\n"), "\n")
-	for i, line := range lines {
-		lines[i] = strings.TrimSpace(line)
-	}
-	return GameShape{Spec: strings.TrimSpace(strings.Join(lines, "\n")), Sorting: strings.TrimSpace(shape.Sorting)}
+// SetGameShape gives a Game a new shape (festops.SetShapeTx).
+func (s *Server) SetGameShape(ctx context.Context, festID, gameID int64, shape GameShape) error {
+	_, err := s.commit(ctx, festID, "game-shape", []int64{gameID}, func(ctx context.Context, tx *sql.Tx) (core.FestWrite, error) {
+		return festops.SetShapeTx(ctx, tx, festID, gameID, shape)
+	})
+	return err
 }
 
 // apiGameShape is the settings form's minigames as an API call: POST {spec,

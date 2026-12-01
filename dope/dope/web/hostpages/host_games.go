@@ -735,14 +735,14 @@ func (s *Server) handleHostUpdateGameSettings(w http.ResponseWriter, r *http.Req
 		http.Error(w, "bad form", http.StatusBadRequest)
 		return
 	}
+	// The tours and the shape save with the rest in one write: a refused
+	// part keeps all of it unsaved, and the page shows what the host typed
+	// with the reason. The tournament site is asked before the write.
 	g := settingsFromForm(r.Form)
-	// Changed tours and shape go first: refused, they keep the rest unsaved,
-	// and the page shows what the host typed with the reason.
-	err := s.formTours(r, festID, gameID)
+	g.Shape = formShape(r)
+	tours, err := s.formTours(r, festID)
 	if err == nil {
-		err = s.formShape(r, festID, gameID)
-	}
-	if err == nil {
+		g.Tours = tours
 		err = s.UpdateGameSettings(r.Context(), festID, gameID, g)
 	}
 	gameRef := strings.TrimSpace(g.Slug)

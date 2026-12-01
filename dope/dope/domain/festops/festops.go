@@ -81,7 +81,9 @@ func compileErrorForHost(err error) error {
 }
 
 // Settings is what a Game's settings page edits: its title, its slug, its
-// scheme, the Divisions it hides and the ones it ranks out of competition. An empty SchemeDSL leaves the scheme as
+// scheme, the Divisions it hides and the ones it ranks out of competition,
+// its grid's width, its contested switch, its tours and its shape. One save
+// writes them all in one transaction. An empty SchemeDSL leaves the scheme as
 // it is.
 type Settings struct {
 	Title     string `json:"title"`
@@ -108,6 +110,10 @@ type Settings struct {
 	// Tours is how many questions each tour has, for a format whose tours
 	// change after creation (games.Retourer); nil leaves them as they are.
 	Tours *[]int `json:"tours"`
+	// Shape is a Multi game's minigames and sorting (games.Reshaper); nil
+	// leaves them as they are. The JSON twin writes it through its own
+	// route, so it is not read from JSON.
+	Shape *Shape `json:"-"`
 }
 
 // MaxTours and MaxTourQuestions bound the tours a host gives a Game.
@@ -203,34 +209,40 @@ func writeViewSettingsTx(ctx context.Context, tx *sql.Tx, festID, gameID int64, 
 }
 
 // writeDocumentSettingsTx saves the Settings that rewrite the Game's
-// document, the tours and the switches, and answers the document to send.
+// document, the tours, the shape and the switches, in that order, and answers
+// the last document written to send.
 func writeDocumentSettingsTx(ctx context.Context, tx *sql.Tx, festID, gameID int64, g Settings) ([]core.GameState, error) {
-	retoured, err := retourTx(ctx, tx, festID, gameID, g.Tours)
-	if err != nil {
-		return nil, err
+	var last []byte
+	for _, write := range []func() ([]byte, error){
+		func() ([]byte, error) { return retourTx(ctx, tx, festID, gameID, g.Tours) },
+		func() ([]byte, error) { return reshapeTx(ctx, tx, festID, gameID, g.Shape) },
+		func() ([]byte, error) { return writeSwitchesTx(ctx, tx, festID, gameID, g) },
+	} {
+		state, err := write()
+		if err != nil {
+			return nil, err
+		}
+		if state != nil {
+			last = state
+		}
 	}
-	states, err := writeSwitchesTx(ctx, tx, festID, gameID, g)
-	if err != nil || len(states) > 0 || retoured == nil {
-		return states, err
+	if last == nil {
+		return nil, nil
 	}
-	return []core.GameState{{GameID: gameID, StateJSON: retoured}}, nil
+	return []core.GameState{{GameID: gameID, StateJSON: last}}, nil
 }
 
-// writeSwitchesTx saves the Game's contested switch the Settings name. A changed contested switch gives the Game its list again, so
-// turned off, its accepted answers leave the standings; the document is what
-// the write then broadcasts.
-func writeSwitchesTx(ctx context.Context, tx *sql.Tx, festID, gameID int64, g Settings) ([]core.GameState, error) {
+// writeSwitchesTx saves the Game's contested switch the Settings name. A
+// changed contested switch gives the Game its list again, so turned off, its
+// accepted answers leave the standings; it answers the document written.
+func writeSwitchesTx(ctx context.Context, tx *sql.Tx, festID, gameID int64, g Settings) ([]byte, error) {
 	if g.Contested == nil {
 		return nil, nil
 	}
 	if _, err := tx.ExecContext(ctx, `update games set contested = ? where id = ? and fest_id = ?`, util.BoolToInt(*g.Contested), gameID, festID); err != nil {
 		return nil, err
 	}
-	state, err := contested.RefreshTx(ctx, tx, festID, gameID)
-	if err != nil || state == nil {
-		return nil, err
-	}
-	return []core.GameState{{GameID: gameID, StateJSON: state}}, nil
+	return contested.RefreshTx(ctx, tx, festID, gameID)
 }
 
 // SetToursTx gives the Game new tours, alone (retourTx).
@@ -275,20 +287,53 @@ func retourTx(ctx context.Context, tx *sql.Tx, festID, gameID int64, tours *[]in
 // SetShapeTx gives the Game a new shape (games.Reshaper): a Multi game's
 // minigames and sorting, written as the creation form takes them. The
 // document keeps every value entered, or the write is refused.
-func SetShapeTx(ctx context.Context, tx *sql.Tx, festID, gameID int64, spec, sorting string) (core.FestWrite, error) {
-	stateJSON, err := rewriteDocTx(ctx, tx, festID, gameID, func(doc store.GameDoc) ([]byte, []byte, error) {
-		reshaper, ok := games.As[games.Reshaper](doc.GameType)
-		if !ok {
-			return nil, nil, corei18n.User(dopestrings.Default.Host.Games.ErrorShapeNotEditable(games.Label(doc.GameType)))
-		}
-		return reshaper.Reshape(doc.SchemeJSON, doc.State, spec, sorting)
-	})
+func SetShapeTx(ctx context.Context, tx *sql.Tx, festID, gameID int64, shape Shape) (core.FestWrite, error) {
+	state, err := reshapeTx(ctx, tx, festID, gameID, &shape)
 	if err != nil {
 		return core.FestWrite{}, err
 	}
 	written := core.FestWrite{Event: "game:settings", Payload: map[string]any{"gameID": gameID}}
-	written.Broadcast.States = []core.GameState{{GameID: gameID, StateJSON: stateJSON}}
+	if state != nil {
+		written.Broadcast.States = []core.GameState{{GameID: gameID, StateJSON: state}}
+	}
 	return written, nil
+}
+
+// Shape is a Multi game's shape as the host types it: its minigames' spec
+// and its sorting.
+type Shape struct {
+	Spec    string `json:"spec"`
+	Sorting string `json:"sorting"`
+}
+
+// NormalizedShape is a shape as two shapes compare: line ends and the space
+// around them do not count.
+func NormalizedShape(shape Shape) Shape {
+	lines := strings.Split(strings.ReplaceAll(shape.Spec, "\r\n", "\n"), "\n")
+	for i, line := range lines {
+		lines[i] = strings.TrimSpace(line)
+	}
+	return Shape{Spec: strings.TrimSpace(strings.Join(lines, "\n")), Sorting: strings.TrimSpace(shape.Sorting)}
+}
+
+// reshapeTx gives the Game the shape, when it differs from its own as typed
+// (NormalizedShape), and answers the document it wrote. A format with no
+// shape to write again refuses one.
+func reshapeTx(ctx context.Context, tx *sql.Tx, festID, gameID int64, shape *Shape) ([]byte, error) {
+	if shape == nil {
+		return nil, nil
+	}
+	return rewriteDocTx(ctx, tx, festID, gameID, func(doc store.GameDoc) ([]byte, []byte, error) {
+		reshaper, ok := games.As[games.Reshaper](doc.GameType)
+		if !ok {
+			return nil, nil, corei18n.User(dopestrings.Default.Host.Games.ErrorShapeNotEditable(games.Label(doc.GameType)))
+		}
+		spec, sorting := reshaper.Shape(doc.SchemeJSON)
+		if NormalizedShape(Shape{Spec: spec, Sorting: sorting}) == NormalizedShape(*shape) {
+			return nil, nil, nil
+		}
+		return reshaper.Reshape(doc.SchemeJSON, doc.State, shape.Spec, shape.Sorting)
+	})
 }
 
 // rewriteDocTx writes the Game's scheme and document anew: rewrite answers

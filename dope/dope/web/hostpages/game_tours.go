@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -119,23 +118,23 @@ func (s *Server) sourceTours(ctx context.Context, festID int64, from ToursSource
 	return tours, nil
 }
 
-// formTours writes the tours the settings form carries: the fest's
-// tournament's when its button was pressed, else the field's when it differs
-// from the Game's. Tours that are no numbers come empty, and festops says
-// what the field takes.
-func (s *Server) formTours(r *http.Request, festID, gameID int64) error {
+// formTours is the tours the settings form carries: the fest's tournament's
+// when its button was pressed, else the field's; nil for a form without
+// them. Tours that are no numbers come empty, and festops says what the
+// field takes.
+func (s *Server) formTours(r *http.Request, festID int64) (*[]int, error) {
 	from := ToursSource{FromSite: r.Form.Has("from_site")}
 	if !from.FromSite {
 		if !r.Form.Has("tours") {
-			return nil
+			return nil, nil
 		}
 		from.Tours = parseTours(r.Form.Get("tours"))
-		current, err := loadGameTours(r.Context(), s.h.Engine().DB, festID, gameID)
-		if err != nil || current == nil || slices.Equal(current.Tours, from.Tours) {
-			return err
-		}
 	}
-	return s.SetGameTours(r.Context(), festID, gameID, from)
+	tours, err := s.sourceTours(r.Context(), festID, from)
+	if err != nil {
+		return nil, err
+	}
+	return &tours, nil
 }
 
 // apiGameTours is the settings form's tours as an API call: POST {tours} or
