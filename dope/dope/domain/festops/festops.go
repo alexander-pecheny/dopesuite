@@ -122,6 +122,13 @@ const (
 	MaxTourQuestions = 100
 )
 
+// ToursFit reports whether a Game takes the tours: at least one, at most
+// MaxTours, each of 1 to MaxTourQuestions questions.
+func ToursFit(tours []int) bool {
+	return len(tours) > 0 && len(tours) <= MaxTours &&
+		!slices.ContainsFunc(tours, func(n int) bool { return n < 1 || n > MaxTourQuestions })
+}
+
 // MinGridWidth and MaxGridWidth bound a Game's grid column width, in pixels.
 const (
 	MinGridWidth = 160
@@ -265,7 +272,7 @@ func retourTx(ctx context.Context, tx *sql.Tx, festID, gameID int64, tours *[]in
 		return nil, nil
 	}
 	s := dopestrings.Default
-	if len(*tours) == 0 || len(*tours) > MaxTours || slices.ContainsFunc(*tours, func(n int) bool { return n < 1 || n > MaxTourQuestions }) {
+	if !ToursFit(*tours) {
 		return nil, corei18n.User(s.Host.Games.ErrorTours(strconv.Itoa(MaxTours), strconv.Itoa(MaxTourQuestions)))
 	}
 	stateJSON, err := rewriteDocTx(ctx, tx, festID, gameID, func(doc store.GameDoc) ([]byte, []byte, error) {

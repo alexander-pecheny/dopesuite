@@ -35,12 +35,10 @@ import (
 
 // Upper bounds the game creation form accepts.
 const (
-	maxFormTours     = 20
-	maxFormQuestions = 100
-	maxFormThemes    = 100
-	minKDTables      = 2
-	maxKDTables      = 199
-	maxStickerCount  = 100
+	maxFormThemes   = 100
+	minKDTables     = 2
+	maxKDTables     = 199
+	maxStickerCount = 100
 )
 
 // Lengths of a "#rgb" and a "#rrggbb" color.
@@ -317,10 +315,10 @@ var formatForms = map[string]formatForm{
 		},
 		read: func(spec *gamebuild.Spec, form url.Values) (err error) {
 			s := dopestrings.Default
-			if spec.ODTours, err = parsePositiveFormInt(form, "kd_tours", s.Host.Games.OdToursLabel(), 1, maxFormTours); err != nil {
+			if spec.ODTours, err = parsePositiveFormInt(form, "kd_tours", s.Host.Games.OdToursLabel(), 1, festops.MaxTours); err != nil {
 				return err
 			}
-			if spec.ODQuestions, err = parsePositiveFormInt(form, "kd_questions", s.Host.Games.OdQuestionsLabel(), 1, maxFormQuestions); err != nil {
+			if spec.ODQuestions, err = parsePositiveFormInt(form, "kd_questions", s.Host.Games.OdQuestionsLabel(), 1, festops.MaxTourQuestions); err != nil {
 				return err
 			}
 			spec.KDTables, err = parsePositiveFormInt(form, "kd_tables", s.Host.Games.KdTablesLabel(), minKDTables, maxKDTables)
@@ -1013,13 +1011,14 @@ func (s *Server) handleHostCreateGame(w http.ResponseWriter, r *http.Request, fe
 
 // gameSpecFromForm reads the creation form into what gamebuild needs: the
 // format's title and DSL, the entrants ticked, and a flat format's own knobs
-// (formatForms).
-func gameSpecFromForm(ctx context.Context, tx *sql.Tx, festID int64, gameType string, form url.Values) (gamebuild.Spec, error) {
+// (formatForms). rated is the tours ratingTours fetched, which a ChGK sheet
+// takes over its so many of so many.
+func gameSpecFromForm(ctx context.Context, tx *sql.Tx, festID int64, gameType string, form url.Values, rated []int) (gamebuild.Spec, error) {
 	entrants, err := gamebuild.ResolveEntrantRefsTx(ctx, tx, festID, chosenEntrantRefs(form))
 	if err != nil {
 		return gamebuild.Spec{}, err
 	}
-	spec := gamebuild.Spec{FestID: festID, Type: gameType, Entrants: entrants}
+	spec := gamebuild.Spec{FestID: festID, Type: gameType, Entrants: entrants, TourComp: rated}
 	read := formatForms[gameType].read
 	for _, d := range games.All() {
 		if v := formatForms[d.Code].variant; v != nil && v.value == gameType {
@@ -1044,12 +1043,13 @@ func (s *Server) createHostGame(ctx context.Context, festID int64, gameType stri
 	if !games.Known(gameType) && gameType != ksiStickersGameType {
 		return 0, corei18n.User(dopestrings.Default.Host.Games.ErrorTypeMissing())
 	}
-	if err := s.ratingTours(ctx, gameType, form); err != nil {
+	rated, err := s.ratingTours(ctx, gameType, form)
+	if err != nil {
 		return 0, err
 	}
 	var gameID int64
-	_, err := s.commit(ctx, festID, "game-create", nil, func(ctx context.Context, tx *sql.Tx) (core.FestWrite, error) {
-		spec, err := gameSpecFromForm(ctx, tx, festID, gameType, form)
+	_, err = s.commit(ctx, festID, "game-create", nil, func(ctx context.Context, tx *sql.Tx) (core.FestWrite, error) {
+		spec, err := gameSpecFromForm(ctx, tx, festID, gameType, form, rated)
 		if err != nil {
 			return core.FestWrite{}, err
 		}
@@ -1108,11 +1108,11 @@ func ksiStickerConfigFromForm(form url.Values) (json.RawMessage, error) {
 // nothing is a plain ChGK, and nil.
 func odMinusFromForm(form url.Values) (*games.ODMinus, error) {
 	s := dopestrings.Default
-	wrong, err := parsePositiveFormInt(form, "mp_wrong", s.Host.Games.OdMinusWrongLabel(), 1, maxFormQuestions)
+	wrong, err := parsePositiveFormInt(form, "mp_wrong", s.Host.Games.OdMinusWrongLabel(), 1, festops.MaxTourQuestions)
 	if err != nil {
 		return nil, err
 	}
-	bonus, err := parseNonNegativeFormInt(form, "mp_bonus", s.Host.Games.OdMinusBonusLabel(), 0, maxFormQuestions)
+	bonus, err := parseNonNegativeFormInt(form, "mp_bonus", s.Host.Games.OdMinusBonusLabel(), 0, festops.MaxTourQuestions)
 	if err != nil {
 		return nil, err
 	}
@@ -1131,51 +1131,35 @@ func toursKnobs(prefix string) []dopeui.Item {
 	}
 }
 
-// readTours reads toursKnobs: the tours ratingTours fetched, else so many
-// of so many questions.
+// readTours reads toursKnobs: the tours ratingTours fetched, which the spec
+// already holds, else so many of so many questions.
 func readTours(spec *gamebuild.Spec, form url.Values, prefix string) (err error) {
 	s := dopestrings.Default
-	if comp := strings.TrimSpace(form.Get(prefix + "_tour_comp")); comp != "" {
-		spec.TourComp = games.ParseTourComp(`{"tourComp":"` + comp + `"}`)
-		if len(spec.TourComp) == 0 || len(spec.TourComp) > maxFormTours ||
-			slices.ContainsFunc(spec.TourComp, func(n int) bool { return n < 1 || n > maxFormQuestions }) {
+	if len(spec.TourComp) > 0 {
+		if !festops.ToursFit(spec.TourComp) {
 			return corei18n.User(s.Host.Games.ErrorRatingNoTours(form.Get(prefix + "_rating_id")))
 		}
 		return nil
 	}
-	if spec.ODTours, err = parsePositiveFormInt(form, prefix+"_tours", s.Host.Games.OdToursLabel(), 1, maxFormTours); err != nil {
+	if spec.ODTours, err = parsePositiveFormInt(form, prefix+"_tours", s.Host.Games.OdToursLabel(), 1, festops.MaxTours); err != nil {
 		return err
 	}
-	spec.ODQuestions, err = parsePositiveFormInt(form, prefix+"_questions", s.Host.Games.OdQuestionsLabel(), 1, maxFormQuestions)
+	spec.ODQuestions, err = parsePositiveFormInt(form, prefix+"_questions", s.Host.Games.OdQuestionsLabel(), 1, festops.MaxTourQuestions)
 	return err
 }
 
-// ratingTours fetches the tours of the rating.chgk.info tournament the form
-// names for the format picked into <type>_tour_comp, before the write: the
-// fetch is a network call and must not hold the write lock.
-func (srv *Server) ratingTours(ctx context.Context, gameType string, form url.Values) error {
+// ratingTours is the tours of the rating.chgk.info tournament the form names
+// for the format picked (siteTours), nil when it names none.
+func (srv *Server) ratingTours(ctx context.Context, gameType string, form url.Values) ([]int, error) {
 	raw := strings.TrimSpace(form.Get(gameType + "_rating_id"))
 	if raw == "" {
-		return nil
+		return nil, nil
 	}
-	s := dopestrings.Default
-	id, err := strconv.Atoi(raw)
+	id, err := idstr.Parse(raw)
 	if err != nil || id <= 0 {
-		return corei18n.User(s.Host.Games.ErrorRatingNoTours(raw))
+		return nil, corei18n.User(dopestrings.Default.Host.Games.ErrorRatingNoTours(raw))
 	}
-	tours, err := srv.h.Engine().RatingSite("").Tours(ctx, int64(id))
-	if err != nil {
-		return corei18n.User(s.Host.Games.ErrorRatingTours(raw, err.Error()))
-	}
-	comp := make([]string, 0, len(tours))
-	for _, n := range tours {
-		comp = append(comp, strconv.Itoa(n))
-	}
-	if len(comp) == 0 {
-		return corei18n.User(s.Host.Games.ErrorRatingNoTours(raw))
-	}
-	form.Set(gameType+"_tour_comp", strings.Join(comp, ","))
-	return nil
+	return srv.siteTours(ctx, id)
 }
 
 func stickerColorFromForm(form url.Values, field, fallback string) string {

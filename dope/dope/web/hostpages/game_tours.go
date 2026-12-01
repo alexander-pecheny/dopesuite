@@ -86,6 +86,12 @@ func (s *Server) sourceTours(ctx context.Context, festID int64, from ToursSource
 	if tournament <= 0 {
 		return nil, corei18n.User(dopestrings.Default.Host.RatingExport.NoTournament())
 	}
+	return s.siteTours(ctx, tournament)
+}
+
+// siteTours is the tours of a rating.chgk.info tournament. It is a network
+// call, so it is made before a write and never under the write lock.
+func (s *Server) siteTours(ctx context.Context, tournament int64) ([]int, error) {
 	raw := idstr.Format(tournament)
 	tours, err := s.h.Engine().RatingSite("").Tours(ctx, tournament)
 	if err != nil {
