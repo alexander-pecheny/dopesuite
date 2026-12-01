@@ -165,7 +165,7 @@ func SaveTeamFlagsTx(ctx context.Context, tx *sql.Tx, festID int64, flagsByTeam 
 	return core.FestWrite{
 		Event:     "fest:team-flags",
 		Payload:   map[string]any{"teams": len(flagsByTeam)},
-		Broadcast: core.Broadcast{States: gameStates(updates), Views: views},
+		Broadcast: core.Broadcast{States: roster.States(updates), Views: views},
 	}, nil
 }
 
@@ -183,7 +183,7 @@ func EditRosterTx(ctx context.Context, tx *sql.Tx, festID int64, event string, e
 	}
 	return core.FestWrite{
 		Event:     event,
-		Broadcast: core.Broadcast{States: gameStates(written.Updates), Views: views},
+		Broadcast: core.Broadcast{States: roster.States(written.Updates), Views: views},
 	}, nil
 }
 
@@ -216,12 +216,4 @@ func ImportFestRoster(eng *core.Engine, ctx context.Context, festID, ratingID in
 	}
 	result.Views = views
 	return result, nil
-}
-
-func gameStates(updates []roster.GameStateBroadcast) []core.GameState {
-	out := make([]core.GameState, 0, len(updates))
-	for _, u := range updates {
-		out = append(out, core.GameState{GameID: u.GameID, StateJSON: u.StateJSON})
-	}
-	return out
 }

@@ -92,32 +92,28 @@ func (n Numberer) Save(ctx context.Context, festID, multiFestVenueID int64, assi
 // Game has results for a number that changes.
 func (n Numberer) SaveAs(reqCtx context.Context, festID, multiFestVenueID int64, assignments map[int64]int, results roster.Results) error {
 	_, err := n.Commit(reqCtx, festID, "fest-numbers", nil, func(ctx context.Context, tx *sql.Tx) (core.FestWrite, error) {
-		ctx, check := roster.WithResults(ctx, roster.FollowersFollow, results)
-		entryRemap, err := writeTx(ctx, tx, festID, multiFestVenueID, assignments)
+		var entryRemap map[int]int
+		updates, err := roster.AnsweredTx(ctx, tx, roster.FollowersFollow, results, func(ctx context.Context, tx *sql.Tx) ([]roster.GameStateBroadcast, error) {
+			var err error
+			if entryRemap, err = writeTx(ctx, tx, festID, multiFestVenueID, assignments); err != nil {
+				return nil, err
+			}
+			teams, err := roster.LoadFestRosterImportTeamsTx(ctx, tx, festID)
+			if err != nil {
+				return nil, err
+			}
+			// Every flat Protocol carries the universal Number, so a
+			// reassignment flows into each one's document; KSI's answers
+			// follow their team.
+			return roster.PropagateRosterTx(ctx, tx, festID, teams, roster.Remap{Venue: multiFestVenueID, Numbers: entryRemap})
+		})
 		if err != nil {
 			return core.FestWrite{}, err
 		}
-		teams, err := roster.LoadFestRosterImportTeamsTx(ctx, tx, festID)
-		if err != nil {
-			return core.FestWrite{}, err
-		}
-		// Every flat Protocol carries the universal Number, so a reassignment
-		// flows into each one's document; KSI's answers follow their team.
-		updates, err := roster.PropagateRosterTx(ctx, tx, festID, teams, roster.Remap{Venue: multiFestVenueID, Numbers: entryRemap})
-		if err == nil {
-			err = check()
-		}
-		if err != nil {
-			return core.FestWrite{}, err
-		}
-		written := core.FestWrite{Event: "fest:numbers", Payload: map[string]any{
+		return core.FestWrite{Event: "fest:numbers", Payload: map[string]any{
 			"assigned": len(assignments),
 			"remapped": len(entryRemap),
-		}}
-		for _, update := range updates {
-			written.Broadcast.States = append(written.Broadcast.States, core.GameState{GameID: update.GameID, StateJSON: update.StateJSON})
-		}
-		return written, nil
+		}, Broadcast: core.Broadcast{States: roster.States(updates)}}, nil
 	})
 	return err
 }

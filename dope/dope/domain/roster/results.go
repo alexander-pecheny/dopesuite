@@ -2,6 +2,7 @@ package roster
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"strings"
 
@@ -90,6 +91,21 @@ func WithResults(ctx context.Context, follow Followers, mode Results) (context.C
 		}
 		return &ResultsNeeded{Games: choice.games}
 	}
+}
+
+// AnsweredTx runs write under the host's answers (WithResults) and refuses
+// it when a renumbering needed an answer it did not have. It answers the
+// documents the write rewrote.
+func AnsweredTx(ctx context.Context, tx *sql.Tx, follow Followers, mode Results, write func(ctx context.Context, tx *sql.Tx) ([]GameStateBroadcast, error)) ([]GameStateBroadcast, error) {
+	ctx, check := WithResults(ctx, follow, mode)
+	updates, err := write(ctx, tx)
+	if err == nil {
+		err = check()
+	}
+	if err != nil {
+		return nil, err
+	}
+	return updates, nil
 }
 
 // followersMode is the answer for a Game that follows a renumbered one and

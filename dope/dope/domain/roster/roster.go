@@ -9,6 +9,7 @@ import (
 	"context"
 	"database/sql"
 	"dope/dope/domain/contested"
+	"dope/dope/domain/core"
 	"encoding/json"
 	"fmt"
 	"sort"
@@ -87,6 +88,18 @@ type GameStateBroadcast struct {
 	GameID    int64
 	GameType  string
 	StateJSON []byte
+}
+
+// States is the documents updates carry, as a write broadcasts them. A bout
+// game's update carries none: its pages read its views again.
+func States(updates []GameStateBroadcast) []core.GameState {
+	out := make([]core.GameState, 0, len(updates))
+	for _, update := range updates {
+		if len(update.StateJSON) > 0 {
+			out = append(out, core.GameState{GameID: update.GameID, StateJSON: update.StateJSON})
+		}
+	}
+	return out
 }
 
 func SortedFestRosterImportTeams(teams []FestRosterImportTeam) []FestRosterImportTeam {

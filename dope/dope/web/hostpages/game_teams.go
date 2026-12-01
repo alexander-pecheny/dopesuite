@@ -160,21 +160,12 @@ func (s *Server) writeGameTeams(w http.ResponseWriter, r *http.Request, sc route
 	write func(ctx context.Context, tx *sql.Tx) ([]roster.GameStateBroadcast, error)) error {
 	follow, mode := roster.ParseFollowers(r.URL.Query().Get("followers")), roster.ParseResults(r.URL.Query().Get("results"))
 	_, err := s.commit(r.Context(), sc.FestID, event, []int64{sc.GameID}, func(ctx context.Context, tx *sql.Tx) (core.FestWrite, error) {
-		ctx, check := roster.WithResults(ctx, follow, mode)
-		updates, err := write(ctx, tx)
-		if err == nil {
-			err = check()
-		}
+		updates, err := roster.AnsweredTx(ctx, tx, follow, mode, write)
 		if err != nil {
 			return core.FestWrite{}, err
 		}
-		written := core.FestWrite{Event: event, Payload: map[string]any{"gameID": sc.GameID}}
+		written := core.FestWrite{Event: event, Payload: map[string]any{"gameID": sc.GameID}, Broadcast: core.Broadcast{States: roster.States(updates)}}
 		for _, update := range updates {
-			// A bout game's update carries no document: its pages read its
-			// views again.
-			if len(update.StateJSON) > 0 {
-				written.Broadcast.States = append(written.Broadcast.States, core.GameState{GameID: update.GameID, StateJSON: update.StateJSON})
-			}
 			written.Broadcast.Views = append(written.Broadcast.Views, update.GameID)
 		}
 		return written, nil
