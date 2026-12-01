@@ -19,10 +19,9 @@ import (
 // venue of the game the bout moves to, opened when the game has none there;
 // and the bout's own hosts when Hosts is given (empty: the venue's).
 type matchVenueRequest struct {
-	Number      int     `json:"number"`
-	VenueNumber int     `json:"venueNumber"`
-	Room        string  `json:"room"`
-	Hosts       *string `json:"hosts"`
+	Number int     `json:"number"`
+	Room   string  `json:"room"`
+	Hosts  *string `json:"hosts"`
 }
 
 func (s *server) loadFestViewLocked(festID, gameID int64) (store.FestView, error) {

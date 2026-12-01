@@ -339,12 +339,8 @@ func (s *server) scopedMatchVenue(w http.ResponseWriter, r *http.Request, sc rou
 	if err := route.DecodeJSON(r, &req); err != nil {
 		return err
 	}
-	number := req.Number
-	if number == 0 {
-		number = req.VenueNumber
-	}
 	room := strings.TrimSpace(req.Room)
-	data, _, err := s.editor().SubmitMatchVenue(r.Context(), sc.Fest(), mscope.MatchID, mscope.Code, number, room, req.Hosts)
+	data, _, err := s.editor().SubmitMatchVenue(r.Context(), sc.Fest(), mscope.MatchID, mscope.Code, req.Number, room, req.Hosts)
 	if err != nil {
 		return editRefusal(err)
 	}
