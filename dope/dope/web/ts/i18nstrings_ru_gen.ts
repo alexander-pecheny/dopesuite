@@ -450,8 +450,6 @@ export const RU: Strings = {
       slotBasket: (basket: string, number: string) => `К${basket}-${number}`,
       slotReseed: () => "Пересев",
       slotReseedRanked: (rank: string) => `Пересев-${rank}`,
-      venue: (n: string) => `пл. ${n}`,
-      venueTitled: (n: string, title: string) => `пл. ${n} (${title})`,
     },
     metric: {
       bouts: () => "Боёв",

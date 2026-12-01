@@ -16,7 +16,9 @@ const ROOM_PREFIX = "room:";
 // Visible width, in characters, of the new room's title field.
 const TITLE_FIELD_SIZE = 24;
 
-export type VenueLike = number | string | {number?: unknown; Number?: unknown; title?: unknown; Title?: unknown; hosts?: unknown} | null | undefined;
+// VenueLike is a venue as a bout or a scheme carries it: a number, or an
+// object with its number, title and hosts.
+export type VenueLike = number | string | {number?: unknown; title?: unknown; hosts?: unknown} | null | undefined;
 
 // Venue is one of a game's venues: its number, the room it is in (title,
 // empty for none yet) and who hosts it. On a bout, ownHosts are the bout's
@@ -50,9 +52,9 @@ export function normalizeVenue(venue: VenueLike): Venue | null {
     const number = Number(venue);
     return Number.isFinite(number) && number > 0 ? {number, title: ""} : null;
   }
-  const number = Number(venue.number ?? venue.Number);
+  const number = Number(venue.number);
   if (!Number.isFinite(number) || number <= 0) return null;
-  const title = String(venue.title ?? venue.Title ?? "").trim();
+  const title = String(venue.title ?? "").trim();
   const hosts = String(venue.hosts ?? "").trim();
   return {number, title, ...(hosts ? {hosts} : {})};
 }
@@ -63,6 +65,8 @@ export function formatVenue(venue: VenueLike): string {
   return normalized.title ? `${normalized.number}: ${normalized.title}` : String(normalized.number);
 }
 
+// formatBattleVenue is a bout's venue as a card or a group's head names it:
+// its number, and its room's title after it when it has one.
 export function formatBattleVenue(venue: VenueLike): string {
   const normalized = normalizeVenue(venue);
   if (!normalized) return "";
@@ -283,14 +287,12 @@ export function withStartsAt(text: string, startsAt: string | undefined): string
   return time ? S.widgets.venue.withTime(text, time).trim() : text;
 }
 
-// venueLabel is a bout's venue as a header shows it, number and title,
-// clipped where its column ends, the whole of it in a popover when it is: the
-// one clipped name (name-cell.ts), which the shell measures. text overrides
-// the wording (the grid says it its own way).
-export function venueLabel(venue: VenueLike, className = "", text = ""): HTMLElement | null {
-  const label = text || formatBattleVenue(venue);
-  if (!label) return null;
-  return nameCell(label, {tag: "span", className: className ? `venue-label ${className}` : "venue-label"});
+// venueLabel is a bout's venue as a header shows it, clipped where its
+// column ends, the whole of it in a popover when it is: the one clipped name
+// (name-cell.ts), which the shell measures. No text is no label.
+export function venueLabel(text: string, className = ""): HTMLElement | null {
+  if (!text) return null;
+  return nameCell(text, {tag: "span", className: className ? `venue-label ${className}` : "venue-label"});
 }
 
 export interface BoutWhereWhenOptions {
@@ -323,7 +325,7 @@ export function boutWhereWhen(options: BoutWhereWhenOptions): HTMLElement[] {
   const nodes: HTMLElement[] = [];
   const startsAt = (options.startsAt || "").trim();
   if (startsAt || options.venueAlways) {
-    const label = venueLabel(options.venue, options.className, boutWhere(options.venue, startsAt));
+    const label = venueLabel(boutWhere(options.venue, startsAt), options.className);
     if (label) nodes.push(label);
   }
   const host = options.host;

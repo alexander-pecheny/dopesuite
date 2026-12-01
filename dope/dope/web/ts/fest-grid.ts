@@ -1,23 +1,13 @@
 import {festLetters, letteredTitle, seededName, standingsTable} from "./standings.js";
 import type {StageRef} from "./standings.js";
-import {normalizeVenue, venueLabel, venueShort, venuesShort, withStartsAt} from "./venue.js";
-import type {Venue} from "./venue.js";
+import {formatBattleVenue, normalizeVenue, venueLabel, venueShort, venuesShort, withStartsAt} from "./venue.js";
+import type {Venue, VenueLike} from "./venue.js";
 import {nameCell} from "./name-cell.js";
 import {icon} from "./icons_gen.js";
 import {toggleAnchoredPanel} from "./widgets.js";
 import { blockLabel, groupLabel } from "./game-tabs.js";
 import S from "./i18nstrings.js";
 import {PERCENT, roundTo} from "./cells.js";
-
-export interface FestGridVenueObject {
-  number?: unknown;
-  Number?: unknown;
-  title?: unknown;
-  Title?: unknown;
-  hosts?: unknown;
-}
-
-export type FestGridVenue = number | string | FestGridVenueObject | null | undefined;
 
 export interface FestGridSlotObject {
   label?: string;
@@ -62,7 +52,7 @@ export interface FestGridMatch {
   title?: string;
   status?: string;
   letter?: string;
-  venue?: FestGridVenue;
+  venue?: VenueLike;
   // startsAt: when the bout starts, as the host typed it; absent, no time.
   startsAt?: string;
   slots?: FestGridSlot[];
@@ -619,7 +609,7 @@ function stageWhere(stage: FestGridStage, liveStage: FestGridStage): string {
     found.set(venue.number, venue);
   }
   const venues = [...found.values()];
-  if (venues.length === 1) return venueText(venues[0]);
+  if (venues.length === 1) return formatBattleVenue(venues[0]);
   return venuesShort(venues);
 }
 
@@ -932,7 +922,7 @@ function matchHeadCell(match: FestGridMatch, venue: Venue | null, ctx: PaintCont
   const cell = gridCell("grid-slot-head grid-match-head-cell", "");
   const where = venue ? venueShort(venue) : "";
   const layout = headLayout(matchTitleNode(match, ctx), "");
-  layout.appendChild(matchInfoButton(match, venue, ctx, startsAt, venueLabel(null, "grid-match-venue", withStartsAt(where, startsAt))));
+  layout.appendChild(matchInfoButton(match, venue, ctx, startsAt, venueLabel(withStartsAt(where, startsAt), "grid-match-venue")));
   cell.appendChild(layout);
   return cell;
 }
@@ -945,7 +935,7 @@ function headLayout(title: HTMLElement, where: string): HTMLElement {
   title.classList.add("u-clip-fade");
   layout.appendChild(title);
   // The venue clips where the head ends; its whole title is a popover away.
-  const label = venueLabel(null, "grid-match-venue", where);
+  const label = venueLabel(where, "grid-match-venue");
   if (label) layout.appendChild(label);
   return layout;
 }
@@ -982,7 +972,7 @@ function matchCard(match: FestGridMatch, venue: Venue | null, ctx: PaintContext,
   }
   const time = (startsAt || "").trim();
   if (time) card.appendChild(el("span", "", S.fest.grid.cardStartsAt(time)));
-  if (venue) card.appendChild(el("span", "", venueText(venue)));
+  if (venue) card.appendChild(el("span", "", formatBattleVenue(venue)));
   if (venue?.hosts) card.appendChild(el("span", "", venue.hosts));
   const editVenue = ctx.options.editVenue;
   if (editVenue && match.code) {
@@ -1181,21 +1171,13 @@ function reseedLabel(reseed: { rank?: number | string }): string {
     : S.fest.grid.slotReseed();
 }
 
-function venueText(venue: FestGridVenue | Venue | null): string {
-  const normalized = normalizeVenue(venue);
-  if (!normalized) return "";
-  return normalized.title
-    ? S.fest.grid.venueTitled(String(normalized.number), normalized.title)
-    : S.fest.grid.venue(String(normalized.number));
-}
-
 // boutVenueText is a bout's venue as its head names it: the first of the
 // venues given that names one, "" when none does.
-export function boutVenueText(...venues: FestGridVenue[]): string {
-  return venueText(firstVenue(...venues));
+export function boutVenueText(...venues: VenueLike[]): string {
+  return formatBattleVenue(firstVenue(...venues));
 }
 
-function firstVenue(...venues: FestGridVenue[]): Venue | null {
+function firstVenue(...venues: VenueLike[]): Venue | null {
   for (const venue of venues) {
     const normalized = normalizeVenue(venue);
     if (normalized) return normalized;

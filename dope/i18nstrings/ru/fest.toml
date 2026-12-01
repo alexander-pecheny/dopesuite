@@ -58,10 +58,6 @@ slot_basket = 'К{{.basket}}-{{.number}}'
 slot_reseed = "Пересев"
 # A slot fed by the reseed stage, with the rank.
 slot_reseed_ranked = 'Пересев-{{.rank}}'
-# The table a bout plays at.
-venue = 'пл. {{.n}}'
-# The table a bout plays at, when the venue has its own title.
-venue_titled = 'пл. {{.n}} ({{.title}})'
 # The ⓘ in a bout box's head that opens the bout's card: its tooltip and
 # aria-label.
 match_info = "Подробнее о бое"

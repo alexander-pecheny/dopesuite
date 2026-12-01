@@ -449,8 +449,6 @@ export type Strings = {
       slotBasket: (basket: string, number: string) => string;
       slotReseed: () => string;
       slotReseedRanked: (rank: string) => string;
-      venue: (n: string) => string;
-      venueTitled: (n: string, title: string) => string;
     };
     metric: {
       bouts: () => string;

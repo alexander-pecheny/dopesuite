@@ -594,8 +594,6 @@ var RU = Strings{
 			SlotBasket:       func(basket string, number string) string { return fmt.Sprintf("К%s-%s", basket, number) },
 			SlotReseed:       func() string { return "Пересев" },
 			SlotReseedRanked: func(rank string) string { return fmt.Sprintf("Пересев-%s", rank) },
-			Venue:            func(n string) string { return fmt.Sprintf("пл. %s", n) },
-			VenueTitled:      func(n string, title string) string { return fmt.Sprintf("пл. %s (%s)", n, title) },
 		},
 		Metric: FestMetricStrings{
 			Bouts:       func() string { return "Боёв" },
