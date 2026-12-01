@@ -1417,8 +1417,7 @@ export function createLiveEvents(options: LiveEventsOptions): LiveEvents {
 
 export interface HostPresenceOptions {
   root?: HTMLElement;
-  presenceURL?: string;
-  postDelayMs?: number;
+  presenceURL: string;
   cursorFromElement?: (element: Element | EventTarget | null) => unknown;
   getCursor?: () => unknown;
   findTarget?: (cursor: unknown) => Element | null | undefined;
@@ -1426,7 +1425,6 @@ export interface HostPresenceOptions {
 
 export interface HostPresence {
   connect(): void;
-  disconnect(): void;
   // apply takes the game's hosts as the page's stream brings them.
   apply(message: unknown): void;
   publish(cursor: unknown): void;
@@ -1458,7 +1456,6 @@ interface RemotePresence {
 // says where it is again when it is shown.
 export function createHostPresence(options: HostPresenceOptions): HostPresence {
   const root = options.root || document.body;
-  const postDelayMs = typeof options.postDelayMs === "number" && Number.isFinite(options.postDelayMs) ? options.postDelayMs : PRESENCE_POST_DELAY_MS;
   const remotes = new Map<number | string, RemotePresence>();
   let selfUserID: number | string | null = null;
   let layer: HTMLElement | null = null;
@@ -1473,7 +1470,7 @@ export function createHostPresence(options: HostPresenceOptions): HostPresence {
   let stickyStyleCache: WeakMap<Element, CSSStyleDeclaration> | null = null;
 
   function connect(): void {
-    if (connected || !options.presenceURL) return;
+    if (connected) return;
     connected = true;
     ensureLayer();
     void loadSelf();
@@ -1542,8 +1539,8 @@ export function createHostPresence(options: HostPresenceOptions): HostPresence {
     if (cursor) publish(cursor);
   }
 
-  // publish sends the cursor once the moves stop for postDelayMs, and only
-  // if it is not where the server already has it.
+  // publish sends the cursor once the moves stop for PRESENCE_POST_DELAY_MS,
+  // and only if it is not where the server already has it.
   function publish(cursor: unknown): void {
     if (!cursor) return;
     last = cursor;
@@ -1555,11 +1552,10 @@ export function createHostPresence(options: HostPresenceOptions): HostPresence {
       if (json === sent) return;
       sent = json;
       void postPresence(true, cursor);
-    }, postDelayMs);
+    }, PRESENCE_POST_DELAY_MS);
   }
 
   async function postPresence(active: boolean, cursor?: unknown): Promise<void> {
-    if (!options.presenceURL) return;
     const body = active ? {active: true, cursor} : {active: false};
     try {
       await fetch(options.presenceURL, {
@@ -1575,7 +1571,7 @@ export function createHostPresence(options: HostPresenceOptions): HostPresence {
   function sendInactive(): void {
     window.clearTimeout(publishTimer ?? undefined);
     publishTimer = null;
-    if (!options.presenceURL || !sent) return;
+    if (!sent) return;
     sent = "";
     const payload = JSON.stringify({active: false});
     if (navigator.sendBeacon) {
@@ -1767,24 +1763,5 @@ export function createHostPresence(options: HostPresenceOptions): HostPresence {
     remotes.delete(userID);
   }
 
-  function disconnect(): void {
-    if (!connected) return;
-    connected = false;
-    if (refreshFrame) {
-      cancelAnimationFrame(refreshFrame);
-      refreshFrame = 0;
-    }
-    sendInactive();
-    root.removeEventListener("focusin", handleFocusOrClick, true);
-    root.removeEventListener("click", handleFocusOrClick, true);
-    document.removeEventListener("keydown", handleKeydown, true);
-    document.removeEventListener("scroll", scheduleRefresh, {capture: true});
-    document.removeEventListener("visibilitychange", handleVisibility);
-    window.removeEventListener("scroll", scheduleRefresh);
-    window.removeEventListener("resize", scheduleRefresh);
-    window.removeEventListener("pagehide", sendInactive);
-    for (const userID of Array.from(remotes.keys())) removeRemote(userID);
-  }
-
-  return {connect, disconnect, apply, publish, publishCurrent, publishFromElement, refresh: scheduleRefresh};
+  return {connect, apply, publish, publishCurrent, publishFromElement, refresh: scheduleRefresh};
 }

@@ -1,21 +1,13 @@
 import { icon } from "./icons_gen.js";
 import S from "./i18nstrings.js";
 // Game-page plumbing shared by od/si/host/viewer: the window globals contract
-// (init payloads, menu chrome), route parsing, breadcrumbs, the menu jump/
+// (init payloads, menu chrome), route parsing, breadcrumbs, the menu's
 // download mounts, the localStorage snapshot cache and the init/cache/fetch
 // game-data loader.
 
 // Page globals the bundle environment provides (menu.js's dopeMenu, the
 // server-inlined __GAME_INIT__). Accessed via a structural cast so this module
 // stays importable — and type-checkable — standalone.
-export interface DopeMenuJump {
-  label: string;
-  href: string;
-  title?: string;
-  external?: boolean;
-  icon?: string;
-}
-
 export interface DopeMenuExtra {
   label: string;
   href: string;
@@ -25,7 +17,6 @@ export interface DopeMenuExtra {
 }
 
 interface DopeMenuLike {
-  setJump(jump: DopeMenuJump): void;
   setExtras?(items: DopeMenuExtra[]): void;
 }
 

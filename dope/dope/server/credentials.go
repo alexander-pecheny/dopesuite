@@ -6,7 +6,6 @@ import (
 	"log"
 	"net/http"
 	"strings"
-	"time"
 )
 
 func writeJSONValue(w http.ResponseWriter, value any) {
@@ -27,6 +26,3 @@ func splitPlayerName(fullName string) (string, string) {
 	}
 	return parts[0], strings.Join(parts[1:], " ")
 }
-
-// inviteLifetime bounds a minted invite code.
-const inviteLifetime = 7 * 24 * time.Hour

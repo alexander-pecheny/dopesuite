@@ -46,9 +46,6 @@ type Expr struct {
 	vars []string
 }
 
-// String returns the source the expression was parsed from.
-func (e *Expr) String() string { return e.src }
-
 // Vars lists the variable names the expression reads, sorted. The compiler uses
 // it to reject a rule naming a metric no Protocol declares, at compile time
 // rather than mid-tournament.

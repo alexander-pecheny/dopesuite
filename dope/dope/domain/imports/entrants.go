@@ -618,12 +618,6 @@ type fromGame struct {
 	tours []int
 }
 
-// FromGame is a Game's current table as the seeding, kept to one Division
-// when one is given.
-func FromGame(code, division string) SeedSource {
-	return fromGame{code: strings.TrimSpace(code), division: strings.TrimSpace(division)}
-}
-
 func (f fromGame) resolve(ctx context.Context, tx *sql.Tx, scope core.FestScope) (seeding, error) {
 	// The scheme's own sorting, and its reading before the rulings, apply when
 	// the host picks the Game it declares.

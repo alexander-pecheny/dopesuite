@@ -141,19 +141,6 @@ func recalculateMatchResultsTx(ctx context.Context, tx *sql.Tx, festID int64, co
 	return scoring.RecalculateMatchResultsTx(ctx, tx, match)
 }
 
-// broadcastMatchView fans out a match-scope update as a minimal delta when ops
-// are available (cheaper than the full view) and as a full-state snapshot
-// otherwise. Centralizes the delta-or-snapshot choice for the match handlers.
-// Returns the seq assigned to the broadcast so the handler can stamp it on the
-// HTTP response.
-func (s *server) broadcastMatchView(festID int64, mscope matchScope, revision int64, deltaOps, data []byte) uint64 {
-	scope := matchScopeKey(mscope)
-	if len(deltaOps) > 0 {
-		return s.eng.BroadcastStateDelta(festID, scope, revision, deltaOps)
-	}
-	return s.eng.BroadcastState(festID, scope, revision, data)
-}
-
 func (s *server) cachedFestViewBytes(festID, gameID int64) ([]byte, bool) {
 	s.eng.FestViewMu.RLock()
 	defer s.eng.FestViewMu.RUnlock()

@@ -688,8 +688,6 @@ func hasTeamEdit(req updateRequest) bool {
 		req.Place != nil
 }
 
-func writeJSON(w http.ResponseWriter, data []byte) { _ = route.JSONBytes(w, data) }
-
 // formatSSE renders one SSE frame. Callers that need to bound the write with a
 // deadline (handleEvents) build the bytes first, then write them.
 func formatSSE(name string, revision int64, data []byte) string {

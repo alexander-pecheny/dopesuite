@@ -85,28 +85,6 @@ func (s *server) broadcastMatchCascade(festID, gameID int64, cascaded []store.Ma
 
 var errMatchNotFound = errors.New("match not found in this game")
 
-type hostPresenceRequest struct {
-	Active *bool           `json:"active,omitempty"`
-	Cursor json.RawMessage `json:"cursor,omitempty"`
-}
-
-func hostPresenceColor(userID int64) string {
-	// sloplint: ignore[hardcoded-color] this is the palette
-	palette := [...]string{
-		"#1a73e8",
-		"#d93025",
-		"#188038",
-		"#f29900",
-		"#9334e6",
-		"#00acc1",
-		"#e91e63",
-	}
-	if userID <= 0 {
-		return palette[0]
-	}
-	return palette[(userID-1)%int64(len(palette))]
-}
-
 func (s *server) replaceGameState(reqCtx context.Context, scope festScope, raw []byte) (int64, error) {
 	var revision int64
 	err := s.eng.WithWriteTx(reqCtx, scope.FestID, "game-state-put", func(ctx context.Context, tx *sql.Tx) error {

@@ -135,10 +135,6 @@ type seedRosterTeam struct {
 	FestPlayer int64
 }
 
-func LoadSeedImportView(eng *core.Engine, ctx context.Context, scope core.FestScope) (SeedImportView, error) {
-	return LoadListView(ctx, eng.DB, scope)
-}
-
 // declareSeeding tells the view where the Game's [init] says its seeding comes
 // from, with the source Game's title when it names one.
 func declareSeeding(ctx context.Context, q store.Queryer, scope core.FestScope, view *SeedImportView) error {

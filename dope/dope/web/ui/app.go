@@ -117,9 +117,6 @@ func headHook(_ *base.ExpandCtx, p *base.Element) []base.Node {
 	return out
 }
 
-// Refresh sets the page's meta-refresh interval (seconds); headHook emits the tag.
-func Refresh(sec string) base.Attr { return base.Attr{Name: "refresh", Value: sec} }
-
 // Btn styles a disclosure's <summary> as a button (create-fest on the host home).
 func Btn() base.Attr { return base.Attr{Name: "btn", Bare: true} }
 

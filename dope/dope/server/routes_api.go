@@ -176,6 +176,29 @@ func (s *server) scopedFestRoster(w http.ResponseWriter, r *http.Request, sc rou
 	return route.JSON(w, map[string]any{"teams": teams})
 }
 
+type hostPresenceRequest struct {
+	Active *bool           `json:"active,omitempty"`
+	Cursor json.RawMessage `json:"cursor,omitempty"`
+}
+
+// hostPresenceColor is the colour of a host's cursor, the same on every page.
+func hostPresenceColor(userID int64) string {
+	// sloplint: ignore[hardcoded-color] this is the palette
+	palette := [...]string{
+		"#1a73e8",
+		"#d93025",
+		"#188038",
+		"#f29900",
+		"#9334e6",
+		"#00acc1",
+		"#e91e63",
+	}
+	if userID <= 0 {
+		return palette[0]
+	}
+	return palette[(userID-1)%int64(len(palette))]
+}
+
 // hostPresence records where a host's cursor is on a game's sheet, or that
 // their page is hidden ({"active": false}). The game's other hosts hear it on
 // their /events stream with the next presence batch (realtime/presence.go).

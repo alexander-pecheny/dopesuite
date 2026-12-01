@@ -6,7 +6,6 @@ import (
 	"dope/dope/domain/core"
 	"dope/dope/platform/util"
 	"errors"
-	"fmt"
 	"net/http"
 	"os"
 	"strings"
@@ -428,31 +427,4 @@ func meResponseFor(user session.User) meResponse {
 // tests know.
 func RequireSameOriginUnsafe(w http.ResponseWriter, r *http.Request) bool {
 	return route.SameOriginUnsafe(w, r)
-}
-
-// inviteCodeAttempts is how many random codes createInvite tries before it
-// gives up on finding one that is not taken.
-const inviteCodeAttempts = 3
-
-// createInvite is a small helper used by tests / future admin tooling. Not
-// wired to an HTTP handler yet — invites are seeded out-of-band.
-func createInvite(ctx context.Context, db *sql.DB, createdBy int64) (string, error) {
-	now := time.Now().UTC()
-	expires := now.Add(inviteLifetime).Format(time.RFC3339)
-	for attempt := 0; attempt < inviteCodeAttempts; attempt++ {
-		code, err := authcred.NewInviteCode()
-		if err != nil {
-			return "", err
-		}
-		_, err = db.ExecContext(ctx, `
-insert into invites(code, created_by, created_at, expires_at)
-values(?, ?, ?, ?)`, code, createdBy, now.Format(time.RFC3339), expires)
-		if err == nil {
-			return code, nil
-		}
-		if !util.IsUniqueViolation(err) {
-			return "", err
-		}
-	}
-	return "", fmt.Errorf("could not allocate invite code")
 }

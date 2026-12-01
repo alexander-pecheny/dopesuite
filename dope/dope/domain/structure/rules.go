@@ -104,19 +104,6 @@ func compileGrain(grain string, sources map[string]string) ([]namedRule, error) 
 	return ordered, nil
 }
 
-// names lists every metric this grain defines, for the compiler's check that a
-// sorting key exists.
-func (r *compiledRules) names() []string {
-	var out []string
-	for _, rule := range r.bout {
-		out = append(out, rule.name)
-	}
-	for _, rule := range r.standings {
-		out = append(out, rule.name)
-	}
-	return out
-}
-
 // boutScope is what a bout rule can see: its own seat, the Match around it,
 // and the other seats — indexed in seat order as opp1_, opp2_… plus the opp_,
 // opp_max_ and opp_min_ aggregates, so "taken − conceded" reads the same at

@@ -38,14 +38,6 @@ func MustJSON(value any) string {
 	return string(data)
 }
 
-// MaxInt returns the larger of a and b.
-func MaxInt(a, b int) int {
-	if a > b {
-		return a
-	}
-	return b
-}
-
 // ValidateSlug checks a URL slug: 1–64 chars of [a-z0-9-], not all digits.
 func ValidateSlug(slug string) error {
 	if len(slug) == 0 {

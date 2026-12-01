@@ -107,24 +107,6 @@ func createSchemeGameFor(t *testing.T, db *sql.DB, festID int64, gameType, label
 	return gameID
 }
 
-func festParticipantIDs(t *testing.T, db *sql.DB, festID int64) []int64 {
-	t.Helper()
-	rows, err := db.Query(`select id from participants where fest_id = ? order by number, id`, festID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer rows.Close()
-	var out []int64
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			t.Fatal(err)
-		}
-		out = append(out, id)
-	}
-	return out
-}
-
 func gameEntrants(t *testing.T, db *sql.DB, gameID int64) []int64 {
 	t.Helper()
 	rows, err := db.Query(`
