@@ -8,7 +8,7 @@
 // list or loads it from a roster sheet, and every change is saved at once.
 // Going back to a source drops the list. The server decides every rule (a
 // team the Game holds answers for stays) and answers the tab afresh after
-// each write (roster.GameTeamsView).
+// each write (GameTeamsView).
 
 import {td, th} from "./cells.js";
 import {resultsTeamCell} from "./standings.js";
@@ -17,8 +17,8 @@ import {iconed} from "./icons_gen.js";
 import {actionButton, emptyNote, errorText, hint} from "./entrants.js";
 import {openTeamDialog, request} from "./team-editor.js";
 import type {Answer, TeamDetail, TeamPlayer} from "./team-editor.js";
-import {openOverrideDialog, overridesList} from "./game-overrides.js";
-import type {Override} from "./game-overrides.js";
+import {openOverrideDialog, overridesList, sourceSelect} from "./game-overrides.js";
+import type {GameTeamsView as TeamsView} from "./game-overrides.js";
 import S from "./i18nstrings.js";
 import {answer, askedOf, withParams} from "./results-choice.js";
 
@@ -52,14 +52,7 @@ interface GameTeam {
   missing?: boolean;
 }
 
-interface GameTeamsView {
-  own: boolean;
-  from: number;
-  sources: Array<{id: number; title: string}>;
-  teams: GameTeam[];
-  overrides: Override[];
-  conflict?: string;
-}
+type GameTeamsView = TeamsView<GameTeam>;
 
 export interface GameTeamsTab {
   element(): HTMLElement;
@@ -212,13 +205,8 @@ export function createGameTeamsTab(apiBase: string): GameTeamsTab {
     group.className = "u-row u-wrap u-gap-md u-align-center";
     group.setAttribute("role", "radiogroup");
     group.setAttribute("aria-label", S.entrants.tab());
-    const source = document.createElement("select");
-    source.className = "input";
+    const source = sourceSelect(current, S.entrants.own.follow());
     source.disabled = busy;
-    source.setAttribute("aria-label", S.entrants.own.follow());
-    source.append(new Option(S.entrants.own.follow(), "0"),
-      ...current.sources.map((game) => new Option(S.entrants.own.sourceGame(game.title), String(game.id))));
-    source.value = String(current.from);
     const radio = (own: boolean): HTMLInputElement => {
       const input = document.createElement("input");
       input.type = "radio";

@@ -286,12 +286,28 @@ function addTeam(spec: OverrideDialogSpec): void {
   });
 }
 
-interface TeamsSourceView {
+// GameTeamsView is a Game's teams as its /teams route answers them
+// (roster.GameTeamsView); T is the team shape the reader keeps.
+export interface GameTeamsView<T extends OverrideTeam = OverrideTeam> {
+  own: boolean;
   bout?: boolean;
   from: number;
   sources: Array<{id: number; title: string}>;
-  teams: OverrideTeam[];
+  teams: T[];
   overrides: Override[];
+  conflict?: string;
+}
+
+// sourceSelect picks where a Game takes its teams from: the rating site or
+// one of the Games it may follow, with view's source chosen.
+export function sourceSelect(view: GameTeamsView<OverrideTeam>, label: string): HTMLSelectElement {
+  const source = document.createElement("select");
+  source.className = "input";
+  source.setAttribute("aria-label", label);
+  source.append(new Option(S.entrants.own.follow(), "0"),
+    ...view.sources.map((game) => new Option(S.entrants.own.sourceGame(game.title), String(game.id))));
+  source.value = String(view.from);
+  return source;
 }
 
 export interface TeamSourceBlock {
@@ -308,7 +324,7 @@ export function teamSourceBlock(apiBaseOf: () => string, changed: () => void): T
   const element = document.createElement("div");
   element.className = "u-col u-gap-sm";
   let editorBase: Promise<TeamDetail | null> | null = null;
-  const draw = (view: TeamsSourceView, notice: string): void => {
+  const draw = (view: GameTeamsView, notice: string): void => {
     const apiBase = apiBaseOf();
     if (!view.bout) {
       element.replaceChildren();
@@ -319,12 +335,7 @@ export function teamSourceBlock(apiBaseOf: () => string, changed: () => void): T
     const label = document.createElement("span");
     label.className = "hint";
     label.textContent = S.entrants.overrides.sourceLabel();
-    const source = document.createElement("select");
-    source.className = "input";
-    source.setAttribute("aria-label", S.entrants.overrides.sourceLabel());
-    source.append(new Option(S.entrants.own.follow(), "0"),
-      ...view.sources.map((game) => new Option(S.entrants.own.sourceGame(game.title), String(game.id))));
-    source.value = String(view.from);
+    const source = sourceSelect(view, S.entrants.overrides.sourceLabel());
     source.addEventListener("change", () => void write("", "PUT", {from: Number(source.value)}));
     const add = document.createElement("button");
     add.type = "button";
@@ -349,7 +360,7 @@ export function teamSourceBlock(apiBaseOf: () => string, changed: () => void): T
   const write = async (path: string, method: string, body?: unknown): Promise<Answer> => {
     const answer = await request(`${apiBaseOf()}/teams${path}`, method, body);
     if (answer.ok) {
-      draw(answer.data as TeamsSourceView, "");
+      draw(answer.data as GameTeamsView, "");
       changed();
     }
     return answer;
@@ -357,9 +368,9 @@ export function teamSourceBlock(apiBaseOf: () => string, changed: () => void): T
   const load = (): void => {
     editorBase = null;
     void request(`${apiBaseOf()}/teams`, "GET").then((answer) => {
-      if (answer.ok) draw(answer.data as TeamsSourceView, "");
+      if (answer.ok) draw(answer.data as GameTeamsView, "");
       else element.replaceChildren();
-    }).catch((error) => draw({from: 0, sources: [], teams: [], overrides: []}, errorText(error)));
+    }).catch((error) => draw({own: false, from: 0, sources: [], teams: [], overrides: []}, errorText(error)));
   };
   return {element, load};
 }
