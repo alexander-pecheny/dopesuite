@@ -3,7 +3,7 @@
 // has to import the other.
 package view
 
-import "fmt"
+import "code.pecheny.me/pecheny/dopesuite/dopecore/idstr"
 
 // HostFest is the fest-header model shown across the host pages (dashboard,
 // roster, numbers, games).
@@ -17,11 +17,14 @@ type HostFest struct {
 	IsPublic  bool
 }
 
-// Ref returns the slug when set, else the numeric id — used when building host
-// URLs so users see /host/fest/my-fest in preference to /host/fest/123.
-func (h HostFest) Ref() string {
-	if h.Slug != "" {
-		return h.Slug
+// Ref is how an address names a fest or a game: its slug when set, else its
+// id, so users see /fest/my-fest in preference to /fest/123.
+func Ref(slug string, id int64) string {
+	if slug != "" {
+		return slug
 	}
-	return fmt.Sprintf("%d", h.ID)
+	return idstr.Format(id)
 }
+
+// Ref is the fest's name in its addresses (Ref).
+func (h HostFest) Ref() string { return Ref(h.Slug, h.ID) }

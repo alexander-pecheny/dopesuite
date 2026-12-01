@@ -28,15 +28,9 @@ func HomeCrumb() dopeui.Item {
 	return dopeui.Crumb(dopeui.Home(), dopeui.Href("/"), dopeui.IconHouse, dopeui.Label(dopestrings.Default.Pages.Crumbs.Home()))
 }
 
-// HostCrumbs is the root of the pages only a host sees: 🏠.
-func HostCrumbs() []dopeui.Item {
-	return []dopeui.Item{HomeCrumb()}
-}
-
-// FestCrumbs is a fest's dashboard within the editing tree, the prefix every
-// per-fest page (teams, players, games, imports, numbers, audit) hangs off.
+// FestCrumbs is a fest's dashboard, the prefix every per-fest page (teams, players, games, imports, numbers, audit) hangs off.
 func FestCrumbs(ref, title string) []dopeui.Item {
-	return append(HostCrumbs(), dopeui.Crumb(dopeui.Href("/fest/"+ref), dopeui.Text(title)))
+	return append([]dopeui.Item{HomeCrumb()}, dopeui.Crumb(dopeui.Href("/fest/"+ref), dopeui.Text(title)))
 }
 
 // AdminCrumbs is the admin tree's root: 🏠 / Admin.

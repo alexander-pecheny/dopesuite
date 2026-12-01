@@ -547,8 +547,8 @@ open_fest = "Открыть фест"
 refused_heading = "Ссылка не работает"
 
 [forbidden]
-# The page a /host/ address answers with 403: a member of the fest whose role
-# does not reach it, such as a host of a synch fest without a venue.
+# The page a host page answers with 403: a member of the fest whose role does
+# not reach it, such as a host of a synch fest without a venue.
 title = "Нет доступа"
 heading = "У вас нет доступа к этой странице"
 note = "Если вы ведёте площадку, откройте ссылку-приглашение от организаторов и нажмите «Стать ведущим». Если вы уже это сделали, попросите организаторов выбрать вам площадку в разделе «Доступ»."
@@ -559,14 +559,10 @@ open_fest = "Открыть фест"
 [pages]
 # The home page (/), the profile page (/profile) and a fest's public page
 # (/fest/{ref}).
-# The bar's switch between a fest's page as its host sees it and as a viewer
-# does (?viewer=1).
-view_as_viewer = "Как видит зритель"
-back_to_hosting = "Вернуться к ведению"
 # The mark on a fest of the home page the visitor runs.
 mine_mark = "Вы ведёте этот фест"
-# The landing page's fest-group headings, authored by groupHostFests in
-# host_dash.go.
+# The home page's fest-group headings, authored by GroupFests in
+# public_pages.go.
 group_current = "Текущие"
 group_future = "Будущие"
 group_past = "Прошедшие"
@@ -633,7 +629,6 @@ rating_token_empty = "Вставьте токен."
 error_int_range = '{{.field}}: нужно число от {{.min}} до {{.max}}'
 # The public fest index (/): title, jump-to-host nav, crumbs, empty state.
 public_index_title = "Фесты"
-home_crumb_label = "Главная"
 public_index_crumb = "Фесты"
 public_index_empty = "Нет публичных фестов."
 # A fest's public page: empty games state, games subhead.
@@ -645,7 +640,7 @@ venues_subhead = "Площадки"
 merged_game = '{{.title}} (сводная)'
 
 # The export of a fest's rosters and its ОД's results to rating.chgk.info,
-# /host/fest/<fest>/rating/export.
+# /fest/<fest>/rating/export.
 [rating_export]
 title = 'Выгрузка на турнирный сайт · {{.fest}}'
 crumb = "Выгрузка на турнирный сайт"

@@ -1034,7 +1034,6 @@ export type Strings = {
       waiting: (n: string) => string;
     };
     pages: {
-      backToHosting: () => string;
       createFestSummary: () => string;
       createSubmit: () => string;
       descriptionLabel: () => string;
@@ -1047,7 +1046,6 @@ export type Strings = {
       groupFuture: () => string;
       groupPast: () => string;
       groupUndated: () => string;
-      homeCrumbLabel: () => string;
       identityUsernameLead: () => string;
       logoutSubmit: () => string;
       mergedGame: (title: string) => string;
@@ -1092,7 +1090,6 @@ export type Strings = {
       tokensLead: () => string;
       tokensSubhead: () => string;
       venuesSubhead: () => string;
-      viewAsViewer: () => string;
     };
     ratingExport: {
       allSite: () => string;
@@ -2025,12 +2022,6 @@ export type Strings = {
     };
     migration: {
       v14: () => string;
-    };
-    publicFests: {
-      current: () => string;
-      future: () => string;
-      past: () => string;
-      undated: () => string;
     };
     seedImport: {
       fileMissing: () => string;

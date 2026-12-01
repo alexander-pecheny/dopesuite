@@ -70,7 +70,7 @@ func profileDoc(data profileData) *ui.Doc {
 		ui.Button(ui.Submit(), ui.Text(action)),
 	)
 	page := []ui.Item{ui.Title(s.Host.Pages.ProfileTitle()), ui.PagePublic, ui.Classicscripts("dist/profile.js dist/pageforms.js"),
-		ui.Publictopbar(pages.Trail(pages.HostCrumbs(), s.Host.Pages.ProfileCrumb())),
+		ui.Publictopbar(pages.Trail([]ui.Item{pages.HomeCrumb()}, s.Host.Pages.ProfileCrumb())),
 	}
 	if lines := identitySection(data); len(lines) > 0 {
 		page = append(page, ui.Section(lines...))

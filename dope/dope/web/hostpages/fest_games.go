@@ -2,9 +2,9 @@ package hostpages
 
 import (
 	"context"
-	"fmt"
 
 	"dope/dope/domain/multifest"
+	"dope/dope/domain/view"
 	"dope/dope/storage/store"
 
 	"code.pecheny.me/pecheny/dopesuite/dopecore/idstr"
@@ -59,13 +59,8 @@ func SplitByVenue(all []PublicFestGame, venues []multifest.Venue) ([]PublicFestG
 	return fest, out
 }
 
-// Ref returns the game's slug if set, otherwise the stringified id.
-func (g PublicFestGame) Ref() string {
-	if g.Slug != "" {
-		return g.Slug
-	}
-	return fmt.Sprintf("%d", g.ID)
-}
+// Ref is the game's name in its addresses (view.Ref).
+func (g PublicFestGame) Ref() string { return view.Ref(g.Slug, g.ID) }
 
 // FestGameRow is a raw game row (id/code/title/type/slug) loaded for a fest,
 // before it is shaped into a PublicFestGame with a URL.
@@ -78,14 +73,8 @@ type FestGameRow struct {
 	MultiFestVenueID int64
 }
 
-// Ref returns the game's slug if set, otherwise the stringified id. Use for
-// building public URLs.
-func (g FestGameRow) Ref() string {
-	if g.Slug != "" {
-		return g.Slug
-	}
-	return fmt.Sprintf("%d", g.ID)
-}
+// Ref is the game's name in its addresses (view.Ref).
+func (g FestGameRow) Ref() string { return view.Ref(g.Slug, g.ID) }
 
 // LoadFestGames returns every game of a fest in display order.
 func LoadFestGames(ctx context.Context, q store.Queryer, festID int64) ([]FestGameRow, error) {

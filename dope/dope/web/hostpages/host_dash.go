@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -62,28 +61,18 @@ type hostFestDashData struct {
 	CanManageAccess       bool
 	CanDeleteFest         bool
 	IsCreator             bool
-	Error                 string
-	AccessError           string
-	AccessNotice          string
 	Invites               []festInvite
-	InviteError           string
-	InviteNotice          string
-	ImportError           string
-	ImportNotice          string
-	RosterError           string
-	RosterNotice          string
+	hostDashMessages
 }
 
+// hostDashMessages are what the last form the dashboard posted says: an error
+// or a notice by the section it belongs to.
 type hostDashMessages struct {
 	FormError    string
 	AccessError  string
 	AccessNotice string
 	InviteError  string
 	InviteNotice string
-	ImportError  string
-	ImportNotice string
-	RosterError  string
-	RosterNotice string
 }
 
 // hostFestDashDoc builds the fest dashboard: the (role-gated) fest-edit form, the
@@ -98,10 +87,10 @@ func hostFestDashDoc(data hostFestDashData) *dopeui.Doc {
 		dopeui.Title(s.Host.Dash.PageTitle(data.Fest.Title)), dopeui.PagePublic, dopeui.Classicscripts("dist/pageforms.js"),
 	}
 	// The same address shows the fest's page as anyone else sees it.
-	page = append(page, dopeui.Publictopbar(pages.Trail(pages.HostCrumbs(), data.Fest.Title),
-		dopeui.Switchhref("/fest/"+ref+"?viewer=1"), dopeui.Switchlabel(s.Host.Pages.ViewAsViewer()), dopeui.IconEye))
-	if data.Error != "" {
-		page = append(page, dopeui.Empty(dopeui.Text(data.Error)))
+	page = append(page, dopeui.Publictopbar(pages.Trail([]dopeui.Item{pages.HomeCrumb()}, data.Fest.Title),
+		dopeui.Switchhref("/fest/"+ref+"?viewer=1"), dopeui.Switchlabel(s.Screen.ViewSwitch.Viewer()), dopeui.IconEye))
+	if data.FormError != "" {
+		page = append(page, dopeui.Empty(dopeui.Text(data.FormError)))
 	}
 	if data.CanManageFest {
 		page = append(page, hostDashFestForm(data, ref))
@@ -378,12 +367,6 @@ func roleOption(value, current string) *dopeui.Element {
 func hostDashRosterSection(data hostFestDashData, ref string) *dopeui.Element {
 	s := dopestrings.Default
 	sect := []dopeui.Item{dopeui.Subhead(dopeui.Text(s.Host.Dash.RosterSubhead()))}
-	if data.RosterError != "" {
-		sect = append(sect, dopeui.Empty(dopeui.Text(data.RosterError)))
-	}
-	if data.RosterNotice != "" {
-		sect = append(sect, dopeui.Note(dopeui.Text(data.RosterNotice)))
-	}
 	// A regular fest's teams come from the sync beside the rating site's id
 	// and each game's own source (ADR-0038). A synch fest keeps its import
 	// here until it has a design round of its own.
@@ -406,7 +389,7 @@ func hostDashRosterSection(data hostFestDashData, ref string) *dopeui.Element {
 	return dopeui.Section(sect...)
 }
 
-// FestSettings is a fest's editable header, the same fields the landing's
+// FestSettings is a fest's editable header, the same fields the home page's
 // create form and the dashboard's settings form post. RatingID 0 means none.
 type FestSettings struct {
 	Title       string `json:"title"`
@@ -457,7 +440,7 @@ func (f FestSettings) ratingValue() any {
 }
 
 // CreateFest makes a fest with the user as its creator and returns its id.
-// The landing's form sends no slug, and such a fest goes by its id until the
+// The home page's form sends no slug, and such a fest goes by its id until the
 // dashboard gives it one; the API may name one at once.
 func (s *Server) CreateFest(reqCtx context.Context, userID int64, f FestSettings) (int64, error) {
 	f.Title = strings.TrimSpace(f.Title)
@@ -634,11 +617,7 @@ func (s *Server) handleHostUpdateFest(w http.ResponseWriter, r *http.Request, fe
 		s.handleHostImportRatingRoster(w, r, festID)
 		return
 	}
-	redirectRef := f.Slug
-	if redirectRef == "" {
-		redirectRef = fmt.Sprintf("%d", festID)
-	}
-	http.Redirect(w, r, fmt.Sprintf("/fest/%s", redirectRef), http.StatusSeeOther)
+	http.Redirect(w, r, "/fest/"+view.Ref(f.Slug, festID), http.StatusSeeOther)
 }
 
 // saveAccess runs one change to the fest's access through the commit step,
@@ -766,10 +745,7 @@ from fests where id = ?`, festID).Scan(&title, &slug, &description, &startDate, 
 		route.WriteError(w, r, err)
 		return
 	}
-	festRef := slug
-	if festRef == "" {
-		festRef = fmt.Sprintf("%d", festID)
-	}
+	festRef := view.Ref(slug, festID)
 	currentRole, userID := "", int64(0)
 	if user, ok := s.h.Engine().LookupSession(r); ok {
 		userID = user.UserID
@@ -870,34 +846,26 @@ from fest_teams where fest_id = ? and deleted = 0`, festID).Scan(&numbersAssigne
 			Dates:     util.FormatFestDates(startDate.String, endDate.String),
 			IsPublic:  isPublic == 1,
 		},
-		Kind:            kind,
-		Contested:       contestedOn,
-		Description:     description,
-		Slug:            slug,
-		Games:           hostGames,
-		Access:          access,
-		HostGames:       hostGameIDs,
-		HostVenues:      hostVenueIDs,
-		TeamCount:       teamCount,
-		PlayerCount:     playerCount,
-		TroikaCount:     troikaCount,
-		NumbersAssigned: numbersAssigned,
-		CurrentRole:     currentRole,
-		CanManageFest:   canManageFest,
-		CanManageGames:  canManageGames,
-		CanManageAccess: canManageAccess,
-		CanDeleteFest:   canDeleteFest,
-		IsCreator:       canDeleteFest,
-		Error:           msgs.FormError,
-		AccessError:     msgs.AccessError,
-		AccessNotice:    msgs.AccessNotice,
-		Invites:         invites,
-		InviteError:     msgs.InviteError,
-		InviteNotice:    msgs.InviteNotice,
-		ImportError:     msgs.ImportError,
-		ImportNotice:    msgs.ImportNotice,
-		RosterError:     msgs.RosterError,
-		RosterNotice:    msgs.RosterNotice,
+		Kind:             kind,
+		Contested:        contestedOn,
+		Description:      description,
+		Slug:             slug,
+		Games:            hostGames,
+		Access:           access,
+		HostGames:        hostGameIDs,
+		HostVenues:       hostVenueIDs,
+		TeamCount:        teamCount,
+		PlayerCount:      playerCount,
+		TroikaCount:      troikaCount,
+		NumbersAssigned:  numbersAssigned,
+		CurrentRole:      currentRole,
+		CanManageFest:    canManageFest,
+		CanManageGames:   canManageGames,
+		CanManageAccess:  canManageAccess,
+		CanDeleteFest:    canDeleteFest,
+		IsCreator:        canDeleteFest,
+		Invites:          invites,
+		hostDashMessages: msgs,
 	}
 	if ratingID.Valid {
 		data.RatingID = ratingID.Int64
@@ -949,47 +917,6 @@ order by case when t.start_date is null or t.start_date = '' then 1 else 0 end,
 		t.IsPublic = pub == 1
 		t.Dates = util.HumanizeFestDates(t.StartDate, t.EndDate, time.Now().Year())
 		return t, nil
-	})
-}
-
-// hostFestGroup is one collapsible bucket on the host landing page.
-type hostFestGroup struct {
-	// Bucket is the util.Fest* date bucket the group holds.
-	Bucket int
-	Title  string
-	Fests  []view.HostFest
-}
-
-// groupHostFests partitions the host's fests into the date buckets relative
-// to today ("YYYY-MM-DD"), in util.FestBuckets order, sorts each bucket by
-// start date descending (then title ascending), and drops empty buckets.
-func groupHostFests(fests []view.HostFest, today string) []hostFestGroup {
-	s := dopestrings.Default
-	byBucket := map[int][]view.HostFest{}
-	for _, f := range fests {
-		b := util.ClassifyFestDate(f.StartDate, f.EndDate, today)
-		byBucket[b] = append(byBucket[b], f)
-	}
-	titles := map[int]string{
-		util.FestCurrent: s.Host.Pages.GroupCurrent(), util.FestFuture: s.Host.Pages.GroupFuture(),
-		util.FestPast: s.Host.Pages.GroupPast(), util.FestUndated: s.Host.Pages.GroupUndated(),
-	}
-	var groups []hostFestGroup
-	for _, b := range util.FestBuckets {
-		if len(byBucket[b]) > 0 {
-			sortHostFests(byBucket[b])
-			groups = append(groups, hostFestGroup{Bucket: b, Title: titles[b], Fests: byBucket[b]})
-		}
-	}
-	return groups
-}
-
-func sortHostFests(fests []view.HostFest) {
-	sort.SliceStable(fests, func(i, j int) bool {
-		if fests[i].StartDate != fests[j].StartDate {
-			return fests[i].StartDate > fests[j].StartDate // descending
-		}
-		return fests[i].Title < fests[j].Title
 	})
 }
 

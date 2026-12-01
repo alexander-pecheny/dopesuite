@@ -14,13 +14,12 @@ import (
 	dopestrings "dope/i18nstrings"
 )
 
-// HandleHostRedirect answers /host and /host/…, where the host pages used to
-// live: the same page without the prefix, for good. A host's page and a
-// viewer's are one address now; who sees what is the session's business.
-// 308 keeps a form's POST a POST.
+// HandleHostRedirect answers /host and /host/… with the same page without the
+// prefix, for good (ADR-0040): a host's page and a viewer's are one address,
+// and the session decides what it shows. 308 keeps a form's POST a POST.
 func (s *Server) HandleHostRedirect(w http.ResponseWriter, r *http.Request) {
 	target := strings.TrimPrefix(r.URL.Path, "/host")
-	if target == "" || target == "/" {
+	if target == "" {
 		target = "/"
 	}
 	if r.URL.RawQuery != "" {
@@ -93,7 +92,7 @@ func (s *Server) renderForbidden(w http.ResponseWriter, r *http.Request, note st
 	str := dopestrings.Default
 	pages.RenderDocStatus(w, s.h.Engine().AssetETags, &dopeui.Doc{Nodes: []dopeui.Node{dopeui.Page(
 		dopeui.Title(str.Host.Forbidden.Title()), dopeui.PagePublic,
-		dopeui.Publictopbar(pages.Trail(pages.HostCrumbs(), str.Host.Forbidden.Title())),
+		dopeui.Publictopbar(pages.Trail([]dopeui.Item{pages.HomeCrumb()}, str.Host.Forbidden.Title())),
 		dopeui.Section(dopeui.Subhead(dopeui.Text(str.Host.Forbidden.Heading())), dopeui.Hint(dopeui.Text(note)),
 			dopeui.Row(dopeui.Button(dopeui.Href("/fest/"+r.PathValue("fest")), dopeui.Text(str.Host.Forbidden.OpenFest())))),
 	)}}, http.StatusForbidden)
@@ -169,18 +168,14 @@ func (s *Server) buildRoutes() *route.Table {
 }
 
 // ServeFestDashboard is a fest's page as its organizers see it, when the
-// visitor is one: the dashboard, or a host of one venue's venue page. served
-// is false for anyone else, who sees the public page.
+// visitor is one (sc.Role, resolved by the caller): the dashboard, or a host
+// of one venue's venue page. served is false for anyone else, who sees the
+// public page.
 func (s *Server) ServeFestDashboard(w http.ResponseWriter, r *http.Request, sc route.Scope) (served bool, err error) {
-	user, ok := s.h.Engine().LookupSession(r)
-	if !ok {
+	if sc.Role == "" {
 		return false, nil
 	}
-	role, err := festaccess.FestUserRoleFromQuery(r.Context(), s.h.Engine().DB, sc.FestID, user.UserID)
-	if err != nil || role == "" {
-		return false, nil
-	}
-	venues, all, err := festaccess.RosterVenues(r.Context(), s.h.Engine().DB, sc.FestID, user.UserID, role)
+	venues, all, err := festaccess.RosterVenues(r.Context(), s.h.Engine().DB, sc.FestID, sc.User.UserID, sc.Role)
 	if err != nil {
 		return false, err
 	}
@@ -188,7 +183,7 @@ func (s *Server) ServeFestDashboard(w http.ResponseWriter, r *http.Request, sc r
 		http.Redirect(w, r, venuePageURL(r.PathValue("fest"), venues[0]), http.StatusSeeOther)
 		return true, nil
 	}
-	if !roles.CanManageFest(role) {
+	if !roles.CanManageFest(sc.Role) {
 		return false, nil
 	}
 	s.renderHostFestDashboard(w, r, sc.FestID, hostDashMessages{})

@@ -1,22 +1,11 @@
 # dope — the server surface (dope/dope/server): strings a person reads outside
-# the game pages — the /login tab title, the public fests index headings, a
-# seed-import HTTP error, the Telegram login bot's replies, and a
+# the game pages — the /login tab title, a seed-import HTTP error, the Telegram login bot's replies, and a
 # schema-migration name an operator reads in a boot-failure log.
 
 [login]
 # Browser tab title of the /login page (pages.go, kit.LoginPage); a successful
-# login lands on /host.
+# login lands on /.
 title = "Вход · Фест"
-
-[public_fests]
-# Heading of the "running now" bucket on the public fests index (pages_public.go).
-current = "Текущие"
-# Heading of the "not started yet" bucket on the public fests index.
-future = "Будущие"
-# Heading of the "over" bucket on the public fests index.
-past = "Прошедшие"
-# Heading of the bucket of fests with no dates on the public fests index.
-undated = "Без даты"
 
 [error]
 # route.WriteError's fallback: an internal failure whose real text goes to

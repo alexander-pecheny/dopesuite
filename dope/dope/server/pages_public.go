@@ -5,61 +5,20 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"html/template"
 	"log"
 	"net/http"
-	"sort"
 	"time"
 
 	"dope/dope/domain/games"
 	"dope/dope/domain/multifest"
+	"dope/dope/domain/view"
 	"dope/dope/platform/markdown"
 	"dope/dope/platform/util"
-	"dope/dope/storage/festaccess"
 	"dope/dope/web/hostpages"
 	"dope/dope/web/pages"
 	"dope/dope/web/route"
 	dopestrings "dope/i18nstrings"
 )
-
-type publicFestSummary struct {
-	ID          int64
-	Slug        string
-	Title       string
-	StartDate   string
-	EndDate     string
-	Dates       string
-	Description string
-}
-
-func (s publicFestSummary) Ref() string {
-	if s.Slug != "" {
-		return s.Slug
-	}
-	return fmt.Sprintf("%d", s.ID)
-}
-
-type publicFestDetail struct {
-	ID int64
-	// Public says anyone may see the fest; a private one is its people's.
-	Public      bool
-	Slug        string
-	Title       string
-	Dates       string
-	Description template.HTML
-	Games       []hostpages.PublicFestGame
-	Venues      []hostpages.PublicVenue
-	// BoutVenues says the fest has venues its bouts are played at, which its
-	// venues page lists.
-	BoutVenues bool
-}
-
-func (d publicFestDetail) Ref() string {
-	if d.Slug != "" {
-		return d.Slug
-	}
-	return fmt.Sprintf("%d", d.ID)
-}
 
 func (s *server) handlePublicIndex(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/" {
@@ -87,66 +46,18 @@ func (s *server) RenderIndex(w http.ResponseWriter, r *http.Request, errMsg stri
 		route.WriteError(w, r, err)
 		return
 	}
-	groups := groupPublicFests(summaries, time.Now().Format("2006-01-02"))
-	out := make([]hostpages.PublicFestGroup, 0, len(groups))
-	for _, g := range groups {
-		fests := make([]hostpages.PublicFest, 0, len(g.Fests))
-		for _, f := range g.Fests {
-			fests = append(fests, hostpages.PublicFest{ID: f.ID, Ref: f.Ref(), Title: f.Title, Dates: f.Dates})
-		}
-		out = append(out, hostpages.PublicFestGroup{Bucket: g.Bucket, Title: g.Title, Fests: fests})
-	}
+	groups := hostpages.GroupFests(summaries, time.Now().Format("2006-01-02"))
 	// The page differs by who is signed in: no shared cache keeps one.
 	w.Header().Set("Cache-Control", "private, no-cache")
-	pages.RenderDoc(w, s.eng.AssetETags, hostpages.IndexDoc(out, mine))
+	pages.RenderDoc(w, s.eng.AssetETags, hostpages.IndexDoc(groups, mine))
 }
 
-// publicFestGroup is one collapsible bucket on the public index.
-type publicFestGroup struct {
-	// Bucket is the util.Fest* date bucket the group holds.
-	Bucket int
-	Title  string
-	Fests  []publicFestSummary
-}
-
-// groupPublicFests partitions fests into the date buckets (the
-// Server.PublicFests headings) relative to today ("YYYY-MM-DD"), in
-// util.FestBuckets order, sorts each bucket by start date descending (then
-// title ascending), and drops empty buckets.
-func groupPublicFests(fests []publicFestSummary, today string) []publicFestGroup {
-	s := dopestrings.Default
-	byBucket := map[int][]publicFestSummary{}
-	for _, f := range fests {
-		b := util.ClassifyFestDate(f.StartDate, f.EndDate, today)
-		byBucket[b] = append(byBucket[b], f)
-	}
-	titles := map[int]string{
-		util.FestCurrent: s.Server.PublicFests.Current(), util.FestFuture: s.Server.PublicFests.Future(),
-		util.FestPast: s.Server.PublicFests.Past(), util.FestUndated: s.Server.PublicFests.Undated(),
-	}
-	var groups []publicFestGroup
-	for _, b := range util.FestBuckets {
-		if len(byBucket[b]) > 0 {
-			sortPublicFests(byBucket[b])
-			groups = append(groups, publicFestGroup{Bucket: b, Title: titles[b], Fests: byBucket[b]})
-		}
-	}
-	return groups
-}
-
-func sortPublicFests(fests []publicFestSummary) {
-	sort.SliceStable(fests, func(i, j int) bool {
-		if fests[i].StartDate != fests[j].StartDate {
-			return fests[i].StartDate > fests[j].StartDate // descending
-		}
-		return fests[i].Title < fests[j].Title
-	})
-}
-
-func (s *server) renderPublicFestPage(w http.ResponseWriter, r *http.Request, id int64) {
-	detail, err := s.loadPublicFestDetail(r.Context(), id)
+// renderPublicFestPage is a fest's page as its viewers see it. member says
+// the visitor has a role on the fest.
+func (s *server) renderPublicFestPage(w http.ResponseWriter, r *http.Request, id int64, member bool) {
+	detail, public, err := s.loadPublicFestDetail(r.Context(), id)
 	// A private fest's page is its people's alone, as its game pages are.
-	if err == nil && !detail.Public && !s.festMember(r, id) {
+	if err == nil && !public && !member {
 		err = sql.ErrNoRows
 	}
 	if errors.Is(err, sql.ErrNoRows) {
@@ -158,19 +69,12 @@ func (s *server) renderPublicFestPage(w http.ResponseWriter, r *http.Request, id
 		http.Error(w, dopestrings.Default.Server.Error.Internal(), http.StatusInternalServerError)
 		return
 	}
-	pages.RenderDoc(w, s.eng.AssetETags, hostpages.PublicFestDoc(hostpages.PublicFestDetail{
-		Ref:         detail.Ref(),
-		Title:       detail.Title,
-		Dates:       detail.Dates,
-		Description: detail.Description,
-		Games:       detail.Games,
-		Venues:      detail.Venues,
-		BoutVenues:  detail.BoutVenues,
-		Preview:     route.ViewerPreview(r) && s.festMember(r, id),
-	}))
+	detail.Preview = route.ViewerPreview(r) && member
+	pages.RenderDoc(w, s.eng.AssetETags, hostpages.PublicFestDoc(detail))
 }
 
-func (s *server) loadPublicFestSummaries(ctx context.Context) ([]publicFestSummary, error) {
+// loadPublicFestSummaries lists the public fests for the home page.
+func (s *server) loadPublicFestSummaries(ctx context.Context) ([]view.HostFest, error) {
 	if s.eng.DB == nil {
 		return nil, nil
 	}
@@ -185,9 +89,9 @@ order by case when start_date is null or start_date = '' then 1 else 0 end,
 		return nil, err
 	}
 	defer rows.Close()
-	var out []publicFestSummary
+	var out []view.HostFest
 	for rows.Next() {
-		var s publicFestSummary
+		s := view.HostFest{IsPublic: true}
 		if err := rows.Scan(&s.ID, &s.Slug, &s.Title, &s.StartDate, &s.EndDate); err != nil {
 			return nil, err
 		}
@@ -197,9 +101,11 @@ order by case when start_date is null or start_date = '' then 1 else 0 end,
 	return out, rows.Err()
 }
 
-func (s *server) loadPublicFestDetail(ctx context.Context, id int64) (publicFestDetail, error) {
+// loadPublicFestDetail is a fest's public page, and whether the fest is
+// public.
+func (s *server) loadPublicFestDetail(ctx context.Context, id int64) (hostpages.PublicFestDetail, bool, error) {
 	if s.eng.DB == nil {
-		return publicFestDetail{}, sql.ErrNoRows
+		return hostpages.PublicFestDetail{}, false, sql.ErrNoRows
 	}
 	var (
 		slug        string
@@ -212,19 +118,16 @@ func (s *server) loadPublicFestDetail(ctx context.Context, id int64) (publicFest
 	if err := s.eng.DB.QueryRowContext(ctx, `
 select coalesce(slug, ''), title, description, start_date, end_date, is_public
 from fests where id = ?`, id).Scan(&slug, &title, &description, &startDate, &endDate, &isPublic); err != nil {
-		return publicFestDetail{}, err
+		return hostpages.PublicFestDetail{}, false, err
 	}
 	gameRows, err := hostpages.LoadFestGames(ctx, s.eng.DB, id)
 	if err != nil {
-		return publicFestDetail{}, err
+		return hostpages.PublicFestDetail{}, false, err
 	}
-	festRef := slug
-	if festRef == "" {
-		festRef = fmt.Sprintf("%d", id)
-	}
+	festRef := view.Ref(slug, id)
 	venues, err := multifest.List(ctx, s.eng.DB, id)
 	if err != nil {
-		return publicFestDetail{}, err
+		return hostpages.PublicFestDetail{}, false, err
 	}
 	publicGames := make([]hostpages.PublicFestGame, len(gameRows))
 	for i, g := range gameRows {
@@ -244,10 +147,8 @@ from fests where id = ?`, id).Scan(&slug, &title, &description, &startDate, &end
 		}
 	}
 	festGames, venueGames := hostpages.SplitByVenue(publicGames, venues)
-	detail := publicFestDetail{
-		ID:          id,
-		Public:      isPublic == 1,
-		Slug:        slug,
+	detail := hostpages.PublicFestDetail{
+		Ref:         festRef,
 		Title:       title,
 		Dates:       util.FormatFestDates(startDate.String, endDate.String),
 		Description: markdown.Render(description),
@@ -255,17 +156,7 @@ from fests where id = ?`, id).Scan(&slug, &title, &description, &startDate, &end
 		Venues:      venueGames,
 	}
 	if err := s.eng.DB.QueryRowContext(ctx, `select exists(select 1 from rooms where fest_id = ?)`, id).Scan(&detail.BoutVenues); err != nil {
-		return publicFestDetail{}, err
+		return hostpages.PublicFestDetail{}, false, err
 	}
-	return detail, nil
-}
-
-// festMember says the visitor has a role on the fest.
-func (s *server) festMember(r *http.Request, festID int64) bool {
-	user, ok := s.eng.LookupSession(r)
-	if !ok {
-		return false
-	}
-	role, err := festaccess.FestUserRoleFromQuery(r.Context(), s.eng.DB, festID, user.UserID)
-	return err == nil && role != ""
+	return detail, isPublic == 1, nil
 }

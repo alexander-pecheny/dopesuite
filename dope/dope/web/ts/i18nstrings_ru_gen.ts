@@ -1056,7 +1056,6 @@ shootout: true
       waiting: (n: string) => `Нет сети. Изменений ждут отправки: ${n}. Они сохранены на этом устройстве и уйдут на сервер, когда сеть появится.`,
     },
     pages: {
-      backToHosting: () => "Вернуться к ведению",
       createFestSummary: () => "Создать фест",
       createSubmit: () => "Создать",
       descriptionLabel: () => "Описание (markdown)",
@@ -1069,7 +1068,6 @@ shootout: true
       groupFuture: () => "Будущие",
       groupPast: () => "Прошедшие",
       groupUndated: () => "Без даты",
-      homeCrumbLabel: () => "Главная",
       identityUsernameLead: () => "Вы вошли как ",
       logoutSubmit: () => "Выйти",
       mergedGame: (title: string) => `${title} (сводная)`,
@@ -1114,7 +1112,6 @@ shootout: true
       tokensLead: () => "Токен даёт программе или агенту те же права, что у вас: читать и менять ваши фесты через API. Он действует 30 дней. Смена пароля отзывает все токены.",
       tokensSubhead: () => "API-токены",
       venuesSubhead: () => "Площадки",
-      viewAsViewer: () => "Как видит зритель",
     },
     ratingExport: {
       allSite: () => "Везде выбрать версию сайта",
@@ -2047,12 +2044,6 @@ shootout: true
     },
     migration: {
       v14: () => "participants.number, ЭК participant numbers backfilled",
-    },
-    publicFests: {
-      current: () => "Текущие",
-      future: () => "Будущие",
-      past: () => "Прошедшие",
-      undated: () => "Без даты",
     },
     seedImport: {
       fileMissing: () => "Выберите файл xlsx.",

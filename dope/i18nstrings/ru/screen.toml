@@ -90,8 +90,9 @@ archive = "Скачать .json.gz"
 # Its tooltip.
 archive_title = "Скачать текущее состояние игры и историю правок"
 
-# The switch by the header's sync dot between a game page as its host sees it
-# and as a viewer does (?viewer=1; game-page.ts, mountViewSwitch).
+# The switch between a page as its host sees it and as a viewer does
+# (?viewer=1): by a game header's sync dot (game-page.ts, mountViewSwitch) and
+# at the end of a fest page's bar (hostpages).
 [view_switch]
 viewer = "Как видит зритель"
 back = "Вернуться к ведению"

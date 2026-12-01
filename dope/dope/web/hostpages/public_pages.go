@@ -3,6 +3,7 @@ package hostpages
 import (
 	"html/template"
 	"net/http"
+	"sort"
 	"time"
 
 	"dope/dope/domain/multifest"
@@ -14,27 +15,49 @@ import (
 	dopestrings "dope/i18nstrings"
 )
 
-// The two public pages — the fest index at / and a fest's own page at
-// /fest/{ref}. They were the last hand-written html/template strings in dope,
-// which is why they still carried a bare "←" long after every other page had
-// moved to the breadcrumb trail. They are ordinary builder pages now, so the
-// header, the fest buckets and the game list all come from the same primitives
-// the host tree uses.
+// The home page at / and a fest's public page at /fest/{ref}: builder pages
+// whose header, fest buckets and game list come from the same primitives as
+// every other page.
 
-// PublicFest is one fest on the index.
-type PublicFest struct {
-	ID    int64
-	Ref   string
-	Title string
-	Dates string
-}
-
-// PublicFestGroup is a collapsible date bucket (util.FestBuckets).
-type PublicFestGroup struct {
+// FestGroup is one collapsible date bucket of fests on the home page.
+type FestGroup struct {
 	// Bucket is the util.Fest* date bucket the group holds.
 	Bucket int
 	Title  string
-	Fests  []PublicFest
+	Fests  []view.HostFest
+}
+
+// GroupFests partitions fests into the date buckets relative to today
+// ("YYYY-MM-DD"), in util.FestBuckets order, sorts each bucket by start date
+// descending (then title ascending), and drops empty buckets.
+func GroupFests(fests []view.HostFest, today string) []FestGroup {
+	s := dopestrings.Default
+	byBucket := map[int][]view.HostFest{}
+	for _, f := range fests {
+		b := util.ClassifyFestDate(f.StartDate, f.EndDate, today)
+		byBucket[b] = append(byBucket[b], f)
+	}
+	titles := map[int]string{
+		util.FestCurrent: s.Host.Pages.GroupCurrent(), util.FestFuture: s.Host.Pages.GroupFuture(),
+		util.FestPast: s.Host.Pages.GroupPast(), util.FestUndated: s.Host.Pages.GroupUndated(),
+	}
+	var groups []FestGroup
+	for _, b := range util.FestBuckets {
+		if len(byBucket[b]) > 0 {
+			sortFests(byBucket[b])
+			groups = append(groups, FestGroup{Bucket: b, Title: titles[b], Fests: byBucket[b]})
+		}
+	}
+	return groups
+}
+
+func sortFests(fests []view.HostFest) {
+	sort.SliceStable(fests, func(i, j int) bool {
+		if fests[i].StartDate != fests[j].StartDate {
+			return fests[i].StartDate > fests[j].StartDate // descending
+		}
+		return fests[i].Title < fests[j].Title
+	})
 }
 
 // PublicFestDetail is one fest's own page.
@@ -58,7 +81,7 @@ type PublicFestDetail struct {
 // first in each date bucket, each marked as theirs, with the form that makes
 // a new one.
 type MyFests struct {
-	Groups []hostFestGroup
+	Groups []FestGroup
 	// IDs are the fests listed, which the public list leaves out.
 	IDs   map[int64]bool
 	Error string
@@ -79,7 +102,7 @@ func (s *Server) LoadMyFests(r *http.Request, errMsg string) (*MyFests, error) {
 	for _, f := range fests {
 		ids[f.ID] = true
 	}
-	return &MyFests{Groups: groupHostFests(fests, time.Now().Format("2006-01-02")), IDs: ids, Error: errMsg}, nil
+	return &MyFests{Groups: GroupFests(fests, time.Now().Format("2006-01-02")), IDs: ids, Error: errMsg}, nil
 }
 
 // IndexDoc builds the home page at /: the fests in date buckets (future,
@@ -87,11 +110,11 @@ func (s *Server) LoadMyFests(r *http.Request, errMsg string) (*MyFests, error) {
 // as theirs, then the public ones they do not run; and above them the form
 // that makes a fest. It is home, so its 🏠 crumb is the page you are on
 // rather than a link out.
-func IndexDoc(groups []PublicFestGroup, mine *MyFests) *ui.Doc {
+func IndexDoc(groups []FestGroup, mine *MyFests) *ui.Doc {
 	s := dopestrings.Default
 	page := []ui.Item{ui.Title(s.Host.Pages.PublicIndexTitle()), ui.PagePublic, ui.Classicscripts("dist/pageforms.js")}
 	page = append(page, ui.Publictopbar(ui.Crumbs(
-		ui.Crumb(ui.Home(), ui.IconHouse, ui.Label(s.Host.Pages.HomeCrumbLabel())),
+		ui.Crumb(ui.Home(), ui.IconHouse, ui.Label(s.Pages.Crumbs.Home())),
 		ui.Crumb(ui.Text(s.Host.Pages.PublicIndexCrumb())),
 	)))
 	titles := map[int]string{}
@@ -111,7 +134,7 @@ func IndexDoc(groups []PublicFestGroup, mine *MyFests) *ui.Doc {
 			if mine != nil && mine.IDs[f.ID] {
 				continue
 			}
-			row := []ui.Item{ui.Href("/fest/" + f.Ref), ui.Listtitle(ui.Text(f.Title))}
+			row := []ui.Item{ui.Href("/fest/" + f.Ref()), ui.Listtitle(ui.Text(f.Title))}
 			if f.Dates != "" {
 				row = append(row, ui.Muted(ui.Text(f.Dates)))
 			}
@@ -177,7 +200,7 @@ func PublicFestDoc(d PublicFestDetail) *ui.Doc {
 	page := []ui.Item{ui.Title(d.Title), ui.PagePublic}
 	bar := []ui.Item{pages.Trail([]ui.Item{pages.HomeCrumb()}, d.Title)}
 	if d.Preview {
-		bar = append(bar, ui.Switchhref("/fest/"+d.Ref), ui.Switchlabel(s.Host.Pages.BackToHosting()), ui.IconPencil)
+		bar = append(bar, ui.Switchhref("/fest/"+d.Ref), ui.Switchlabel(s.Screen.ViewSwitch.Back()), ui.IconPencil)
 	}
 	page = append(page, ui.Publictopbar(bar...))
 

@@ -2,11 +2,12 @@ package dopeserver
 
 import (
 	"net/http"
-	"strconv"
 	"strings"
 
 	"dope/dope/domain/games"
+	"dope/dope/domain/view"
 	"dope/dope/export/gameexport"
+	"dope/dope/storage/festaccess"
 	"dope/dope/web/hostpages"
 	"dope/dope/web/pages"
 	"dope/dope/web/route"
@@ -30,14 +31,18 @@ func (s *server) fest() *route.Table {
 	s.festOnce.Do(func() {
 		t := route.New(&s.eng, route.DenyAPI)
 		t.Handle("GET /fest/{fest}", route.Public, func(w http.ResponseWriter, r *http.Request, sc route.Scope) error {
-			// An organizer sees the dashboard; ?viewer=1 shows them the
-			// page everyone else sees.
+			// The visitor's role on the fest decides the page, once: an
+			// organizer sees the dashboard, and ?viewer=1 shows them the page
+			// everyone else sees. A role that does not resolve is none.
+			if sc.User, sc.HasUser = s.eng.LookupSession(r); sc.HasUser {
+				sc.Role, _ = festaccess.FestUserRoleFromQuery(r.Context(), s.eng.DB, sc.FestID, sc.User.UserID)
+			}
 			if !route.ViewerPreview(r) {
 				if served, err := s.hostPageServer().ServeFestDashboard(w, r, sc); served || err != nil {
 					return err
 				}
 			}
-			s.renderPublicFestPage(w, r, sc.FestID)
+			s.renderPublicFestPage(w, r, sc.FestID, sc.Role != "")
 			return nil
 		})
 		t.Handle("GET /fest/{fest}/game/{rest...}", route.Public, s.viewerGamePage)
@@ -125,10 +130,6 @@ func (s *server) festVenuesPage(w http.ResponseWriter, r *http.Request, sc route
 	if err := s.eng.DB.QueryRowContext(r.Context(), `select title, coalesce(slug, '') from fests where id = ?`, sc.FestID).Scan(&title, &slug); err != nil {
 		return err
 	}
-	ref := slug
-	if ref == "" {
-		ref = strconv.FormatInt(sc.FestID, 10)
-	}
-	pages.RenderDoc(w, s.eng.AssetETags, hostpages.FestVenuesDoc(ref, title))
+	pages.RenderDoc(w, s.eng.AssetETags, hostpages.FestVenuesDoc(view.Ref(slug, sc.FestID), title))
 	return nil
 }

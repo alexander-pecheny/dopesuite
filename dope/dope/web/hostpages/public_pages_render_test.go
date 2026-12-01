@@ -21,8 +21,8 @@ func renderPublic(t *testing.T, doc *dopeui.Doc) string {
 // TestPublicIndexDocTrail: / is home, so its 🏠 is the current page rather than
 // a link out — and there is no "←" anywhere.
 func TestPublicIndexDocTrail(t *testing.T) {
-	body := renderPublic(t, IndexDoc([]PublicFestGroup{
-		{Title: "Текущие", Fests: []PublicFest{{Ref: "kubok", Title: "Кубок Города", Dates: "15–17 мая"}}},
+	body := renderPublic(t, IndexDoc([]FestGroup{
+		{Title: "Текущие", Fests: []view.HostFest{{Slug: "kubok", Title: "Кубок Города", Dates: "15–17 мая"}}},
 	}, nil))
 	for _, want := range []string{
 		`<nav class="crumbs"`,
@@ -77,11 +77,11 @@ func TestPublicFestDocTrail(t *testing.T) {
 // leaves them out.
 func TestIndexDocListsTheVisitorsFestsFirst(t *testing.T) {
 	mine := &MyFests{
-		Groups: []hostFestGroup{{Title: "Текущие", Fests: []view.HostFest{{ID: 7, Slug: "svoi", Title: "Свой фест", IsPublic: true}}}},
+		Groups: []FestGroup{{Title: "Текущие", Fests: []view.HostFest{{ID: 7, Slug: "svoi", Title: "Свой фест", IsPublic: true}}}},
 		IDs:    map[int64]bool{7: true},
 	}
-	body := renderPublic(t, IndexDoc([]PublicFestGroup{{Title: "Текущие", Fests: []PublicFest{
-		{ID: 7, Ref: "svoi", Title: "Свой фест"}, {ID: 8, Ref: "chuzhoi", Title: "Чужой фест"},
+	body := renderPublic(t, IndexDoc([]FestGroup{{Title: "Текущие", Fests: []view.HostFest{
+		{ID: 7, Slug: "svoi", Title: "Свой фест"}, {ID: 8, Slug: "chuzhoi", Title: "Чужой фест"},
 	}}}, mine))
 	mineAt, otherAt := strings.Index(body, `href="/fest/svoi"`), strings.Index(body, `href="/fest/chuzhoi"`)
 	if mineAt < 0 || otherAt < mineAt || strings.Count(body, `href="/fest/svoi"`) != 1 {
@@ -130,14 +130,14 @@ func PublicFestDetailFixture() *dopeui.Doc {
 // undated fests in that order, the visitor's own first in each bucket.
 func TestIndexDocBucketsByDate(t *testing.T) {
 	mine := &MyFests{
-		Groups: []hostFestGroup{{Bucket: util.FestPast, Title: "Прошедшие", Fests: []view.HostFest{{ID: 1, Slug: "moi", Title: "Мой прошедший", IsPublic: true}}}},
+		Groups: []FestGroup{{Bucket: util.FestPast, Title: "Прошедшие", Fests: []view.HostFest{{ID: 1, Slug: "moi", Title: "Мой прошедший", IsPublic: true}}}},
 		IDs:    map[int64]bool{1: true},
 	}
-	body := renderPublic(t, IndexDoc([]PublicFestGroup{
-		{Bucket: util.FestCurrent, Title: "Текущие", Fests: []PublicFest{{ID: 2, Ref: "sei", Title: "Сейчас"}}},
-		{Bucket: util.FestPast, Title: "Прошедшие", Fests: []PublicFest{{ID: 3, Ref: "byl", Title: "Был"}}},
-		{Bucket: util.FestUndated, Title: "Без даты", Fests: []PublicFest{{ID: 4, Ref: "nikogda", Title: "Никогда"}}},
-		{Bucket: util.FestFuture, Title: "Будущие", Fests: []PublicFest{{ID: 5, Ref: "budet", Title: "Будет"}}},
+	body := renderPublic(t, IndexDoc([]FestGroup{
+		{Bucket: util.FestCurrent, Title: "Текущие", Fests: []view.HostFest{{ID: 2, Slug: "sei", Title: "Сейчас"}}},
+		{Bucket: util.FestPast, Title: "Прошедшие", Fests: []view.HostFest{{ID: 3, Slug: "byl", Title: "Был"}}},
+		{Bucket: util.FestUndated, Title: "Без даты", Fests: []view.HostFest{{ID: 4, Slug: "nikogda", Title: "Никогда"}}},
+		{Bucket: util.FestFuture, Title: "Будущие", Fests: []view.HostFest{{ID: 5, Slug: "budet", Title: "Будет"}}},
 	}, mine))
 	last := -1
 	for _, want := range []string{"Будущие", "/fest/budet", "Текущие", "/fest/sei", "Прошедшие", "/fest/moi", "/fest/byl", "Без даты", "/fest/nikogda"} {
