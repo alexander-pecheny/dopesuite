@@ -125,7 +125,8 @@ const BoutVenueJoin = `
 left join game_venues gv on gv.game_id = m.game_id and gv.number = m.venue
 left join rooms r on r.id = gv.room_id`
 
-// BoutVenueColumns are the columns ScanBoutVenue reads, after BoutVenueJoin.
+// BoutVenueColumns are the columns BoutVenue.Targets scans, after
+// BoutVenueJoin.
 const BoutVenueColumns = `m.venue, coalesce(gv.room_id, 0), coalesce(r.title, ''), coalesce(gv.hosts, ''), m.hosts`
 
 // BoutVenue is a scanned bout venue: none when the bout sits at no number.

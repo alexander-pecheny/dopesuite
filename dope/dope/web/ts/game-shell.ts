@@ -53,8 +53,8 @@ export interface GameShellSpec {
   // true; the bout page (brain, Hamsa, Troika) turns it off, though the
   // server exports every format.
   downloads?: boolean;
-  // Whether the Game plays at the fest's venues: the ☰ menu then links the
-  // fest's venues page.
+  // Whether the ☰ menu links the fest's venues page: its rooms and the bouts
+  // played in each.
   venues?: boolean;
   chrome: () => GameChrome;
   cursorKinds: Record<string, CursorKind>;

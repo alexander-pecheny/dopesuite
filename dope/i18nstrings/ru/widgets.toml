@@ -62,7 +62,7 @@ name_column = "Название"
 number_column = "№"
 where_column = "Где проходит"
 no_room = "Не выбрана"
-# A bout's venue with a title: the table number, then the title.
+# A bout's venue with a title: the venue number, then the room's title.
 battle = 'пл. {{.n}} ({{.name}})'
 # A bout's venue without a title, and the short form.
 battle_short = 'пл. {{.n}}'

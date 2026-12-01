@@ -13,9 +13,8 @@ func FestVenuesLink(ref string) dopeui.Item {
 }
 
 // FestVenuesDoc is the fest's venues page, /fest/{ref}/venues: the shell
-// fest-venues.ts fills with the venues and each one's bouts, which it reads
-// from the API the mount names. The venues are the fest's, shared by its
-// Games, so they are listed here once rather than on every Game's page.
+// fest-venues.ts fills with the fest's rooms and, under each, the bouts the
+// games' venue maps put there, which it reads from the API the mount names.
 func FestVenuesDoc(ref, title string) *dopeui.Doc {
 	s := dopestrings.Default
 	festCrumb := dopeui.Crumb(dopeui.Href("/fest/"+ref), dopeui.Text(title))

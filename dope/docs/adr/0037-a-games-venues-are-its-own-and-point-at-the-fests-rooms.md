@@ -57,7 +57,8 @@ it, as swapping two venues' rooms passes through that state.
   the next, and only deals numbers: `venues: 10`, a block's
   `venues: [9, 10, 11, 12]`, `rotate_venues`, `group_venues`. Compiling makes
   the game's venue rows for the numbers it dealt; a recompile adds the rows
-  for new numbers and drops those no бой is dealt to any more. A stored
+  for new numbers and drops those no бой is dealt to any more (not so: see
+  the amendment below). A stored
   scheme that still lists titles (`venues: [А, Б, В]`) compiles as that many
   numbered venues, and its titled block subsets resolve by position; the
   titles place nothing, and the DSL's docs stop offering them.
@@ -101,13 +102,25 @@ Mechanical, for every fest:
    hidden rows and game-only venues are folded into the maps, and the
    override table goes. The old `venues` table (renamed `legacy_venues`)
    and `matches.venue_id` stay unread: dropping them would rewrite every бой
-   for nothing.
+   for nothing. (A revert reads them: see the amendment below.)
 
 The rest is not mechanical and is done after deploy through the new API, as
 a list of calls the organizer reviews first: chr2026 («Рим, Алиев» → room
 «Рим», hosts «Алиев») and bugmajor2026 (hosts out of the parentheses, the two
 «Кабинет 415» rooms made one, its final moved to the game's venue 9 with the
 hosts «Дрозд»).
+
+## Amendment (1 Dec 2026): what writes a venue map, and what reads the old rows
+
+Two sentences above say more than the code does. Compiling writes no
+`game_venues` rows, and a recompile never touches them: a game's venues are
+the numbers its scheme deals and those its бои sit at (`rooms.GameNumbers`),
+and a map row exists only for a venue that was given a room or hosts — by the
+migration, the Площадки tab, the API, or a бой moved to a room (ADR-0041). A
+row whose number the scheme no longer deals stays, unlisted unless a бой sits
+there. And `legacy_venues` and `matches.venue_id` are read on a revert:
+`journal.SettleLegacyVenuesTx` gives a venue number to a бой restored from a
+checkpoint or row-op of before the migration.
 
 ## Why not keep the fest's numbers
 

@@ -7,8 +7,8 @@ import (
 	"strings"
 )
 
-// Fest-view read queries: load a fest's venues, per-stage matches, match team
-// summaries and reseed entries into the view types above. They read through a
+// Fest-view read queries: load per-stage matches, match team summaries and
+// reseed entries into the view types. They read through a
 // Queryer so callers can pass a pooled connection or a snapshot transaction.
 
 // LoadReseedEntries returns a stage's reseed entries ordered by rank.

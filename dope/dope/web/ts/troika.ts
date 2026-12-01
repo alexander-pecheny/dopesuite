@@ -340,7 +340,8 @@ function boutHead(bout: BoutEntry): HTMLElement {
   title.textContent = [letter, bout.planned.title || bout.view.title || bout.code].filter(Boolean).join(". ");
   head.appendChild(title);
   // Where the bout is played, for the host and the spectator alike; the
-  // host's pencil moves it to another of the fest's venues.
+  // host's pencil moves it to another of its game's venues or to one of the
+  // fest's rooms.
   head.append(...page.whereWhen(bout.code, {title: title.textContent || "", venueAlways: true, className: "troika-bout-venue"}));
   const state = stateOf(bout.code);
   if (!viewer && !bout.view.finished && !state.written && troika.started(state) && troika.level(state)) {
