@@ -30,7 +30,7 @@ export interface MultiMinigame {
 }
 
 // What the best result in a normalised minigame is worth.
-export const NORMAL_MAX = 100;
+const NORMAL_MAX = 100;
 
 export interface MultiScheme {
   gameType?: string;
@@ -250,7 +250,7 @@ export const PLACE_SUM = "place_sum";
 
 // metricOf reads one of the names a scheme may rank on: total, plus,
 // place_sum, or game1..gameN by the order the minigames are played.
-export function metricOf(row: {games: number[]; total: number; plus: number; placeSum?: number}, name: string): number {
+function metricOf(row: {games: number[]; total: number; plus: number; placeSum?: number}, name: string): number {
   if (name === "total") return row.total;
   if (name === "plus") return row.plus;
   if (name === PLACE_SUM) return row.placeSum || 0;
@@ -309,7 +309,7 @@ export function rankedResultRows(
 
 // sharedPlaces places values, the highest first, a tie sharing the mean of the
 // places it covers: two teams level for third both take 3.5.
-export function sharedPlaces(values: number[]): number[] {
+function sharedPlaces(values: number[]): number[] {
   const order = values.map((_, i) => i).sort((a, b) => values[b] - values[a] || a - b);
   const places = new Array<number>(values.length).fill(0);
   for (let start = 0; start < order.length;) {

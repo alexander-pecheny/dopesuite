@@ -212,7 +212,7 @@ export function stickerValue(state: KSIState, player: number, theme: number): st
 // scoredSticker is the sticker a team's theme is scored under: neutral in a
 // plain game, the chosen one in a stickers game; "" is a theme whose sticker
 // is not chosen yet, left unscored (games.KSIStickerConfig.ThemeSticker).
-export function scoredSticker(state: KSIState, rules: KSIRules, player: number, theme: number): string {
+function scoredSticker(state: KSIState, rules: KSIRules, player: number, theme: number): string {
   if (!stickersEnabled(rules)) return STICKER_NEUTRAL;
   return stickerValue(state, player, theme);
 }
@@ -310,7 +310,7 @@ export function resultMetrics(state: KSIState, rules: KSIRules, playerIndex: num
 
 const nameCollator = new Intl.Collator("ru", {numeric: true, sensitivity: "base"});
 
-export function compareResultRows(a: ResultRow, b: ResultRow): number {
+function compareResultRows(a: ResultRow, b: ResultRow): number {
   if (b.metrics.total !== a.metrics.total) return b.metrics.total - a.metrics.total;
   if (b.metrics.plus !== a.metrics.plus) return b.metrics.plus - a.metrics.plus;
   for (const value of RESULT_VALUES) {
@@ -320,7 +320,7 @@ export function compareResultRows(a: ResultRow, b: ResultRow): number {
   return nameCollator.compare(a.name, b.name) || a.index - b.index;
 }
 
-export function sameResultMetrics(a: ResultMetrics, b: ResultMetrics): boolean {
+function sameResultMetrics(a: ResultMetrics, b: ResultMetrics): boolean {
   if (a.total !== b.total || a.plus !== b.plus) return false;
   for (const value of RESULT_VALUES) {
     if ((a.correct[value] || 0) !== (b.correct[value] || 0)) return false;

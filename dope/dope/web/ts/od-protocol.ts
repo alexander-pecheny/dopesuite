@@ -233,7 +233,7 @@ export function tourTicked(state: ODState, number: number, tour: number): boolea
 }
 
 // tourOfQuestion is each question's tour.
-export function tourOfQuestion(tourLengths: number[]): number[] {
+function tourOfQuestion(tourLengths: number[]): number[] {
   return tourLengths.flatMap((size, tour) => Array<number>(size).fill(tour));
 }
 
@@ -284,7 +284,7 @@ function parseVenueSheets(state: ODState, totalQuestions: number, floor: number)
 
 const CONTESTED_STATUSES: readonly ContestedStatus[] = ["pending", "accepted", "rejected"];
 
-export function parseContested(raw: unknown): ODContested[] {
+function parseContested(raw: unknown): ODContested[] {
   if (!Array.isArray(raw)) return [];
   const out: ODContested[] = [];
   for (const item of raw) {
@@ -400,7 +400,7 @@ export function normalizeShootoutMark(value: unknown): ShootoutMark {
   return value === "right" ? "right" : "";
 }
 
-export function normalizeShootoutEntryRow(row: unknown, length: number): number[] {
+function normalizeShootoutEntryRow(row: unknown, length: number): number[] {
   const values: unknown[] = Array.isArray(row) ? row.slice(0, length) : [];
   while (values.length < length) values.push(0);
   return values.map((value) => {
@@ -409,7 +409,7 @@ export function normalizeShootoutEntryRow(row: unknown, length: number): number[
   });
 }
 
-export function normalizeShootoutEntryRowForTeams(row: unknown, teams: number[]): number[] {
+function normalizeShootoutEntryRowForTeams(row: unknown, teams: number[]): number[] {
   const out = Array<number>(teams.length).fill(0);
   for (const value of normalizeShootoutEntryRow(row, teams.length)) {
     if (!value) continue;
@@ -725,7 +725,7 @@ export function shootoutTiebreakForTeam(state: ODState, teamIndex: number): numb
   return result;
 }
 
-export function compareShootoutTiebreaks(a: number[], b: number[]): number {
+function compareShootoutTiebreaks(a: number[], b: number[]): number {
   const len = Math.max(a.length, b.length);
   for (let i = 0; i < len; i++) {
     const av = a[i] ?? -1;
@@ -751,7 +751,7 @@ export function rankedTeamOrder(state: ODState, totals: number[], tiebreaks: num
     });
 }
 
-export function anyShootoutMarked(state: ODState): boolean {
+function anyShootoutMarked(state: ODState): boolean {
   for (const round of state.shootoutRounds || []) {
     for (let questionIndex = 0; questionIndex < (round.answers || []).length; questionIndex++) {
       if (!round.completed?.[questionIndex]) continue;
@@ -763,7 +763,7 @@ export function anyShootoutMarked(state: ODState): boolean {
   return false;
 }
 
-export function anyQuestionCompleted(stats: QuestionStat[]): boolean {
+function anyQuestionCompleted(stats: QuestionStat[]): boolean {
   for (const stat of stats) if (stat.completed) return true;
   return false;
 }
