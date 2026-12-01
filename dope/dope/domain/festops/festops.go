@@ -256,23 +256,14 @@ func retourTx(ctx context.Context, tx *sql.Tx, festID, gameID int64, tours *[]in
 	if len(*tours) == 0 || len(*tours) > MaxTours || slices.ContainsFunc(*tours, func(n int) bool { return n < 1 || n > MaxTourQuestions }) {
 		return nil, corei18n.User(s.Host.Games.ErrorTours(strconv.Itoa(MaxTours), strconv.Itoa(MaxTourQuestions)))
 	}
-	doc, err := store.LoadGameDoc(ctx, tx, festID, gameID)
-	if err != nil {
-		return nil, err
-	}
-	retourer, ok := games.As[games.Retourer](doc.GameType)
-	if !ok || slices.Equal(games.ParseTourComp(doc.SchemeJSON), *tours) {
-		return nil, nil
-	}
-	schemeJSON, stateJSON, err := retourer.Retour(doc.SchemeJSON, doc.State, *tours)
-	if err != nil {
-		return nil, err
-	}
-	if _, err := tx.ExecContext(ctx, `update games set scheme_json = ?, updated_at = ? where id = ? and fest_id = ?`,
-		string(schemeJSON), util.UtcNow(), gameID, festID); err != nil {
-		return nil, err
-	}
-	if err := flatgame.SetStateTx(ctx, tx, festID, gameID, string(stateJSON)); err != nil {
+	stateJSON, err := rewriteDocTx(ctx, tx, festID, gameID, func(doc store.GameDoc) ([]byte, []byte, error) {
+		retourer, ok := games.As[games.Retourer](doc.GameType)
+		if !ok || slices.Equal(games.ParseTourComp(doc.SchemeJSON), *tours) {
+			return nil, nil, nil
+		}
+		return retourer.Retour(doc.SchemeJSON, doc.State, *tours)
+	})
+	if err != nil || stateJSON == nil {
 		return nil, err
 	}
 	if refreshed, err := contested.RefreshTx(ctx, tx, festID, gameID); err != nil || refreshed != nil {
@@ -285,28 +276,41 @@ func retourTx(ctx context.Context, tx *sql.Tx, festID, gameID int64, tours *[]in
 // minigames and sorting, written as the creation form takes them. The
 // document keeps every value entered, or the write is refused.
 func SetShapeTx(ctx context.Context, tx *sql.Tx, festID, gameID int64, spec, sorting string) (core.FestWrite, error) {
-	doc, err := store.LoadGameDoc(ctx, tx, festID, gameID)
+	stateJSON, err := rewriteDocTx(ctx, tx, festID, gameID, func(doc store.GameDoc) ([]byte, []byte, error) {
+		reshaper, ok := games.As[games.Reshaper](doc.GameType)
+		if !ok {
+			return nil, nil, corei18n.User(dopestrings.Default.Host.Games.ErrorShapeNotEditable(games.Label(doc.GameType)))
+		}
+		return reshaper.Reshape(doc.SchemeJSON, doc.State, spec, sorting)
+	})
 	if err != nil {
-		return core.FestWrite{}, err
-	}
-	reshaper, ok := games.As[games.Reshaper](doc.GameType)
-	if !ok {
-		return core.FestWrite{}, corei18n.User(dopestrings.Default.Host.Games.ErrorShapeNotEditable(games.Label(doc.GameType)))
-	}
-	schemeJSON, stateJSON, err := reshaper.Reshape(doc.SchemeJSON, doc.State, spec, sorting)
-	if err != nil {
-		return core.FestWrite{}, err
-	}
-	if _, err := tx.ExecContext(ctx, `update games set scheme_json = ?, updated_at = ? where id = ? and fest_id = ?`,
-		string(schemeJSON), util.UtcNow(), gameID, festID); err != nil {
-		return core.FestWrite{}, err
-	}
-	if err := flatgame.SetStateTx(ctx, tx, festID, gameID, string(stateJSON)); err != nil {
 		return core.FestWrite{}, err
 	}
 	written := core.FestWrite{Event: "game:settings", Payload: map[string]any{"gameID": gameID}}
 	written.Broadcast.States = []core.GameState{{GameID: gameID, StateJSON: stateJSON}}
 	return written, nil
+}
+
+// rewriteDocTx writes the Game's scheme and document anew: rewrite answers
+// both from the stored Game, or nil ones to leave the Game as it is. It
+// answers the document written, nil when it wrote none.
+func rewriteDocTx(ctx context.Context, tx *sql.Tx, festID, gameID int64, rewrite func(doc store.GameDoc) (scheme, state []byte, err error)) ([]byte, error) {
+	doc, err := store.LoadGameDoc(ctx, tx, festID, gameID)
+	if err != nil {
+		return nil, err
+	}
+	schemeJSON, stateJSON, err := rewrite(doc)
+	if err != nil || schemeJSON == nil {
+		return nil, err
+	}
+	if _, err := tx.ExecContext(ctx, `update games set scheme_json = ?, updated_at = ? where id = ? and fest_id = ?`,
+		string(schemeJSON), util.UtcNow(), gameID, festID); err != nil {
+		return nil, err
+	}
+	if err := flatgame.SetStateTx(ctx, tx, festID, gameID, string(stateJSON)); err != nil {
+		return nil, err
+	}
+	return stateJSON, nil
 }
 
 // loadStoredSettingsTx reads what a save compares with. A Game that is not in
