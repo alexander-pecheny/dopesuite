@@ -11,6 +11,10 @@ import (
 	"testing"
 )
 
+// fixtureRoomTitle is the fixture fest's one room, which its game's venue 1
+// is in.
+const fixtureRoomTitle = "Москва-1"
+
 func createDefaultFestFixture(t *testing.T, db *sql.DB, state store.MatchState) int64 {
 	t.Helper()
 	ctx := t.Context()
@@ -33,7 +37,7 @@ func createDefaultFestFixture(t *testing.T, db *sql.DB, state store.MatchState) 
 		"gameType":          games.Default,
 		"questionValues":    store.QuestionValues,
 		"regularThemeCount": store.ThemeCount,
-		"venues":            []store.VenueView{{Number: 1, Title: dopeserver.DefaultVenueTitle}},
+		"venues":            []store.SchemeVenue{{Number: 1, Title: fixtureRoomTitle}},
 		"stages": []map[string]any{
 			{
 				"code":       "r16",
@@ -73,7 +77,7 @@ values(?, ?, ?, ?, 1, ?, ?, 'active', 'fest', 'fest', 1, ?, ?)`,
 	}
 	roomID, err := store.InsertReturningID(ctx, tx, `
 insert into rooms(fest_id, title, position, created_at, updated_at)
-values(?, ?, 1, ?, ?)`, festID, dopeserver.DefaultVenueTitle, now, now)
+values(?, ?, 1, ?, ?)`, festID, fixtureRoomTitle, now, now)
 	if err != nil {
 		t.Fatalf("insert room: %v", err)
 	}

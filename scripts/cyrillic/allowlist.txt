@@ -33,7 +33,6 @@ dope/dope/domain/gamebuild/build.go
 dope/dope/domain/games/multi.go
 dope/dope/domain/replay/parse.go
 dope/dope/platform/util/util.go
-dope/dope/server/db.go
 dope/dope/server/main.go
 dope/dope/server/migrations.go
 dope/dope/storage/store/matchstate.go

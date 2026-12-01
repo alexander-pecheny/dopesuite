@@ -18,7 +18,6 @@ import (
 const (
 	dbFile             = "fest.db"
 	defaultMatchCode   = "A"
-	defaultVenueTitle  = "Москва-1"
 	defaultGameCode    = "default"
 	systemUserUsername = "system"
 )

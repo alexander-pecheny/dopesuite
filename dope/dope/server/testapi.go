@@ -100,7 +100,6 @@ type (
 const (
 	DefaultMatchCode          = defaultMatchCode
 	DefaultGameCode           = defaultGameCode
-	DefaultVenueTitle         = defaultVenueTitle
 	ActionAddShootoutTheme    = actionAddShootoutTheme
 	ActionRemoveShootoutTheme = actionRemoveShootoutTheme
 	TrustedOriginHostsEnv     = trustedOriginHostsEnv
