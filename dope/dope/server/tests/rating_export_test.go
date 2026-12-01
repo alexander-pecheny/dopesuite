@@ -370,3 +370,85 @@ func TestTheExportSkipsAVenueTheSiteRefused(t *testing.T) {
 		t.Fatalf("the площадки are %+v, the skipped %+v", plan.Venues, plan.Skipped)
 	}
 }
+
+// A flat game whose own list numbers the fest's teams its own way and adds a
+// team that is no fest team keeps no entrant list (game_participants), yet
+// the export reads each fest team's answers under the number the game seats
+// it at: here Gamma (1 in the fest) plays as 2 and takes the first question,
+// Epsilon (2 in the fest) plays as 3 and takes the second.
+func TestTheExportReadsEachTeamsAnswersUnderItsNumberInTheGame(t *testing.T) {
+	t.Parallel()
+	site := &fakeRatingSite{t: t}
+	fake := httptest.NewServer(site)
+	t.Cleanup(fake.Close)
+	srv := newAuthTestServer(t)
+	srv.Eng().RatingAPI = fake.URL
+	db := srv.Eng().DB
+	res, err := db.Exec(`insert into fests(title, rating_id, revision, created_at, updated_at) values('Фест', 555, 1, '2026-10-25', '2026-10-25')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	festID, _ := res.LastInsertId()
+	teams := []roster.FestRosterImportTeam{{RatingID: 3, Name: "Гамма"}, {RatingID: 5, Name: "Эпсилон"}}
+	if _, err := entrants.ImportFestRoster(srv.Eng(), t.Context(), festID, 555, teams, imports.RosterChoice{}); err != nil {
+		t.Fatal(err)
+	}
+	adminID, token := createAPITestSession(t, srv, "boss")
+	addAPITestRole(t, srv, festID, adminID, roles.Admin)
+	api := festAPI(t, srv, festID, token)
+	gameID := createGame(t, api, map[string]any{"game_type": "od", "od_tours": 1, "od_questions": 2})
+	code, body := api(http.MethodPut, fmt.Sprintf("/games/%d/teams", gameID), map[string]any{"own": true})
+	var got gameTeamsView
+	if code != http.StatusOK || json.Unmarshal([]byte(body), &got) != nil {
+		t.Fatalf("separate list: %d %s", code, body)
+	}
+	festNumber := map[string]int64{}
+	list := slices.Clone(got.Teams)
+	inGame := map[string]int64{"Гамма": 2, "Эпсилон": 3}
+	for i := range list {
+		festNumber[list[i].Name] = list[i].Number
+		list[i].Prev = list[i].Number
+		list[i].Number = inGame[list[i].Name]
+	}
+	if festNumber["Гамма"] != 1 || festNumber["Эпсилон"] != 2 {
+		t.Fatalf("the fest numbers its teams %v", festNumber)
+	}
+	// The guest takes number 1, Gamma's in the fest, so it is no fest team
+	// and the game seats it without one.
+	list = append(list, roster.OwnTeam{Number: 1, Name: "Гость"})
+	if code, body := api(http.MethodPut, fmt.Sprintf("/games/%d/teams/list", gameID), map[string]any{"teams": list}); code != http.StatusOK {
+		t.Fatalf("renumber: %d %s", code, body)
+	}
+	// The guest answers both questions, Gamma the first, Epsilon the second.
+	if code, body := api(http.MethodPatch, fmt.Sprintf("/games/%d/state", gameID), map[string]any{"ops": []map[string]any{
+		{"op": "set", "path": []any{"entries", 0, 0}, "value": 1},
+		{"op": "set", "path": []any{"entries", 0, 1}, "value": 2},
+		{"op": "set", "path": []any{"entries", 1, 0}, "value": 1},
+		{"op": "set", "path": []any{"entries", 1, 1}, "value": 3},
+		{"op": "set", "path": []any{"completed", 0}, "value": true},
+		{"op": "set", "path": []any{"completed", 1}, "value": true},
+	}}); code != http.StatusOK {
+		t.Fatalf("answer: %d %s", code, body)
+	}
+	var entrantList int
+	if err := db.QueryRow(`select count(*) from game_participants where game_id = ?`, gameID).Scan(&entrantList); err != nil {
+		t.Fatal(err)
+	}
+	if entrantList != 0 {
+		t.Fatalf("the game keeps an entrant list of %d; the test needs a game without one", entrantList)
+	}
+
+	if resp := scopedAPIRequest(t, srv, http.MethodPut, "/api/auth/rating-token", map[string]string{"token": "rt_secret"}, token); resp.Code != http.StatusOK {
+		t.Fatalf("save the token: %d %s", resp.Code, resp.Body)
+	}
+	plan := decodeInto[struct {
+		Plan ratingexport.Plan `json:"plan"`
+	}](t, scopedAPIRequest(t, srv, http.MethodGet, fmt.Sprintf("/api/fest/%d/rating-export?game=%d", festID, gameID), nil, token)).Plan
+	masks := map[int64]string{}
+	for _, r := range plan.Results {
+		masks[r.Team] = r.Mask
+	}
+	if masks[3] != "10" || masks[5] != "01" || len(masks) != 2 {
+		t.Fatalf("the export sends %v, want Gamma (3) 10 and Epsilon (5) 01", masks)
+	}
+}

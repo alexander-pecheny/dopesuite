@@ -89,7 +89,9 @@ names agree, else the one fest team of its name, else the one under its
 number, which the game names its own way (`flatgame.seatFestNumbers`). The
 game's table, a seeding drawn from it and the export to the tournament site
 follow the team. The export reads each team's answers under its number in
-the game (`game_participants.number`). Until 2026-11-30 a flat game took the
+the game, the seat the game gives it (`game_assignments.number`), which
+every seated team has even when a seat that is no fest team leaves the game
+without an entrant list (`game_participants`). Until 2026-11-30 a flat game took the
 fest team under each number, and memory-v-msk's ОД, whose list dropped team
 25 and moved every later team down one, ranked its results onto the fest's
 teams one number up.

@@ -246,11 +246,7 @@ func Build(ctx context.Context, db *sql.DB, festID, gameID int64, site Site, cho
 		return p, err
 	}
 	for _, team := range teams {
-		number := team.number
-		if played != nil {
-			number = played[team.number]
-		}
-		if number > 0 && seated[number] {
+		if number := played[team.number]; number > 0 && seated[number] {
 			if err := b.add(ctx, team, mask(state, number, p.Questions)); err != nil {
 				return p, err
 			}
@@ -350,16 +346,18 @@ func withGameRoster(ctx context.Context, db *sql.DB, festID, gameID int64, teams
 
 // gameNumbers is the number each fest team (by the fest's number) plays
 // under in the game, which its answers are kept by: a game's own list may
-// number its teams unlike the fest (ADR-0038). nil for a game that seats no
-// entrant list, whose numbers are the fest's.
+// number its teams unlike the fest (ADR-0038). It reads the seats the game
+// gives its fest teams (game_assignments), which every seated team has even
+// when a seat with no fest team leaves the game without an entrant list. A
+// fest team the game does not seat has none, and its answers are not sent.
 func gameNumbers(ctx context.Context, db *sql.DB, gameID int64) (map[int64]int64, error) {
 	rows, err := store.CollectRows(ctx, db, `
-select p.number, gp.number from game_participants gp join participants p on p.id = gp.participant_id
-where gp.game_id = ? and p.roster = 'team' and p.number is not null and gp.number > 0`, []any{gameID}, func(rows *sql.Rows) ([2]int64, error) {
+select p.number, ga.number from game_assignments ga join participants p on p.id = ga.participant_id
+where ga.game_id = ? and ga.basket = 1 and p.roster = 'team' and p.number is not null and ga.number > 0`, []any{gameID}, func(rows *sql.Rows) ([2]int64, error) {
 		var pair [2]int64
 		return pair, rows.Scan(&pair[0], &pair[1])
 	})
-	if err != nil || len(rows) == 0 {
+	if err != nil {
 		return nil, err
 	}
 	out := make(map[int64]int64, len(rows))
