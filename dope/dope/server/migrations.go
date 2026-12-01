@@ -13,7 +13,6 @@ import (
 	"dope/dope/domain/flatgame"
 	"dope/dope/domain/gamebuild"
 	"dope/dope/domain/resolver"
-	"dope/dope/domain/rooms"
 	"dope/dope/domain/roster"
 	"dope/dope/domain/schemedsl"
 	"dope/dope/platform/util"
@@ -1718,7 +1717,7 @@ select (select id from users where username = 'disamone' and telegram_user_id is
 func migrateDB(db *sql.DB) error { return schema.Apply(db, migrations) }
 
 // roomsAndVenueMaps is v66. Each fest's titled venues become its rooms (two
-// titles rooms.Key holds equal are one room), and each game gets a map line
+// titles v66RoomKey holds equal are one room), and each game gets a map line
 // for every venue number its scheme deals or its bouts sit at: the room of
 // the game's own title for that venue when it gave one, else the venue's, and
 // the game's own hosts, else the venue's. Hidden rows and game-only venues
@@ -1833,7 +1832,7 @@ order by game_id is not null, number`, []any{festID}, func(rows *sql.Rows) (lega
 	return nil
 }
 
-// roomIndex is a fest's rooms by rooms.Key, made the first time a title
+// roomIndex is a fest's rooms by v66RoomKey, made the first time a title
 // names one.
 type roomIndex struct {
 	festID int64
@@ -1845,21 +1844,74 @@ func (x *roomIndex) room(ctx context.Context, tx *sql.Tx, title string) (sql.Nul
 	if title == "" {
 		return sql.NullInt64{}, nil
 	}
-	id, ok := x.ids[rooms.Key(title)]
+	id, ok := x.ids[v66RoomKey(title)]
 	if !ok {
+		now := util.UtcNow()
 		var err error
-		if id, err = rooms.CreateTx(ctx, tx, x.festID, title); err != nil {
+		if id, err = store.InsertReturningID(ctx, tx, `
+insert into rooms(fest_id, title, position, created_at, updated_at)
+values(?, ?, (select coalesce(max(position), 0) + 1 from rooms where fest_id = ?), ?, ?)`, x.festID, title, x.festID, now, now); err != nil {
 			return sql.NullInt64{}, err
 		}
-		x.ids[rooms.Key(title)] = id
+		x.ids[v66RoomKey(title)] = id
 	}
 	return sql.NullInt64{Int64: id, Valid: true}, nil
+}
+
+// v66RoomKey is how v66 compares two room titles: case and spacing aside,
+// and the letter yo read as ye. It is v66's own, so the migration stays what
+// it was when it ran.
+func v66RoomKey(title string) string {
+	key := strings.ToLower(strings.Join(strings.Fields(title), " "))
+	return strings.ReplaceAll(key, "\u0451", "\u0435")
+}
+
+// v66GameNumbers are the venue numbers v66 maps for a game: those its
+// scheme's bouts are dealt and those its bouts sit at, in order. It is v66's
+// own, so the migration stays what it was when it ran.
+func v66GameNumbers(ctx context.Context, tx *sql.Tx, gameID int64) ([]int, error) {
+	var schemeJSON string
+	if err := tx.QueryRowContext(ctx, `select coalesce(scheme_json, '') from games where id = ?`, gameID).Scan(&schemeJSON); err != nil {
+		return nil, err
+	}
+	var scheme struct {
+		Stages []struct {
+			Matches []struct {
+				Venue int `json:"venue"`
+			} `json:"matches"`
+		} `json:"stages"`
+	}
+	var numbers []int
+	if json.Unmarshal([]byte(schemeJSON), &scheme) == nil {
+		for _, stage := range scheme.Stages {
+			for _, match := range stage.Matches {
+				if match.Venue > 0 && !slices.Contains(numbers, match.Venue) {
+					numbers = append(numbers, match.Venue)
+				}
+			}
+		}
+	}
+	seated, err := store.CollectRows(ctx, tx, `select distinct venue from matches where game_id = ? and venue is not null`, []any{gameID},
+		func(rows *sql.Rows) (int, error) {
+			var n int
+			return n, rows.Scan(&n)
+		})
+	if err != nil {
+		return nil, err
+	}
+	for _, n := range seated {
+		if n > 0 && !slices.Contains(numbers, n) {
+			numbers = append(numbers, n)
+		}
+	}
+	slices.Sort(numbers)
+	return numbers, nil
 }
 
 // gameVenueMapTx writes a game's map line for each of its venues that had a
 // room or hosts.
 func gameVenueMapTx(ctx context.Context, tx *sql.Tx, gameID int64, venues []legacyVenue, overrides []legacyOverride, index *roomIndex) error {
-	numbers, err := rooms.GameNumbers(ctx, tx, gameID)
+	numbers, err := v66GameNumbers(ctx, tx, gameID)
 	if err != nil {
 		return err
 	}
