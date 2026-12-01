@@ -117,7 +117,8 @@ function breadcrumbSeparator(): HTMLElement {
 // mountUnnumberedBanner shows a sticky notice when the fest has teams without
 // numbers. Team number is the universal team identity, so the server blocks
 // result editing until every team is numbered (409); this points the host at
-// the numbers page. Idempotent — re-mounting is a no-op while the banner is up.
+// where the teams are numbered: the venue's page, else the game's entrants
+// tab. Idempotent: re-mounting is a no-op while the banner is up.
 export function mountUnnumberedBanner(festID: string | number | null | undefined, venue: GameVenue | null = null): HTMLElement | null {
   if (!festID || document.querySelector("[data-unnumbered-banner]")) return null;
   const bar = document.createElement("div");

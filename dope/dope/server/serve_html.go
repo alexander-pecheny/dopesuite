@@ -53,7 +53,7 @@ type gameInitPayload struct {
 	// TeamsUnnumbered is true when the numbering guard blocks this game: the
 	// teams it seats lack a number (numbering.GameHasUnnumbered). Team number
 	// is the universal team identity, so editing is blocked server-side; the
-	// client uses this to show a banner pointing the host at the numbers page.
+	// client shows a banner pointing the host at where the teams are numbered.
 	TeamsUnnumbered bool `json:"teamsUnnumbered,omitempty"`
 	// Venue is the venue a Game of a synch fest is played at, whose page
 	// holds its teams and their numbers.

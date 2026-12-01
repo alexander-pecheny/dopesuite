@@ -199,11 +199,10 @@ func odRosterScheme(raw string, teams []RosterTeam) ([]byte, error) {
 	return json.Marshal(obj)
 }
 
-// ApplyRosterToChGKState refreshes an OD game's teams lookup and resizes its
-// entries grid for the new roster. Entries hold team NUMBERS as values (the
-// universal identity), so a roster reorder needs no per-cell remap — only an
-// explicit number reassignment does (entryRemap, supplied by saveFestNumbers,
-// nil on plain re-import). See ChgkTeamJSON.
+// odRosterState refreshes an OD game's teams lookup and resizes its entries
+// grid for the new roster. Entries hold team NUMBERS as values (the universal
+// identity), so a roster reorder needs no per-cell remap; only a renumbering
+// that moves results with the teams does (entryRemap, nil otherwise). See ChgkTeamJSON.
 func odRosterState(raw string, teams []RosterTeam, entryRemap map[int]int) ([]byte, error) {
 	obj, err := RawJSONObject(raw)
 	if err != nil {
