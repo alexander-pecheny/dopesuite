@@ -81,7 +81,7 @@ where p.id in (`+placeholders(len(ids))+`) order by p.id`, args, func(rows *sql.
 			return team, err
 		}
 		if local > 0 {
-			team.key = teamKey(FestRosterImportTeam{RatingID: ratingID, LocalID: local})
+			team.key = FestTeamKey(ratingID, local)
 		}
 		return team, nil
 	})
@@ -96,14 +96,11 @@ func RefreshBoutGamesTx(ctx context.Context, tx *sql.Tx, festID int64) ([]int64,
 	}
 	var out []int64
 	for _, doc := range docs {
-		if !BoutTeamGame(doc.GameType) {
-			continue
-		}
-		src, err := loadSource(ctx, tx, doc.GameID)
+		src, tethered, err := tetheredBout(ctx, tx, doc)
 		if err != nil {
 			return nil, err
 		}
-		if src.plain() {
+		if !tethered {
 			continue
 		}
 		if err := refreshBoutTx(ctx, tx, festID, doc, src); err != nil {
@@ -118,14 +115,25 @@ func RefreshBoutGamesTx(ctx context.Context, tx *sql.Tx, festID int64) ([]int64,
 // now, if it follows one; refreshed says it did.
 func RefreshBoutGameTx(ctx context.Context, tx *sql.Tx, festID, gameID int64) (refreshed bool, err error) {
 	doc, err := store.LoadGameDoc(ctx, tx, festID, gameID)
-	if err != nil || !BoutTeamGame(doc.GameType) {
+	if err != nil {
 		return false, err
 	}
-	src, err := loadSource(ctx, tx, gameID)
-	if err != nil || src.plain() {
+	src, tethered, err := tetheredBout(ctx, tx, doc)
+	if err != nil || !tethered {
 		return false, err
 	}
 	return true, refreshBoutTx(ctx, tx, festID, doc, src)
+}
+
+// tetheredBout reads the source of a bout game that seats teams; tethered
+// is false for any other game, and for one that follows the rating site with
+// no override.
+func tetheredBout(ctx context.Context, q store.Queryer, doc store.GameDoc) (src teamsSource, tethered bool, err error) {
+	if !BoutTeamGame(doc.GameType) {
+		return src, false, nil
+	}
+	src, err = loadSource(ctx, q, doc.GameID)
+	return src, err == nil && !src.plain(), err
 }
 
 // refreshBoutTx writes one bout game's teams: each seated fest team's name
@@ -139,7 +147,7 @@ func refreshBoutTx(ctx context.Context, tx *sql.Tx, festID int64, doc store.Game
 		_, err := tx.ExecContext(ctx, `delete from game_team_players where game_id = ? and hand = 1`, doc.GameID)
 		return err
 	}
-	resolved, _, err := resolveTeams(ctx, tx, festID, src, map[int64]bool{})
+	resolved, _, err := resolve(ctx, tx, festID, src)
 	if err != nil {
 		return err
 	}
@@ -210,7 +218,7 @@ insert or ignore into game_team_players(game_id, participant_id, player_id, rost
 // teams brought when it was seeded, which the fest roster may have left
 // since. The refresh writes them back from the overrides.
 func handRostersToOverrides(ctx context.Context, tx *sql.Tx, festID int64, doc store.GameDoc, src teamsSource) (teamsSource, error) {
-	base, _, err := resolveTeams(ctx, tx, festID, src, map[int64]bool{})
+	base, _, err := resolve(ctx, tx, festID, src)
 	if err != nil {
 		return src, err
 	}
@@ -312,7 +320,7 @@ func findPlayer(teams []OwnTeam, name string) (OwnPlayer, int) {
 // boutTeamsView is a bout game's teams on its tab: each seated fest team as
 // its source and overrides give it.
 func boutTeamsView(ctx context.Context, q store.Queryer, festID int64, doc store.GameDoc, src teamsSource) ([]OwnTeam, []Override, error) {
-	resolved, overrides, err := resolveTeams(ctx, q, festID, src, map[int64]bool{})
+	resolved, overrides, err := resolve(ctx, q, festID, src)
 	if err != nil {
 		return nil, nil, err
 	}

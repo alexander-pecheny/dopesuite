@@ -209,7 +209,12 @@ func askResults(ctx context.Context, q store.Queryer, gameID int64) (Results, er
 }
 
 func resultsGame(ctx context.Context, q store.Queryer, gameID int64) (ResultsGame, error) {
-	game := ResultsGame{ID: gameID}
-	err := q.QueryRowContext(ctx, `select title from games where id = ?`, gameID).Scan(&game.Title)
-	return game, err
+	title, err := gameTitle(ctx, q, gameID)
+	return ResultsGame{ID: gameID, Title: title}, err
+}
+
+func gameTitle(ctx context.Context, q store.Queryer, gameID int64) (string, error) {
+	var title string
+	err := q.QueryRowContext(ctx, `select title from games where id = ?`, gameID).Scan(&title)
+	return title, err
 }

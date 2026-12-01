@@ -31,7 +31,7 @@ func tetheredGame(ctx context.Context, tx *sql.Tx, festID, gameID int64) (change
 			return changed{}, err
 		}
 	}
-	teams, _, err := resolveTeams(ctx, tx, festID, src, map[int64]bool{})
+	teams, _, err := resolve(ctx, tx, festID, src)
 	return changed{doc: doc, src: src, teams: teams}, err
 }
 
@@ -70,8 +70,10 @@ func AddOverrideTx(ctx context.Context, tx *sql.Tx, festID, gameID int64, o Over
 	if err := c.prepare(&o); err != nil {
 		return nil, err
 	}
-	if o.Kind == OverrideAddTeam && numberTaken(c.teams, o.Add.Number, -1) {
-		return nil, corei18n.User(dopestrings.Default.Entrants.Own.NumberTaken(fmt.Sprint(o.Add.Number), numberOwner(c.teams, o.Add.Number), o.Add.Name))
+	if o.Kind == OverrideAddTeam {
+		if at := numberHolder(c.teams, o.Add.Number, -1); at >= 0 {
+			return nil, corei18n.User(dopestrings.Default.Entrants.Own.NumberTaken(fmt.Sprint(o.Add.Number), c.teams[at].Name, o.Add.Name))
+		}
 	}
 	if _, ok := applyOverride(append([]OwnTeam(nil), c.teams...), o); !ok {
 		return nil, corei18n.User(dopestrings.Default.Entrants.Own.OverrideFailed())
@@ -210,7 +212,7 @@ func (c *changed) renumber(ctx context.Context, tx *sql.Tx, festID int64, number
 	}
 	base := c.src
 	base.overrides = kept
-	before, _, err := resolveTeams(ctx, tx, festID, base, map[int64]bool{})
+	before, _, err := resolve(ctx, tx, festID, base)
 	if err != nil {
 		return err
 	}
@@ -222,13 +224,4 @@ func (c *changed) renumber(ctx context.Context, tx *sql.Tx, festID int64, number
 	}
 	c.src.overrides = kept
 	return nil
-}
-
-func numberOwner(teams []OwnTeam, number int64) string {
-	for _, team := range teams {
-		if team.Number == number {
-			return team.Name
-		}
-	}
-	return ""
 }

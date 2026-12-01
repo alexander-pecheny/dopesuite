@@ -202,13 +202,15 @@ func teamAt(teams []OwnTeam, key string) int {
 	return -1
 }
 
-func numberTaken(teams []OwnTeam, number int64, except int) bool {
+// numberHolder is the index of the team other than except that has number,
+// or -1.
+func numberHolder(teams []OwnTeam, number int64, except int) int {
 	for i, team := range teams {
 		if i != except && team.Number == number {
-			return true
+			return i
 		}
 	}
-	return false
+	return -1
 }
 
 // applyOverride applies one override; ok is false when it cannot be.
@@ -228,7 +230,7 @@ func applyOverride(teams []OwnTeam, o Override) (out []OwnTeam, ok bool) {
 	}
 	team := teams[at]
 	team.Players = append([]OwnPlayer(nil), team.Players...)
-	if !changeTeam(&team, o, numberTaken(teams, o.Number, at)) {
+	if !changeTeam(&team, o, numberHolder(teams, o.Number, at) >= 0) {
 		return teams, false
 	}
 	team.Overridden = append(append([]string(nil), team.Overridden...), o.Kind)

@@ -95,6 +95,29 @@ func storeNumbers(ctx context.Context, tx *sql.Tx, gameID int64, numbers map[str
 	return err
 }
 
+// resolve is resolveTeams from a Game's own source.
+func resolve(ctx context.Context, q store.Queryer, festID int64, src teamsSource) ([]OwnTeam, []Override, error) {
+	return resolveTeams(ctx, q, festID, src, map[int64]bool{})
+}
+
+// ResolvedTeams is a Game's teams as its source and overrides give them.
+// Plain marks a Game that follows the rating site with no override, whose
+// teams are the fest's and which carries no Teams.
+type ResolvedTeams struct {
+	Plain bool
+	Teams []OwnTeam
+}
+
+// GameResolvedTeams reads a Game's source and resolves its teams.
+func GameResolvedTeams(ctx context.Context, q store.Queryer, festID, gameID int64) (ResolvedTeams, error) {
+	src, err := loadSource(ctx, q, gameID)
+	if err != nil || src.plain() {
+		return ResolvedTeams{Plain: src.plain()}, err
+	}
+	teams, _, err := resolve(ctx, q, festID, src)
+	return ResolvedTeams{Teams: teams}, err
+}
+
 // resolveTeams is the teams a Game's source gives it with its overrides
 // applied; the overrides come back marked applied or not. seen holds the
 // Games already on the way, which a loop would come back to.
@@ -220,7 +243,7 @@ func gamePlan(ctx context.Context, q store.Queryer, festID int64, doc store.Game
 	if err != nil {
 		return seatPlan{}, nil, err
 	}
-	resolved, overrides, err := resolveTeams(ctx, q, festID, src, map[int64]bool{})
+	resolved, overrides, err := resolve(ctx, q, festID, src)
 	if err != nil {
 		return seatPlan{}, nil, err
 	}
@@ -313,7 +336,7 @@ func keepFollowerNumbers(ctx context.Context, tx *sql.Tx, festID int64, doc stor
 	case FollowersFollow:
 		return true, nil
 	}
-	resolved, _, err := resolveTeams(ctx, tx, festID, src, map[int64]bool{})
+	resolved, _, err := resolve(ctx, tx, festID, src)
 	if err != nil {
 		return false, err
 	}

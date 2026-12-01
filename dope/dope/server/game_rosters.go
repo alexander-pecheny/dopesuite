@@ -34,7 +34,7 @@ func (s *server) scopedGameRoster(w http.ResponseWriter, r *http.Request, sc rou
 	}
 	// A flat Game with a source of its own, overrides or a separate list
 	// shows the people its teams have there.
-	if teams, ok, err := roster.TetheredRosterView(ctx, s.eng.DB, sc.FestID, sc.GameID); err != nil || ok {
+	if teams, ok, err := roster.TetheredRosterView(ctx, s.eng.DB, sc.FestID, sc.GameID, gameType); err != nil || ok {
 		if err != nil {
 			return err
 		}

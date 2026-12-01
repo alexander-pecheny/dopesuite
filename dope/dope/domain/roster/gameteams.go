@@ -120,15 +120,14 @@ order by ftp.team_id, ftp.roster_order`, []any{festID}, func(rows *sql.Rows) (ro
 // GameSeatsTeamsTx is the teams a flat Game seats now, as its source and
 // overrides give them: what creation and Clear fold in.
 func GameSeatsTeamsTx(ctx context.Context, q store.Queryer, festID, gameID, venueID int64) ([]FestRosterImportTeam, error) {
-	src, err := loadSource(ctx, q, gameID)
+	resolved, err := GameResolvedTeams(ctx, q, festID, gameID)
 	if err != nil {
 		return nil, err
 	}
-	if src.plain() {
+	if resolved.Plain {
 		return festSeated(ctx, q, festID, venueID)
 	}
-	teams, _, err := resolveTeams(ctx, q, festID, src, map[int64]bool{})
-	return importTeams(teams), err
+	return importTeams(resolved.Teams), nil
 }
 
 // importTeams is a Game's teams as the roster code carries teams.
@@ -249,11 +248,11 @@ func sourceGames(ctx context.Context, q store.Queryer, festID int64, doc store.G
 		if loops {
 			continue
 		}
-		game := SourceGame{ID: other.GameID}
-		if err := q.QueryRowContext(ctx, `select title from games where id = ?`, other.GameID).Scan(&game.Title); err != nil {
+		title, err := gameTitle(ctx, q, other.GameID)
+		if err != nil {
 			return nil, err
 		}
-		out = append(out, game)
+		out = append(out, SourceGame{ID: other.GameID, Title: title})
 	}
 	return out, nil
 }
@@ -279,16 +278,12 @@ func follows(ctx context.Context, q store.Queryer, game, target int64) (bool, er
 // overrides plays with, by key, for the export to the rating site; nil for a
 // plain game, whose teams are the fest's.
 func GameExportTeams(ctx context.Context, q store.Queryer, festID, gameID int64) (map[string]OwnTeam, error) {
-	src, err := loadSource(ctx, q, gameID)
-	if err != nil || src.plain() {
+	resolved, err := GameResolvedTeams(ctx, q, festID, gameID)
+	if err != nil || resolved.Plain {
 		return nil, err
 	}
-	resolved, _, err := resolveTeams(ctx, q, festID, src, map[int64]bool{})
-	if err != nil {
-		return nil, err
-	}
-	out := make(map[string]OwnTeam, len(resolved))
-	for _, team := range resolved {
+	out := make(map[string]OwnTeam, len(resolved.Teams))
+	for _, team := range resolved.Teams {
 		out[team.Key] = team
 	}
 	return out, nil
@@ -310,26 +305,21 @@ func GameSheetTeams(ctx context.Context, q store.Queryer, festID, gameID int64) 
 	return GameSeatsTeamsTx(ctx, q, festID, gameID, doc.MultiFestVenueID)
 }
 
-// TetheredRosterView is the roster tab of a flat Game that is not plain: its
-// teams with their people. ok is false for a plain Game, whose tab is the
-// fest roster's.
-func TetheredRosterView(ctx context.Context, q store.Queryer, festID, gameID int64) (teams []FestRosterTeamView, ok bool, err error) {
-	src, err := loadSource(ctx, q, gameID)
-	if err != nil || src.plain() {
-		return nil, false, err
-	}
+// TetheredRosterView is the roster tab of a flat Game of gameType that is
+// not plain: its teams with their people. ok is false for a plain Game,
+// whose tab is the fest roster's.
+func TetheredRosterView(ctx context.Context, q store.Queryer, festID, gameID int64, gameType string) (teams []FestRosterTeamView, ok bool, err error) {
 	// A bout game's tab lists the teams it seats, with the players written
 	// for them (refreshBoutTx).
-	var gameType string
-	if err := q.QueryRowContext(ctx, `select game_type from games where id = ?`, gameID).Scan(&gameType); err != nil || BoutTeamGame(gameType) {
+	if BoutTeamGame(gameType) {
+		return nil, false, nil
+	}
+	resolved, err := GameResolvedTeams(ctx, q, festID, gameID)
+	if err != nil || resolved.Plain {
 		return nil, false, err
 	}
-	resolved, _, err := resolveTeams(ctx, q, festID, src, map[int64]bool{})
-	if err != nil {
-		return nil, false, err
-	}
-	teams = make([]FestRosterTeamView, 0, len(resolved))
-	for _, team := range resolved {
+	teams = make([]FestRosterTeamView, 0, len(resolved.Teams))
+	for _, team := range resolved.Teams {
 		view := FestRosterTeamView{Number: team.Number, Name: team.Name, City: team.City, RatingID: team.RatingID, Flags: team.Flags, Players: []FestRosterPlayerView{}}
 		for _, player := range team.Players {
 			view.Players = append(view.Players, FestRosterPlayerView{Name: player.Name, RatingID: player.RatingID})
@@ -358,7 +348,7 @@ func SetTeamsSourceTx(ctx context.Context, tx *sql.Tx, festID, gameID int64, own
 		}
 	}
 	if own {
-		teams, _, err := resolveTeams(ctx, tx, festID, src, map[int64]bool{})
+		teams, _, err := resolve(ctx, tx, festID, src)
 		if err != nil {
 			return nil, err
 		}
