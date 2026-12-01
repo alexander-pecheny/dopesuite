@@ -277,28 +277,10 @@ var formatForms = map[string]formatForm{
 		placeholder: "[scheme]\nkind: single_elimination\nparticipants: 48\nmatch_size: 4\nwinning_places: 2\nplayers: 3"},
 	games.SI: {rows: "14", hint: dopestrings.Default.Host.Games.SiHint},
 	games.Multi: {
-		knobs: func() []dopeui.Item {
-			s := dopestrings.Default
-			return []dopeui.Item{
-				dopeui.Field(dopeui.Label(s.Host.Games.MinigamesLabel()),
-					dopeui.Editor(dopeui.Name("multi_games"), dopeui.Rows("8"), dopeui.Spellcheck("false"),
-						dopeui.Placeholder(s.Host.Games.MinigamesPlaceholder()))),
-				dopeui.Hint(dopeui.Text(s.Host.Games.MinigamesHint())),
-				dopeui.Hint(dopeui.Text(s.Host.Games.MinigamesShareHint())),
-				dopeui.Field(dopeui.Label(s.Host.Games.MultiSortingLabel()),
-					dopeui.Textfield(dopeui.Name("multi_sorting"), dopeui.Placeholder("total, game2, plus"))),
-				dopeui.Hint(dopeui.Text(s.Host.Games.MultiSortingHint())),
-			}
-		},
+		knobs: func() []dopeui.Item { return shapeFields(GameShape{}, true) },
 		read: func(spec *gamebuild.Spec, form url.Values) (err error) {
-			s := dopestrings.Default
-			if spec.Minigames, err = games.ParseMultiGames(form.Get("multi_games")); err != nil {
-				return corei18n.User(s.Host.Games.ErrorMinigames(err.Error()))
-			}
-			if spec.MultiSorting, err = games.ParseMultiSorting(spec.Minigames, form.Get("multi_sorting")); err != nil {
-				return corei18n.User(s.Host.Games.ErrorMultiSorting(err.Error()))
-			}
-			return nil
+			spec.Minigames, spec.MultiSorting, err = festops.ParseShape(typedShape(form))
+			return err
 		},
 	},
 	games.Troika: {rows: "16", hint: dopestrings.Default.Host.Games.TroikaHint},
@@ -585,7 +567,7 @@ func hostGameSettingsDoc(data hostGameSettingsData) *dopeui.Doc {
 		form = append(form, dopeui.Note(dopeui.Text(s.Host.Games.SchemePastedNote())))
 	}
 	if g.Shape != nil {
-		form = append(form, shapeFields(*g.Shape)...)
+		form = append(form, shapeFields(*g.Shape, false)...)
 	}
 	// One form, one save button; the tours' load from the site saves it too,
 	// and sits after the save button, which Enter in a field presses.
@@ -642,7 +624,7 @@ func typedSettings(g apiGameSettings, form url.Values) apiGameSettings {
 		g.SchemeDSL = form.Get("scheme_dsl")
 	}
 	if g.Shape != nil && form.Has("multi_games") {
-		g.Shape = &GameShape{Spec: form.Get("multi_games"), Sorting: form.Get("multi_sorting")}
+		g.Shape = formShape(form)
 	}
 	if form.Has("tours") {
 		g.Tours = parseTours(form.Get("tours"))
@@ -672,7 +654,7 @@ func (s *Server) handleHostUpdateGameSettings(w http.ResponseWriter, r *http.Req
 	// part keeps all of it unsaved, and the page shows what the host typed
 	// with the reason. The tournament site is asked before the write.
 	g := settingsFromForm(r.Form)
-	g.Shape = formShape(r)
+	g.Shape = formShape(r.Form)
 	tours, err := s.formTours(r, festID)
 	if err == nil {
 		g.Tours = tours

@@ -339,8 +339,26 @@ func reshapeTx(ctx context.Context, tx *sql.Tx, festID, gameID int64, shape *Sha
 		if NormalizedShape(Shape{Spec: spec, Sorting: sorting}) == NormalizedShape(*shape) {
 			return nil, nil, nil
 		}
+		if _, _, err := ParseShape(*shape); err != nil {
+			return nil, nil, err
+		}
 		return reshaper.Reshape(doc.SchemeJSON, doc.State, shape.Spec, shape.Sorting)
 	})
+}
+
+// ParseShape reads a Multi game's shape as the host typed it, on the
+// creation form or the settings page: a refusal names the field it is for.
+func ParseShape(shape Shape) ([]games.MultiGame, []string, error) {
+	s := dopestrings.Default
+	minigames, err := games.ParseMultiGames(shape.Spec)
+	if err != nil {
+		return nil, nil, corei18n.User(s.Host.Games.ErrorMinigames(err.Error()))
+	}
+	sorting, err := games.ParseMultiSorting(minigames, shape.Sorting)
+	if err != nil {
+		return nil, nil, corei18n.User(s.Host.Games.ErrorMultiSorting(err.Error()))
+	}
+	return minigames, sorting, nil
 }
 
 // rewriteDocTx writes the Game's scheme and document anew: rewrite answers

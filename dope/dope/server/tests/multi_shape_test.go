@@ -145,4 +145,10 @@ func TestAMultiGamesSettingsSaveTitleAndMinigamesTogether(t *testing.T) {
 	if title, slug, _ := stored(); title != "Медиаигры" || slug != "media" {
 		t.Fatalf("a refused save stored %q %q", title, slug)
 	}
+	// Minigames that do not parse are refused as the creation form refuses
+	// them, under the field's name.
+	resp = post(url.Values{"title": {"Медийки"}, "multi_games": {"Морской бой"}, "multi_sorting": {""}})
+	if resp.Code != http.StatusOK || !strings.Contains(resp.Body.String(), "Мини-игры: ") {
+		t.Fatalf("minigames that do not parse: %d %s", resp.Code, resp.Body.String())
+	}
 }
