@@ -96,8 +96,9 @@ teams one number up.
 
 ## Consequences
 
-The fest's «Номера» page is gone (November 2026): numbers are typed on a
-game's tab, and a venue numbers its teams on its own page. Its «Команды»,
+The fest's «Номера» page is gone (November 2026): a game's numbers are typed
+on its tab, a fest without venues numbers its teams in the «Команды» table,
+and a venue numbers its teams on its own page. Its «Команды»,
 «Игроки» and «Тройки» pages go once every format reads its teams this way; the sync, which numbers new teams itself,
 moves next to the rating site's id in the fest settings. Until then the
 fest's roster, hand edits included, is what «Как на турнирном сайте» reads.

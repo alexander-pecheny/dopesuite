@@ -112,11 +112,12 @@ select g.game_type, m.state_json from matches m join games g on g.id = m.game_id
 }
 
 // seatTx makes the Match's slots the document's team list: seat i is the
-// Participant of the fest team the i-th team is (seatFestNumbers), minted or
-// renamed as the document says; a team without a number, or a guest team, sits in an empty
-// seat. The Game's
-// entrant list follows when every seat is numbered, and is dropped otherwise
-// so the numbering guard falls back to the fest's registry.
+// Participant of the fest team the i-th team is (seatFestNumbers), under the
+// fest team's name; a name the document gives the team its own way is kept
+// for the Game in game_team_names (gameNamesTx). A team without a number, or
+// a guest team, sits in an empty seat. The Game's entrant list follows when
+// every seat is numbered, and is dropped otherwise so the numbering guard
+// falls back to the fest's registry.
 func seatTx(ctx context.Context, tx *sql.Tx, festID, gameID, matchID int64, seats []games.Seat) error {
 	multiFestVenueID, err := multifest.GameVenue(ctx, tx, gameID)
 	if err != nil {

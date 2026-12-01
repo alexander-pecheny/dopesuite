@@ -140,9 +140,6 @@ func (s *Server) apiGameTeamsSheet(w http.ResponseWriter, r *http.Request, sc ro
 	return err
 }
 
-// writeGameTeams runs one write to the Game's teams, sends the documents it
-// rewrote (the Game's and its followers') to their open pages, and answers
-// the tab afresh.
 // writeGameTeamsJSON is writeGameTeams for a write the request's JSON body
 // describes.
 func writeGameTeamsJSON[T any](s *Server, w http.ResponseWriter, r *http.Request, sc route.Scope, event string,
@@ -156,6 +153,9 @@ func writeGameTeamsJSON[T any](s *Server, w http.ResponseWriter, r *http.Request
 	})
 }
 
+// writeGameTeams runs one write to the Game's teams, sends the documents it
+// rewrote (the Game's and its followers') to their open pages, and answers
+// the tab afresh.
 func (s *Server) writeGameTeams(w http.ResponseWriter, r *http.Request, sc route.Scope, event string,
 	write func(ctx context.Context, tx *sql.Tx) ([]roster.GameStateBroadcast, error)) error {
 	follow, mode := roster.ParseFollowers(r.URL.Query().Get("followers")), roster.ParseResults(r.URL.Query().Get("results"))
