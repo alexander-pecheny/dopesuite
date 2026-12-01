@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// ODTeam and ODState mirror the persisted OD game state JSON (see static/od.js).
+// ODTeam and ODState mirror the persisted OD game state JSON (see od-protocol.ts).
 // They are shared by the xlsx export and the server-side results view so the two
 // scoring paths can't drift.
 type ODTeam struct {
@@ -149,7 +149,8 @@ func ODEmptyGameJSON(slug, title string, tourComp []int) ([]byte, []byte) {
 }
 
 // ParseTourComp reads scheme.tourComp — either a JSON array of ints or a
-// comma-separated string with "count*repeat" segments (mirrors od.js) — from
+// comma-separated string with "count*repeat" segments (as parseTourComp in
+// od-protocol.ts reads it) — from
 // the OD document's top level, or from its one stage's config, where the DSL
 // compiler writes the Protocol's params.
 func ParseTourComp(schemeJSON string) []int {
@@ -394,8 +395,8 @@ func odMinusTours(minus ODMinus, tours []int, answers odAnswers, teamIdx int) (p
 }
 
 // ComputeODResults scores an OD game from its scheme and state JSON, mirroring
-// the client-side helpers in static/od.js (sumRow, tourSumsForTeam,
-// ratingForTeam, computePlaces).
+// the client-side helpers in od-protocol.ts (sumRow, tourSumsForTeam,
+// ratingForTeam, placesFor).
 func ComputeODResults(schemeJSON, stateJSON string) (ODResults, error) {
 	return ComputeODResultsOutside(schemeJSON, stateJSON, nil)
 }
@@ -443,7 +444,7 @@ func ComputeODResultsOutside(schemeJSON, stateJSON string, outside []string) (OD
 	}
 
 	// Rank by total desc, then roster index (stable), and assign tie-grouped place
-	// labels, mirroring computePlaces in od.js. Without any completed question,
+	// labels, as placesFor in od-protocol.ts does. Without any completed question,
 	// places stay blank.
 	order := make([]int, teamCount)
 	for i := range order {

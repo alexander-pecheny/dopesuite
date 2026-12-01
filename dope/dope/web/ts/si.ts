@@ -57,12 +57,10 @@ const pageHeading = document.querySelector<HTMLElement>(".host-top h1");
 const breadcrumbsNode = document.getElementById("gameBreadcrumbs");
 
 // Antu accessories-notes SVG: tick removed, solid fills (no gradient IDs so
-// multiple copies on the same page don't collide). CSS hue-rotate() on the SVG
-// element shifts all shades together, preserving the note's depth and texture.
-// Darker fills so the note is visible against light backgrounds; hue-rotate
-// shifts all shades together. Base hue ~44° (amber-yellow).
-// No <rect> behind the main face — the face path's dog-ear cutout stays
-// transparent, giving the peeled-corner sticker silhouette.
+// multiple copies on the same page don't collide). paintSticker fills the main
+// face with the sticker's colour and the peel corner with a darker shade of it
+// (darkenHex). No <rect> behind the main face — the face path's dog-ear cutout
+// stays transparent, giving the peeled-corner sticker silhouette.
 const STICKER_ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><g transform="matrix(1.36133 0 0 1.36133-1132.27-679.3)"><path fill-rule="evenodd" fill="#f5c030" d="m831.8 501.31v30.909c0 0 .292 1.723 2.045 1.723h13c11.65-2.057 18.553-8.41 20.08-19.625v-13.376c.084-1.866-1.563-1.952-1.563-1.952l-31.397.11c-2.337-.161-2.167 2.21-2.167 2.21"/><path fill-rule="evenodd" fill="#c47a10" opacity=".75" d="m846.07 534.25c6.656-1.385 10.159-5.085 12.416-9.509 5.994-1.741 7.526-6.272 8.402-11.214.128 12.622-9.624 18.834-20.819 20.723"/></g></svg>';
 
 // Peel-corner darkness: the curl is the sticker colour multiplied this much

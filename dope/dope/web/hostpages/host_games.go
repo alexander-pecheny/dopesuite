@@ -150,11 +150,12 @@ func gameSettings(kind, selected string, kids ...dopeui.Item) *dopeui.Element {
 	return dopeui.Col(append(items, kids...)...)
 }
 
-// hostGameCreateDoc builds the create-game form: the game-type radio group and
-// four conditional settings sections (OD / KSI / KSI-stickers / EK), plus the
-// submit cluster. gamecreate.js shows the matching section and the submit button
-// once a type is picked (keyed on data-game-create-form / data-game-settings /
-// data-game-submit).
+// hostGameCreateDoc builds the create-game form: the game-type select, the
+// title and slug, a settings section per format and variant, the settings
+// page's options, the entrant picker and the submit button. gamecreate.js
+// shows the section of the type the select holds and the fields that apply to
+// it (keyed on data-game-create-form / data-game-settings / data-game-types /
+// data-game-entrants).
 func hostGameCreateDoc(data hostGameCreateData) *dopeui.Doc {
 	ref := data.Fest.Ref()
 	sel := data.SelectedType
@@ -188,9 +189,9 @@ func hostGameCreateDoc(data hostGameCreateData) *dopeui.Doc {
 
 // formatForm is what the creation form draws and reads for one format beyond
 // what its Definition says. A format described by a scheme gets a DSL editor
-// (games.Definition.DefaultDSL prefills it) and, when it takes a pasted JSON
-// scheme, a JSON editor too; a flat format draws its own knobs and reads
-// them into the Spec. A variant is a second radio over the same format.
+// (games.Definition.DefaultDSL prefills it); a flat format draws its own
+// knobs and reads them into the Spec. A variant is a second option of the
+// game-type select over the same format.
 type formatForm struct {
 	// A scheme format's editor height, hint and placeholder.
 	rows        string
@@ -202,7 +203,7 @@ type formatForm struct {
 	variant *formVariant
 }
 
-// formVariant is a radio that creates the format it follows with other knobs:
+// formVariant is a game-type option that creates the format it follows with other knobs:
 // KSI with stickers is an ordinary KSI whose scheme carries a stickers block.
 type formVariant struct {
 	value, label string
@@ -384,7 +385,7 @@ func forTypes(types string, selected string, kids ...dopeui.Item) *dopeui.Elemen
 
 // createOptionFields are the settings page's options a Game can be created
 // with, each for the formats it applies to: the Divisions it shows and ranks
-// outside, its grid's width, its venues by room, and contested answers.
+// outside, its grid's width, and contested answers.
 func createOptionFields(data hostGameCreateData) []dopeui.Item {
 	s := dopestrings.Default
 	form, sel := data.Form, data.SelectedType
