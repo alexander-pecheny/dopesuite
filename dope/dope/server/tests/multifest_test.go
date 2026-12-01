@@ -127,7 +127,7 @@ where gp.game_id in (?, ?) order by 1`, minskGame, brestGame)
 		t.Fatalf("after the move Брест seats %v", got)
 	}
 
-	if err := srv.PageServer().AutoFestNumbers(t.Context(), festID, venueOf(minsk)); err != nil {
+	if err := srv.PageServer().Numbering().Auto(t.Context(), festID, venueOf(minsk)); err != nil {
 		t.Fatal(err)
 	}
 	if got := seated(minskGame); !slices.Equal(got, []string{"1 Бета"}) {
@@ -690,7 +690,7 @@ func TestASynchFestPlaysOneODWithASheetPerVenue(t *testing.T) {
 	var alfa, beta int64
 	db.QueryRow(`select id from fest_teams where fest_id = ? and name = 'Альфа'`, festID).Scan(&alfa)
 	db.QueryRow(`select id from fest_teams where fest_id = ? and name = 'Бета'`, festID).Scan(&beta)
-	if err := srv.PageServer().SaveFestNumbers(t.Context(), festID, minskID, map[int64]int{alfa: 1, beta: 5}); err != nil {
+	if err := srv.PageServer().Numbering().Save(t.Context(), festID, minskID, map[int64]int{alfa: 1, beta: 5}); err != nil {
 		t.Fatal(err)
 	}
 	if got := state().Venues[key(minskID)].Entries[0]; !slices.Contains(got, 5) {

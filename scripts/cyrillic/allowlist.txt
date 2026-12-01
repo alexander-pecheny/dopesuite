@@ -31,12 +31,12 @@ chgksuite/textparse/si_regexes.go
 chgksuite/typo/typo.go
 dope/dope/domain/gamebuild/build.go
 dope/dope/domain/games/multi.go
+dope/dope/domain/numbering/match.go
 dope/dope/domain/replay/parse.go
 dope/dope/platform/util/util.go
 dope/dope/server/main.go
 dope/dope/server/migrations.go
 dope/dope/storage/store/matchstate.go
-dope/dope/web/pages/numbers_import.go
 dope/dope/web/ts/gallery.ts
 dope/dope/web/ts/game-tabs.ts
 dope/dope/web/ts/group-stats.ts

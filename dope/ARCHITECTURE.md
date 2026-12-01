@@ -73,8 +73,8 @@ possible to break the package up without creating import cycles.
 
 ### `web/` — HTTP / UI layer
 
-- `pages` — public + admin page handlers (register, admin, host journal/numbers).
-- `hostpages` — host editor page handlers (dashboard, roster, numbers, games).
+- `pages` — public + admin page handlers (register, admin, host journal).
+- `hostpages` — host editor page handlers (dashboard, roster, games).
 - `editbatch` — coalesces per-game PATCH edits into one locked write tx per window,
   and broadcasts the result. What each edit does is `domain/matchedit`'s.
 - `telegrambridge` — the login conversation's answers, called by the in-process bot.
@@ -172,7 +172,7 @@ here when it needs type metadata.
   document, a finish, a venue, and the settle once per touched bout (score,
   revision and journal event, slots resolved). The batcher and the replay
   harness call the same functions.
-- `numbering` — team-number assignment. `edit` — match-edit value types.
+- `numbering` — team-number assignment: the reads, and the writes the `/api/fest/{fest}/numbers*` routes and the teams page make (`Numberer`). `edit` — match-edit value types.
 - `towns` — which country a town is in, as the ISO code the screen draws a flag
   from: buff answers for every town it has mirrored, and one it has not is asked
   of rating.chgk.info directly, once, at import (ADR-0020).

@@ -1,19 +1,17 @@
 # Numbering a fest's teams through the API, which the venue page uses
-# (dope/dope/web/pages/numbers.go, numbers_import.go): pasted lines matched to
-# teams (import) and the numbers applied (apply).
+# (dope/dope/domain/numbering): pasted lines matched to teams (import) and the
+# numbers applied (apply).
 
 [page]
 # The handler error when an action runs against a fest with no teams.
 no_teams = "Сначала загрузите команды."
-# The picker of a fest with площадки: each numbers its own teams.
-venue = "Площадка"
 
 [error]
 # An API call about numbers in a fest with площадки that names none of them.
 venue_required = "У каждой площадки свои номера. Укажите площадку: ?venue=<id>."
 
 [import]
-# Pasted-text parse errors, listed in the match modal; .n is the pasted line.
+# Pasted-text parse errors, listed in the pairing's errors; .n is the pasted line.
 line_format = 'Строка {{.n}}: нужен формат «номер⇥команда».'
 line_range = 'Строка {{.n}}: номер должен быть целым от 1 до {{.max}}.'
 # A number already claimed by the earlier line .prev.

@@ -116,7 +116,7 @@ func hostTeamsDoc(data hostFestRosterData) *dopeui.Doc {
 		query = "?venue=" + idstr.Format(data.Venue)
 	}
 	if len(data.Venues) > 1 {
-		page = append(page, pages.VenuePicker(base, data.Venues, data.Venue, s.Host.Roster.AllVenues()))
+		page = append(page, venuePicker(base, data.Venues, data.Venue, s.Host.Roster.AllVenues()))
 	}
 	// The editor (fest-teams.ts) reads the fest's API off the add button, and
 	// each row's team off its pencil (ADR-0024); a new team goes on the venue
@@ -615,7 +615,7 @@ func (s *Server) handleHostSaveFestTeamFlags(w http.ResponseWriter, r *http.Requ
 	}
 	numbers, assignments, refusal := typedNumbers(r.PostForm, teams)
 	if refusal == "" {
-		if err := s.pages().SaveFestNumbers(r.Context(), sc.FestID, 0, assignments); err != nil {
+		if err := s.pages().Numbering().Save(r.Context(), sc.FestID, 0, assignments); err != nil {
 			refusal = err.Error()
 		}
 	}
@@ -863,17 +863,17 @@ func (s *Server) numberNewTeams(ctx context.Context, festID int64) error {
 	for _, team := range teams {
 		top = max(top, team.Number)
 	}
-	var assignments []pages.NumberAssignment
+	var assignments []numbering.Assignment
 	for _, team := range teams {
 		if team.Number <= 0 {
 			top++
-			assignments = append(assignments, pages.NumberAssignment{TeamID: team.ID, Number: top})
+			assignments = append(assignments, numbering.Assignment{TeamID: team.ID, Number: top})
 		}
 	}
 	if len(assignments) == 0 {
 		return nil
 	}
-	return s.pages().AssignFestNumbers(ctx, festID, 0, assignments, roster.ResultsTeams)
+	return s.pages().Numbering().Assign(ctx, festID, 0, assignments, roster.ResultsTeams)
 }
 
 // importRatingVenues makes the venues a synch fest's tournament has accepted

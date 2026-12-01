@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"dope/dope/domain/core"
+	"dope/dope/domain/numbering"
 )
 
 // Commit runs one write to a fest through the engine's commit step
@@ -44,4 +45,9 @@ func (s *Server) FanOut(festID, revision int64, b core.Broadcast) {
 			s.h.BroadcastFestView(festID, gameID, revision)
 		}
 	}
+}
+
+// Numbering numbers a fest's teams, each write committed through Commit.
+func (s *Server) Numbering() numbering.Numberer {
+	return numbering.Numberer{Engine: s.h.Engine(), Commit: s.Commit}
 }

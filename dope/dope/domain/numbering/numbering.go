@@ -1,8 +1,10 @@
-// Package numbering holds the fest team-numbering data layer: the team row shape
-// used by the numbering UI/import and the read helpers that report whether a
-// fest's teams are fully numbered. These are pure data-access functions over a
-// store.Queryer — no server coupling — so both the server and the import/handler
-// packages can depend on them directly.
+// Package numbering numbers a fest's teams. Its reads (the team row shape,
+// and whether a fest's or a Game's teams are fully numbered) are pure
+// data-access functions over a store.Queryer, which the server, the router's
+// numbering guard and the import depend on directly. Its writes (Numberer:
+// assign, auto-number, clear, and pasted lines paired with teams) commit
+// through the engine and the pages' broadcast, for the /api numbers routes
+// and the teams page.
 package numbering
 
 import (
@@ -15,7 +17,7 @@ import (
 	"dope/dope/storage/store"
 )
 
-// MaxNumber is the largest team number accepted by the numbering UI/import.
+// MaxNumber is the largest team number a numbering or an import accepts.
 const MaxNumber = 9999
 
 // Team is a fest team as seen by the numbering flow.

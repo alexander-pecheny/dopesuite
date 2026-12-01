@@ -813,7 +813,7 @@ func TestFestNumbersFlow(t *testing.T) {
 	for i, team := range teams {
 		assignments[team.ID] = i + 1
 	}
-	if err := srv.PageServer().SaveFestNumbers(t.Context(), festID, 0, assignments); err != nil {
+	if err := srv.PageServer().Numbering().Save(t.Context(), festID, 0, assignments); err != nil {
 		t.Fatalf("save numbers: %v", err)
 	}
 
@@ -851,9 +851,9 @@ func TestFestNumbersFlow(t *testing.T) {
 		seen[n] = true
 	}
 
-	// Rejecting duplicate number is the responsibility of the handler; saveFestNumbers
+	// Rejecting duplicate number is the responsibility of the handler; Numberer.Save
 	// dedupes by map key, so we just verify clearing wipes numbers.
-	if err := srv.PageServer().SaveFestNumbers(t.Context(), festID, 0, nil); err != nil {
+	if err := srv.PageServer().Numbering().Save(t.Context(), festID, 0, nil); err != nil {
 		t.Fatalf("clear numbers: %v", err)
 	}
 	allSet, _, err = numbering.AllNumbered(t.Context(), db, festID)
@@ -908,7 +908,7 @@ func TestFestNumbersRemapEntries(t *testing.T) {
 	}
 	// Initial 1..3 alphabetical numbering.
 	initial := map[int64]int{teams[0].ID: 1, teams[1].ID: 2, teams[2].ID: 3}
-	if err := srv.PageServer().SaveFestNumbers(t.Context(), festID, 0, initial); err != nil {
+	if err := srv.PageServer().Numbering().Save(t.Context(), festID, 0, initial); err != nil {
 		t.Fatalf("initial numbers: %v", err)
 	}
 
@@ -930,7 +930,7 @@ where game_id = ? and code = 'main'`, string(entriesJSON), string(shootoutRounds
 
 	// Reassign: team[0] gets reserve 101 (was 1), team[1] gets 1 (was 2), team[2] keeps 3.
 	reassign := map[int64]int{teams[0].ID: 101, teams[1].ID: 1, teams[2].ID: 3}
-	if err := srv.PageServer().SaveFestNumbers(t.Context(), festID, 0, reassign); err != nil {
+	if err := srv.PageServer().Numbering().Save(t.Context(), festID, 0, reassign); err != nil {
 		t.Fatalf("reassign: %v", err)
 	}
 
@@ -1017,7 +1017,7 @@ where game_id = ? and code = 'main'`, `[["",""],["right",""],["",""]]`, ksiGameI
 	// Reassign to numbers far from the 1..3 import default so a stale KSI state
 	// is unmistakable.
 	reassign := map[int64]int{byName["Алёша"]: 201, byName["Боря"]: 202, byName["Витя"]: 203}
-	if err := srv.PageServer().SaveFestNumbers(t.Context(), festID, 0, reassign); err != nil {
+	if err := srv.PageServer().Numbering().Save(t.Context(), festID, 0, reassign); err != nil {
 		t.Fatalf("reassign: %v", err)
 	}
 
@@ -1102,7 +1102,7 @@ func TestFestNumbersStableAcrossResync(t *testing.T) {
 		}
 		byRating[ratingID] = team.ID
 	}
-	if err := srv.PageServer().SaveFestNumbers(t.Context(), festID, 0, assignments); err != nil {
+	if err := srv.PageServer().Numbering().Save(t.Context(), festID, 0, assignments); err != nil {
 		t.Fatalf("save: %v", err)
 	}
 
@@ -1182,7 +1182,7 @@ func TestFestNumbersStableAcrossResync(t *testing.T) {
 	// 1..N alphabetically over the current active roster, including discarding
 	// any leftover soft-deleted rows so their archived numbers don't reserve
 	// slots.
-	if err := srv.PageServer().AutoFestNumbers(t.Context(), festID, 0); err != nil {
+	if err := srv.PageServer().Numbering().Auto(t.Context(), festID, 0); err != nil {
 		t.Fatalf("auto: %v", err)
 	}
 	checkNumbers("after auto-assign", map[int64]int64{11: 1, 12: 2, 13: 3, 14: 4, 15: 5, 16: 6, 17: 7})

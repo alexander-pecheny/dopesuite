@@ -691,10 +691,9 @@ function invalidateShootoutCaches(): void {
   invalidateTabCache("input", "detailed", "results", "screen");
 }
 
-
-
-
-function numbersPageURL(): string {
+// numberingURL is where this game's teams take their numbers: its venue's
+// page, or the game's own entrants tab.
+function numberingURL(): string {
   if (!route.festID) return "#";
   const venue = gameVenue(gameInit) || (od.isSynch(docState) ? {id: sheetVenue, title: "", gameLabel: ""} : null);
   return venue ? venuePageURL(route.festID, venue) : "#entrants";
@@ -1680,7 +1679,7 @@ function buildNumberingGuard(): HTMLElement {
     msg.appendChild(document.createTextNode(phrase));
   } else {
     const link = document.createElement("a");
-    link.href = numbersPageURL();
+    link.href = numberingURL();
     link.textContent = phrase;
     msg.appendChild(link);
   }

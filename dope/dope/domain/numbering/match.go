@@ -1,4 +1,4 @@
-package pages
+package numbering
 
 import (
 	"context"
@@ -6,24 +6,20 @@ import (
 	"strconv"
 	"strings"
 
-	"dope/dope/domain/numbering"
-	"dope/dope/domain/roster"
 	"dope/dope/platform/util"
 	dopestrings "dope/i18nstrings"
-
-	corei18n "code.pecheny.me/pecheny/dopesuite/dopecore/i18nstrings"
 )
 
 // noCandidateDistance sorts an entry with no candidate teams after every other.
 const noCandidateDistance = 1 << 30
 
 // Mass import of team numbers from an external source (e.g. printed answer
-// blanks). The host pastes lines in the form `<number>\t<team name>`; the
+// blanks). The caller sends lines in the form `<number>\t<team name>`; the
 // server matches each pasted name to a fest team — exact first, otherwise the
-// closest by Levenshtein distance — and returns the proposed pairing for the
-// host to confirm or correct in a second modal before anything is saved.
+// closest by Levenshtein distance — and returns the proposed pairing, which
+// the caller confirms or corrects and then applies with Numberer.Assign.
 
-// importTeamOption is one team offered in the confirmation modal's dropdown.
+// importTeamOption is one team the pairing may be corrected to.
 type importTeamOption struct {
 	ID    int64  `json:"id"`
 	Label string `json:"label"`
@@ -41,9 +37,9 @@ type importMatch struct {
 	Exact    bool   `json:"exact"`
 }
 
-// NumbersMatch is the proposed pairing of pasted `<number>\t<team>` lines to
-// the fest's teams, for a person (or an agent) to confirm before applying.
-type NumbersMatch struct {
+// Match is the proposed pairing of pasted `<number>\t<team>` lines to the
+// fest's teams, for a person (or an agent) to confirm before applying.
+type Match struct {
 	Teams   []importTeamOption `json:"teams"`
 	Matches []importMatch      `json:"matches"`
 	Errors  []string           `json:"errors"`
@@ -104,7 +100,7 @@ func levenshtein(a, b string) int {
 }
 
 // parseNumberImport turns pasted text into entries. Each non-empty line must be
-// `<number><tab or whitespace><name>`; the number must be 1..numbering.MaxNumber.
+// `<number><tab or whitespace><name>`; the number must be 1..MaxNumber.
 // Malformed lines and duplicate numbers are reported in errs and skipped.
 func parseNumberImport(text string) (entries []importEntry, errs []string) {
 	seenNumber := make(map[int]int) // number -> first line it appeared on
@@ -122,8 +118,8 @@ func parseNumberImport(text string) (entries []importEntry, errs []string) {
 			continue
 		}
 		n, err := strconv.Atoi(numTxt)
-		if err != nil || n <= 0 || n > numbering.MaxNumber {
-			errs = append(errs, s.Numbers.Import.LineRange(strconv.Itoa(lineNo), strconv.Itoa(numbering.MaxNumber)))
+		if err != nil || n <= 0 || n > MaxNumber {
+			errs = append(errs, s.Numbers.Import.LineRange(strconv.Itoa(lineNo), strconv.Itoa(MaxNumber)))
 			continue
 		}
 		if prev, ok := seenNumber[n]; ok {
@@ -153,7 +149,7 @@ func splitNumberLine(line string) (numTxt, name string) {
 // Entries are assigned in order of how confident their best candidate is (the
 // smallest distance first), so strong matches claim their team before weaker
 // entries can steal it. Each team is used at most once.
-func matchNumberImport(entries []importEntry, teams []numbering.Team) []importMatch {
+func matchNumberImport(entries []importEntry, teams []Team) []importMatch {
 	type cand struct {
 		teamID   int64
 		distance int
@@ -172,7 +168,7 @@ func matchNumberImport(entries []importEntry, teams []numbering.Team) []importMa
 		list := make([]cand, len(teams))
 		for ti, t := range teams {
 			d := levenshtein(norm, normTeams[ti])
-			if dc := levenshtein(norm, normalizeTeamName(numbering.DisplayName(t))); dc < d {
+			if dc := levenshtein(norm, normalizeTeamName(DisplayName(t))); dc < d {
 				d = dc
 			}
 			list[ti] = cand{teamID: t.ID, distance: d}
@@ -212,18 +208,17 @@ func matchNumberImport(entries []importEntry, teams []numbering.Team) []importMa
 	return matches
 }
 
-// MatchFestNumbers pairs pasted lines with the teams of the fest, or of one
-// venue. Nothing is saved.
-func (s *Server) MatchFestNumbers(ctx context.Context, festID, multiFestVenueID int64, text string) (NumbersMatch, error) {
-	teams, err := numbering.LoadTeams(ctx, s.h.Engine().DB, festID, multiFestVenueID)
+// Match pairs pasted lines with the teams. Nothing is saved.
+func (n Numberer) Match(ctx context.Context, festID, multiFestVenueID int64, text string) (Match, error) {
+	teams, err := LoadTeams(ctx, n.Engine.DB, festID, multiFestVenueID)
 	if err != nil {
-		return NumbersMatch{}, err
+		return Match{}, err
 	}
 	entries, errs := parseNumberImport(text)
 	matches := matchNumberImport(entries, teams)
 
 	options := make([]importTeamOption, 0, len(teams))
-	sorted := append([]numbering.Team(nil), teams...)
+	sorted := append([]Team(nil), teams...)
 	sort.SliceStable(sorted, func(i, j int) bool {
 		if cmp := util.CompareAlpha(sorted[i].Name, sorted[j].Name); cmp != 0 {
 			return cmp < 0
@@ -231,7 +226,7 @@ func (s *Server) MatchFestNumbers(ctx context.Context, festID, multiFestVenueID 
 		return sorted[i].ID < sorted[j].ID
 	})
 	for _, t := range sorted {
-		options = append(options, importTeamOption{ID: t.ID, Label: numbering.DisplayName(t)})
+		options = append(options, importTeamOption{ID: t.ID, Label: DisplayName(t)})
 	}
 	if matches == nil {
 		matches = []importMatch{}
@@ -239,57 +234,5 @@ func (s *Server) MatchFestNumbers(ctx context.Context, festID, multiFestVenueID 
 	if errs == nil {
 		errs = []string{}
 	}
-	return NumbersMatch{Teams: options, Matches: matches, Errors: errs}, nil
-}
-
-// NumberAssignment gives one team one number; 0 takes its number away, as a
-// blank field does on the numbers page.
-type NumberAssignment struct {
-	TeamID int64 `json:"teamId"`
-	Number int   `json:"number"`
-}
-
-// AssignFestNumbers gives the named teams their numbers and leaves every other
-// team's as it is, except that a number moved onto a team is taken from
-// whoever held it. The assignments are the authority, as printed blanks are.
-func (s *Server) AssignFestNumbers(ctx context.Context, festID, multiFestVenueID int64, assignments []NumberAssignment, results roster.Results) error {
-	str := dopestrings.Default
-	teams, err := numbering.LoadTeams(ctx, s.h.Engine().DB, festID, multiFestVenueID)
-	if err != nil {
-		return err
-	}
-	final := make(map[int64]int, len(teams))
-	validIDs := make(map[int64]bool, len(teams))
-	for _, t := range teams {
-		validIDs[t.ID] = true
-		if t.Number > 0 {
-			final[t.ID] = t.Number
-		}
-	}
-	seenTeam := make(map[int64]bool, len(assignments))
-	for _, a := range assignments {
-		if !validIDs[a.TeamID] {
-			return corei18n.User(str.Numbers.Apply.ForeignTeam())
-		}
-		if a.Number < 0 || a.Number > numbering.MaxNumber {
-			return corei18n.User(str.Numbers.Apply.NumberRange(strconv.Itoa(numbering.MaxNumber)))
-		}
-		if seenTeam[a.TeamID] {
-			return corei18n.User(str.Numbers.Apply.TeamRepeated())
-		}
-		seenTeam[a.TeamID] = true
-	}
-	for _, a := range assignments {
-		if a.Number == 0 {
-			delete(final, a.TeamID)
-			continue
-		}
-		for tid, n := range final {
-			if n == a.Number && tid != a.TeamID {
-				delete(final, tid)
-			}
-		}
-		final[a.TeamID] = a.Number
-	}
-	return s.SaveFestNumbersAs(ctx, festID, multiFestVenueID, final, results)
+	return Match{Teams: options, Matches: matches, Errors: errs}, nil
 }

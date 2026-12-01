@@ -140,15 +140,15 @@ func (s *Server) APIRoutes(t *route.Table) {
 		if err := route.DecodeJSON(r, &req); err != nil {
 			return err
 		}
-		assignments := make([]pages.NumberAssignment, len(req.Assignments))
+		assignments := make([]numbering.Assignment, len(req.Assignments))
 		for i, a := range req.Assignments {
-			assignments[i] = pages.NumberAssignment{TeamID: a.TeamID, Number: a.Number}
+			assignments[i] = numbering.Assignment{TeamID: a.TeamID, Number: a.Number}
 		}
 		venue, err := s.apiNumbersVenue(r, sc)
 		if err != nil {
 			return err
 		}
-		if err := p.AssignFestNumbers(r.Context(), sc.FestID, venue, assignments, apiResults(r)); err != nil {
+		if err := p.Numbering().Assign(r.Context(), sc.FestID, venue, assignments, apiResults(r)); err != nil {
 			return askingResults(err, 0, asIs)
 		}
 		return s.apiNumbers(w, r, sc)
@@ -158,7 +158,7 @@ func (s *Server) APIRoutes(t *route.Table) {
 		if err != nil {
 			return err
 		}
-		if err := p.AutoFestNumbers(r.Context(), sc.FestID, venue); err != nil {
+		if err := p.Numbering().Auto(r.Context(), sc.FestID, venue); err != nil {
 			return err
 		}
 		return s.apiNumbers(w, r, sc)
@@ -168,7 +168,7 @@ func (s *Server) APIRoutes(t *route.Table) {
 		if err != nil {
 			return err
 		}
-		if err := p.ClearFestNumbers(r.Context(), sc.FestID, venue); err != nil {
+		if err := p.Numbering().Clear(r.Context(), sc.FestID, venue); err != nil {
 			return err
 		}
 		return s.apiNumbers(w, r, sc)
@@ -184,7 +184,7 @@ func (s *Server) APIRoutes(t *route.Table) {
 		if err != nil {
 			return err
 		}
-		match, err := p.MatchFestNumbers(r.Context(), sc.FestID, venue, req.Text)
+		match, err := p.Numbering().Match(r.Context(), sc.FestID, venue, req.Text)
 		if err != nil {
 			return err
 		}

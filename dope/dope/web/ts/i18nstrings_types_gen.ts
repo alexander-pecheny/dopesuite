@@ -1236,6 +1236,7 @@ export type Strings = {
       undoDoneNotice: () => string;
       undoNote: (at: string) => string;
       undoSubmit: () => string;
+      venuePicker: () => string;
     };
     troikas: {
       addSubhead: () => string;
@@ -1533,7 +1534,6 @@ export type Strings = {
     };
     page: {
       noTeams: () => string;
-      venue: () => string;
     };
   };
   octobearfest: {

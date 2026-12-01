@@ -279,7 +279,9 @@ import_unchanged_notice = 'Списки уже совпадают с турни�
 import_venues_notice = 'Новых площадок: {{.n}}.'
 import_no_teams_notice = "На турнирном сайте пока нет команд. Их можно внести вручную на странице команд."
 import_done_counts = 'Загружено команд: {{.teams}}, игроков: {{.players}}. Обновлено игр ЧГК: {{.od}}, КСИ: {{.ksi}}.'
-# The teams page's venue picker: every venue the caller edits.
+# The teams page's venue picker: its label, and the option for every venue
+# the caller edits.
+venue_picker = "Площадка"
 all_venues = "Все площадки"
 
 [troikas]

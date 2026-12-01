@@ -1772,7 +1772,8 @@ var RU = Strings{
 			UndoNote: func(at string) string {
 				return fmt.Sprintf("Последний импорт (%s) можно отменить, пока составы не правили вручную.", at)
 			},
-			UndoSubmit: func() string { return "Отменить последний импорт" },
+			UndoSubmit:  func() string { return "Отменить последний импорт" },
+			VenuePicker: func() string { return "Площадка" },
 		},
 		Troikas: HostTroikasStrings{
 			AddSubhead: func() string { return "Добавить тройки" },
@@ -2210,7 +2211,6 @@ var RU = Strings{
 		},
 		Page: NumbersPageStrings{
 			NoTeams: func() string { return "Сначала загрузите команды." },
-			Venue:   func() string { return "Площадка" },
 		},
 	},
 	Octobearfest: OctobearfestStrings{

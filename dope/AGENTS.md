@@ -55,7 +55,7 @@ directly. Each of its files covers one concern:
 | `server/main.go` | ~830 | Entry point, mux wiring, HTTP server, SSE event handlers |
 | `server/routes_api.go` | ~500 | The **route table** for `/api/fest/` and `/api/auth/` (ADR-0016). Each endpoint is one row: the mux pattern, its `route.Access` level (Read, Editor, Manager and so on, with `.Numbered()` to add the numbering guard), and the handler. The handlers are in the same file and all look like `func(w, r, route.Scope) error`. A handler never checks the method, never checks a guard and never calls `http.Error`: the dispatcher in `web/route` resolves `{fest}` and `{game}`, the session and the role, and writes out whatever error the handler returns |
 | `server/routes_api_tokens.go` | ~50 | `/api/auth/tokens`: the caller's API tokens (ADR-0021). The tokens themselves live in `domain/core/apitoken.go`, and `Engine.LookupSession` reads `Authorization: Bearer …` before the cookie |
-| `web/hostpages/api.go` | ~710 | **The host pages' JSON twins** (ADR-0021), registered into the `/api` table by `APIRoutes`: fests, access, games and their settings, teams and Flags, players, troikas, rating import, numbers, the history and revert. Each route calls the same function its form does (`CreateFest`, `UpdateGameSettings`, `AssignFestNumbers`, `RevertGame`…). A new host form is not finished until its twin is here |
+| `web/hostpages/api.go` | ~710 | **The host pages' JSON twins** (ADR-0021), registered into the `/api` table by `APIRoutes`: fests, access, games and their settings, teams and Flags, players, troikas, rating import, numbers, the history and revert. Each route calls the same function its form does (`CreateFest`, `UpdateGameSettings`, `numbering.Numberer.Assign`, `RevertGame`…). A new host form is not finished until its twin is here |
 | `server/routes_fest.go` | ~105 | The `/fest/` viewer table: the public fest page, the game pages (with the `/static` snapshot handle and the xlsx download) |
 | `server/scoped_api.go` | ~310 | What the scoped endpoints share below HTTP: match scope resolution, broadcasts, the state PUT, screen settings, match-view loaders, reseed |
 | `web/hostpages/routes.go` | ~120 | The host pages' table (`Server.routes()`) under `/fest/{fest}/…`, which the server's `/fest/` router asks first (`HostRoute`), and `/host/…`'s permanent redirect (ADR-0040). Its denial policy: no session → log in and back, no role → 404, the wrong role → 403 |
@@ -212,7 +212,7 @@ kit, and it imports `code.pecheny.me/pecheny/dopesuite/dopeuikit/kit`.
   (`game-page.ts`).
 - **Dynamic pages** are built with the same package's typed builder (`Render`),
   in `dope/web/pages/` and `dope/web/hostpages/`. They are: admin, audit,
-  journal, register and numbers; the host pages dash, games, home, teams,
+  journal and register; the host pages dash, games, home, teams,
   imports and players; and the two public pages, the fest index at `/` and a
   fest's own page (`hostpages/public_pages.go`). No hand-written
   `html/template` strings are left anywhere. The public pages were the last two

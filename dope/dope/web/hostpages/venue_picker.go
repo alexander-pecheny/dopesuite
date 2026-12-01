@@ -1,4 +1,4 @@
-package pages
+package hostpages
 
 import (
 	"dope/dope/domain/multifest"
@@ -8,9 +8,9 @@ import (
 	"code.pecheny.me/pecheny/dopesuite/dopecore/idstr"
 )
 
-// VenuePicker switches a page between the venues the caller may edit, and,
-// when allLabel is set, all of them together under that label.
-func VenuePicker(base string, list []multifest.Venue, current int64, allLabel string) *ui.Element {
+// venuePicker switches the teams page between the venues the caller may
+// edit, and, when allLabel is set, all of them together under that label.
+func venuePicker(base string, list []multifest.Venue, current int64, allLabel string) *ui.Element {
 	var options []ui.Item
 	options = append(options, ui.Name("venue"), ui.Data("autosubmit", ""))
 	if allLabel != "" {
@@ -24,5 +24,5 @@ func VenuePicker(base string, list []multifest.Venue, current int64, allLabel st
 		options = append(options, ui.Option(items...))
 	}
 	return ui.Form(ui.Method("get"), ui.Action(base),
-		ui.Field(ui.Label(dopestrings.Default.Numbers.Page.Venue()), ui.Selectfield(options...)))
+		ui.Field(ui.Label(dopestrings.Default.Host.Roster.VenuePicker()), ui.Selectfield(options...)))
 }

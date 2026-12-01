@@ -1,9 +1,7 @@
-package pages
+package numbering
 
 import (
 	"testing"
-
-	"dope/dope/domain/numbering"
 )
 
 func TestParseNumberImport(t *testing.T) {
@@ -33,7 +31,7 @@ func TestSplitNumberLineSpaceFallback(t *testing.T) {
 }
 
 func TestMatchNumberImport(t *testing.T) {
-	teams := []numbering.Team{
+	teams := []Team{
 		{ID: 11, Name: "Альфа", City: "Москва"},
 		{ID: 22, Name: "Бета", City: "Питер"},
 		{ID: 33, Name: "Гамма", City: ""},
@@ -63,7 +61,7 @@ func TestMatchNumberImport(t *testing.T) {
 }
 
 func TestMatchNumberImportNoDoubleAssign(t *testing.T) {
-	teams := []numbering.Team{
+	teams := []Team{
 		{ID: 11, Name: "Альфа"},
 		{ID: 22, Name: "Бета"},
 	}
