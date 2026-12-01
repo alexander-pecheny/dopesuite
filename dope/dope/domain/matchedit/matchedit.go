@@ -23,7 +23,6 @@ import (
 	"dope/dope/domain/games"
 	"dope/dope/domain/matchops"
 	"dope/dope/domain/resolver"
-	"dope/dope/domain/rooms"
 	"dope/dope/domain/scoring"
 	"dope/dope/platform/metrics"
 	"dope/dope/platform/util"
@@ -80,13 +79,6 @@ func FinishTx(ctx context.Context, tx *sql.Tx, matchID int64, finished bool) err
 	}
 	_, err := tx.ExecContext(ctx, `update matches set status = ? where id = ?`, status, matchID)
 	return err
-}
-
-// SetVenueTx moves a match to another of its game's venues, by number or by
-// the fest's room, with its own hosts when hosts is given
-// (rooms.SetBoutVenueTx). It returns the venue the match now sits at.
-func SetVenueTx(ctx context.Context, tx *sql.Tx, scope core.FestScope, matchID int64, number int, room string, hosts *string) (int, error) {
-	return rooms.SetBoutVenueTx(ctx, tx, scope.FestID, scope.GameID, matchID, number, room, hosts)
 }
 
 // Change is what a set of edits did to one match: which match, and the

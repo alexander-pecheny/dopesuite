@@ -45,6 +45,7 @@ import (
 	"dope/dope/domain/core"
 	"dope/dope/domain/edit"
 	"dope/dope/domain/matchedit"
+	"dope/dope/domain/rooms"
 	"dope/dope/platform/metrics"
 	"dope/dope/platform/realtime"
 	"dope/dope/platform/util"
@@ -631,7 +632,7 @@ func (b *Batcher) applyMatchFinishTx(ctx context.Context, tx *sql.Tx, job *editJ
 }
 
 func (b *Batcher) applyMatchVenueTx(ctx context.Context, tx *sql.Tx, job *editJob) (int, error) {
-	return matchedit.SetVenueTx(ctx, tx, job.scope, job.matchID, job.venue, job.room, job.hosts)
+	return rooms.SetBoutVenueTx(ctx, tx, job.scope.FestID, job.scope.GameID, job.matchID, job.venue, job.room, job.hosts)
 }
 
 // recomputeTouched settles every match the window changed (matchedit.SettleTx),

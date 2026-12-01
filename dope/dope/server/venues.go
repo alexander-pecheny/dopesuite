@@ -50,12 +50,6 @@ type venueMapRequest struct {
 	Venues []rooms.VenueEdit `json:"venues"`
 }
 
-// venueLineRequest is the body of PUT …/games/{game}/venues/{n}.
-type venueLineRequest struct {
-	Room  *string `json:"room"`
-	Hosts *string `json:"hosts"`
-}
-
 func (s *server) scopedRooms(w http.ResponseWriter, r *http.Request, sc route.Scope) error {
 	page, err := s.loadRoomsPage(r.Context(), sc)
 	if err != nil {
@@ -207,11 +201,13 @@ func (s *server) scopedGameVenuePut(w http.ResponseWriter, r *http.Request, sc r
 	if err != nil || number <= 0 {
 		return route.BadRequest("bad venue number")
 	}
-	var req venueLineRequest
-	if err := route.DecodeJSON(r, &req); err != nil {
+	// The body is one line of the map; the path names its number.
+	var line rooms.VenueEdit
+	if err := route.DecodeJSON(r, &line); err != nil {
 		return err
 	}
-	if err := s.setVenueMap(r.Context(), sc.FestID, sc.GameID, []rooms.VenueEdit{{Number: number, Room: req.Room, Hosts: req.Hosts}}); err != nil {
+	line.Number = number
+	if err := s.setVenueMap(r.Context(), sc.FestID, sc.GameID, []rooms.VenueEdit{line}); err != nil {
 		return route.BadUser(err)
 	}
 	return s.scopedGameVenues(w, r, sc)
@@ -254,8 +250,12 @@ func (s *server) broadcastVenues(festID, revision int64, games []int64) {
 		}
 		s.broadcastFestView(festScope{FestID: festID, GameID: gameID}, revision)
 	}
-	s.eng.BroadcastState(festID, fmt.Sprintf("venues:%d", festID), revision, []byte(`{}`))
+	s.eng.BroadcastState(festID, venuesScopeKey(festID), revision, []byte(`{}`))
 }
+
+// venuesScopeKey is the fest's venues signal, on which the game pages read
+// their venues again.
+func venuesScopeKey(festID int64) string { return fmt.Sprintf("venues:%d", festID) }
 
 // signalVenues tells the fest's open pages to read their venues again, after
 // a write that changed a game's venues on its way (a bout moved to a room).
@@ -265,5 +265,5 @@ func (s *server) signalVenues(ctx context.Context, festID int64) {
 		log.Printf("venues signal: %v", err)
 		return
 	}
-	s.eng.BroadcastState(festID, fmt.Sprintf("venues:%d", festID), revision, []byte(`{}`))
+	s.eng.BroadcastState(festID, venuesScopeKey(festID), revision, []byte(`{}`))
 }
