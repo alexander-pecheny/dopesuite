@@ -275,9 +275,9 @@ user has to say which cells were looked at:
 | dark | screenshot | screenshot |
 
 Do that for every game type the change touches: ЭК, Личная СИ, Тройка, брейн,
-ОД, КСИ both plain and with stickers, and Мультиигры. Look at each as a
-spectator, at `/fest/…`, and, where the change affects editing, as a host at
-`/host/fest/…`.
+ОД, КСИ both plain and with stickers, and Мультиигры. Look at each at its one
+address, `/fest/…`, as a spectator (signed out, or a host with `?viewer=1`)
+and, where the change affects editing, as a host signed in.
 
 **Run the tool rather than doing this by hand: `cd dope && just matrix`.** That
 runs `scripts/matrix.py run`, which builds the working tree, seeds a fixture

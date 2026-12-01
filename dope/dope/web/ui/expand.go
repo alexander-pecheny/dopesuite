@@ -180,8 +180,8 @@ func iconSVG(name string) base.Item {
 }
 
 // expandFestgroup is the fest-list collapsible bucket (current/upcoming/past)
-// shared by the public index and the host landing: details.fest-group with the
-// chevroned summary.fest-group-title.
+// of the home page: details.fest-group with the chevroned
+// summary.fest-group-title.
 func expandFestgroup(c *base.ExpandCtx, p *base.Element) []base.Node {
 	title, _ := base.Get(p, "title")
 	attrs := []base.Attr{base.ClassAttr("fest-group")}

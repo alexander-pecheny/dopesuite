@@ -30,7 +30,7 @@ PY
 (cd $T && DOPE_DB=$PWD/work.db PORT=19680 ./dope-server > work.log 2>&1 & echo $! > work.pid)
 sleep 14
 TOKEN=$(cat $T/token); B=http://127.0.0.1:19680
-post() { curl -s -o /dev/null -w '%{http_code} ' -b "session=$TOKEN" "$@" "$B/host/fest/14/game/new"; }
+post() { curl -s -o /dev/null -w '%{http_code} ' -b "session=$TOKEN" "$@" "$B/fest/14/game/new"; }
 post --data-urlencode "game_type=si" --data-urlencode "brain_dsl=$(cat $T/si.dsl)"; echo "СИ"
 post --data-urlencode "game_type=ek" --data-urlencode "brain_dsl=$(cat $T/ek.dsl)"; echo "ЭК"
 post -d "game_type=od" -d "od_tours=6" -d "od_questions=15"; echo "ОД"

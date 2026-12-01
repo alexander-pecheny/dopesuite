@@ -116,7 +116,8 @@ type server struct {
 	envOverride map[string]string
 
 	// apiTable is the /api/fest route table (routes_api.go), built on first use;
-	// hostPages holds the /host table the same way.
+	// hostPages holds the host pages' table under /fest/ the same way, and
+	// festTable the fest and game pages (routes_fest.go).
 	apiTable      *route.Table
 	apiOnce       sync.Once
 	hostPages     *hostpages.Server
@@ -257,7 +258,7 @@ func Main() {
 	if err != nil {
 		log.Fatalf("bind %s: %v", addr, err)
 	}
-	log.Printf("listening on http://localhost%s/host and http://localhost%s/", addr, addr)
+	log.Printf("listening on http://localhost%s/", addr)
 
 	// Optional pprof on a SEPARATE localhost-only listener so it never rides the
 	// public mux/middleware (and is never reachable through Caddy in prod). Set
@@ -292,7 +293,7 @@ func Main() {
 	srv.startBot(context.Background())
 
 	httpSrv := &http.Server{
-		Handler:           securityHeaders(auditmw.ContextMiddleware(&srv.eng, webassets.Gzip(slideSessionCookie(srv.web().FinishPending(mux)), "/events", "/host-events"))),
+		Handler:           securityHeaders(auditmw.ContextMiddleware(&srv.eng, webassets.Gzip(slideSessionCookie(srv.web().FinishPending(mux)), "/events"))),
 		ReadHeaderTimeout: readHeaderTimeout,
 		// No WriteTimeout: SSE responses are intentionally long-lived.
 		IdleTimeout: idleTimeout,

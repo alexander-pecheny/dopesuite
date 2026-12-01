@@ -213,8 +213,8 @@ const mpGame = (gameInit?.scheme as {gameType?: unknown} | null | undefined)?.ga
 const mpEditor = mpGame && !viewer;
 // What this visitor may do with the Game's contested answers (the init payload): record
 // them, rule on them. Only they read the answers' text, which the document
-// leaves out. Answers are recorded on the /host page only. The jury rules on
-// either page: a juror runs no Game, so /host sends them to /fest.
+// leaves out. Answers are recorded on the host's page only. The jury rules on
+// either page: a juror runs no Game, so sees the viewer's page.
 const contestedRights = (gameInit as {contested?: {enter?: boolean; judge?: boolean; manage?: boolean}} | null | undefined)?.contested;
 const contestedEnter = !viewer && Boolean(contestedRights?.enter);
 const contestedJudge = Boolean(contestedRights?.judge);

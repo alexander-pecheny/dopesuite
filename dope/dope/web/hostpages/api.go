@@ -28,8 +28,8 @@ import (
 	"code.pecheny.me/pecheny/dopesuite/dopecore/idstr"
 )
 
-// APIRoutes adds the host pages' JSON twins to the /api table: every form on
-// /host/… has a route here that does the same thing through the same
+// APIRoutes adds the host pages' JSON twins to the /api table: every form of
+// the host pages under /fest/… has a route here that does the same thing through the same
 // function, so an agent holding an API token (ADR-0021) can do whatever an
 // organizer does by hand. The live game editing is already JSON (routes_api.go
 // in the server) and needs no twin.

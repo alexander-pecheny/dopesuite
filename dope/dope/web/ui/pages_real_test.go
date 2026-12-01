@@ -18,7 +18,7 @@ func TestRealPages(t *testing.T) {
 		PagesDir:  "../assets/ui",
 		StaticDir: "../assets/static",
 		Pages:     8,
-		Provided:  map[string][]byte{"login": kit.LoginPage("Вход · Фест", "/host")},
+		Provided:  map[string][]byte{"login": kit.LoginPage("Вход · Фест", "/")},
 		LoadBearing: map[string][]string{
 			"":       {"host-actions"},
 			"login":  {"host-top", "<h1>"},

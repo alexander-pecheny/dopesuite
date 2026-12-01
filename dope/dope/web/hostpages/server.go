@@ -1,8 +1,8 @@
-// Package hostpages holds the server-rendered host-UI page handlers (the host
-// landing/dashboard, game settings, roster, and fest-game helpers). It is the
-// host-only slice carved out of package pages: handlers reach the service core
-// only through pages.Host (the same interface package pages defines), so this
-// presentation layer never imports the server package. The server constructs a
+// Package hostpages holds the server-rendered page handlers (the home page,
+// the fest dashboard and public page, game settings, roster, and fest-game
+// helpers). Handlers reach the service core only through pages.Host (the
+// interface package pages defines), so this presentation layer never imports
+// the server package. The server constructs a
 // *hostpages.Server by wrapping itself (hostpages.New(s)) and dispatches into
 // it; hostpages never dispatches back, so there is no import cycle.
 //

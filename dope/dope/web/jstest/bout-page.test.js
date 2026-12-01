@@ -15,7 +15,7 @@ globalThis.window = {
   clearTimeout() {},
   setInterval() { return 0; },
   addEventListener() {},
-  location: {pathname: "/host/fest/f/game/g/", hash: "", search: "", reload() {}},
+  location: {pathname: "/fest/f/game/g/", hash: "", search: "", reload() {}},
   history: {replaceState(_state, _title, url) { window.location.hash = url.includes("#") ? url.slice(url.indexOf("#")) : ""; }},
 };
 globalThis.history = window.history;

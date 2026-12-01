@@ -32,7 +32,7 @@ func ContextMiddleware(eng *core.Engine, next http.Handler) http.Handler {
 		// Load gauges for static mode (see static_mode.go). Exclude long-lived SSE
 		// (would pin inFlight) and already-cheap static assets so the counts track
 		// the page/API request rate the auto-trigger cares about.
-		if p := r.URL.Path; p != "/events" && p != "/host-events" && !strings.HasPrefix(p, "/static/") {
+		if p := r.URL.Path; p != "/events" && !strings.HasPrefix(p, "/static/") {
 			eng.ReqRate.Add(1)
 			eng.InFlight.Add(1)
 			defer eng.InFlight.Add(-1)
@@ -54,7 +54,7 @@ func ContextMiddleware(eng *core.Engine, next http.Handler) http.Handler {
 }
 
 // auditFestIDFromPath resolves the fest a mutating request targets from its URL
-// path, covering the three fest-scoped prefixes. Returns 0 when the path is not
+// path, covering the two fest-scoped prefixes (/api/fest/ and /fest/). Returns 0 when the path is not
 // fest-scoped or the ref doesn't resolve (those mutations get a null fest_id and
 // are never touched by a fest-scoped revert).
 func auditFestIDFromPath(eng *core.Engine, ctx context.Context, path string) int64 {
@@ -65,8 +65,6 @@ func auditFestIDFromPath(eng *core.Engine, ctx context.Context, path string) int
 	switch {
 	case strings.HasPrefix(path, "/api/fest/"):
 		rest = strings.TrimPrefix(path, "/api/fest/")
-	case strings.HasPrefix(path, "/host/fest/"):
-		rest = strings.TrimPrefix(path, "/host/fest/")
 	case strings.HasPrefix(path, "/fest/"):
 		rest = strings.TrimPrefix(path, "/fest/")
 	default:

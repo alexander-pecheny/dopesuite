@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 // only ever asks for pathname/search/hash/href and only ever calls
 // history.replaceState, so the whole address bar is one string.
 const listeners = {hashchange: [], popstate: []};
-let href = "http://x/host/fest/1/game/od";
+let href = "http://x/fest/1/game/od";
 
 function assign(next) {
   href = new URL(next, "http://x").href;
