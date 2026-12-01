@@ -158,21 +158,21 @@ func TestSameOriginOnUnsafeMethods(t *testing.T) {
 func TestGamePagePath(t *testing.T) {
 	cases := []struct {
 		parts []string
-		host  bool
 		want  bool
 	}{
-		{[]string{"game", "g"}, false, true},
-		{[]string{"game", "g", "venues"}, false, true},
-		{[]string{"game", "g", "seed-import"}, false, false},
-		{[]string{"game", "g", "seed-import"}, true, true},
-		{[]string{"game", "g", "stage", "s1"}, false, true},
-		{[]string{"game", "g", "stage"}, false, false},
-		{[]string{"game", ""}, true, false},
-		{[]string{"team", "g"}, true, false},
+		{[]string{"game", "g"}, true},
+		{[]string{"game", "g", "venues"}, true},
+		{[]string{"game", "g", "seed-import"}, true},
+		{[]string{"game", "g", "entrants"}, true},
+		{[]string{"game", "g", "entrants", "x"}, false},
+		{[]string{"game", "g", "stage", "s1"}, true},
+		{[]string{"game", "g", "stage"}, false},
+		{[]string{"game", ""}, false},
+		{[]string{"team", "g"}, false},
 	}
 	for _, c := range cases {
-		if got := GamePagePath(c.parts, c.host); got != c.want {
-			t.Errorf("%v host=%v: %v", c.parts, c.host, got)
+		if got := GamePagePath(c.parts); got != c.want {
+			t.Errorf("%v: %v", c.parts, got)
 		}
 	}
 }

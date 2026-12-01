@@ -393,9 +393,10 @@ const (
 )
 
 // GamePagePath says whether parts (after the fest: "game", the game ref, then
-// the view) name a game page: the game itself; venues, stats, roster, and for
-// hosts seed-import; matches/{code} and stage/{code}.
-func GamePagePath(parts []string, host bool) bool {
+// the view) name a game page: the game itself; venues, stats, roster,
+// entrants and seed-import; matches/{code} and stage/{code}. The page itself
+// shows a tab only to whoever may see it.
+func GamePagePath(parts []string) bool {
 	if len(parts) < 2 || parts[0] != "game" || parts[1] == "" {
 		return false
 	}
@@ -403,10 +404,8 @@ func GamePagePath(parts []string, host bool) bool {
 		return true
 	}
 	switch parts[2] {
-	case "venues", "stats", "roster":
+	case "venues", "stats", "roster", "entrants", "seed-import":
 		return len(parts) == gameTabPathLen
-	case "entrants", "seed-import":
-		return host && len(parts) == gameTabPathLen
 	case "matches", "stage":
 		return len(parts) == gameItemPathLen && parts[3] != ""
 	}
@@ -436,7 +435,7 @@ func GamePageTarget(parts []string) (suffix string, ok bool) {
 }
 
 // RedirectToGamePage sends an old game sub-path (GamePageTarget) to the game
-// page under prefix ("/fest/x" or "/fest/x"), keeping the lockdown's
+// page under prefix ("/fest/x"), keeping the lockdown's
 // /static handle.
 func RedirectToGamePage(w http.ResponseWriter, r *http.Request, prefix string, parts []string, static bool) bool {
 	suffix, ok := GamePageTarget(parts)

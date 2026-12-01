@@ -46,6 +46,20 @@ func TestAFestHasOneAddress(t *testing.T) {
 			t.Errorf("%s: %d → %q, want 308 → %q", path, w.Code, w.Header().Get("Location"), want)
 		}
 	}
+	// An old host-only tab of a game page lands on that tab of the one page,
+	// signed in or not: the page shows the tab only to whoever may see it.
+	for _, cookie := range []string{token, ""} {
+		w := get("/host/fest/one-address/game/g/entrants", cookie)
+		if w.Code != http.StatusPermanentRedirect || w.Header().Get("Location") != "/fest/one-address/game/g/entrants" {
+			t.Fatalf("/host/…/entrants: %d → %q", w.Code, w.Header().Get("Location"))
+		}
+		for _, tab := range []string{"entrants", "seed-import"} {
+			w = get("/fest/one-address/game/g/"+tab, cookie)
+			if w.Code != http.StatusFound || w.Header().Get("Location") != "/fest/one-address/game/g/#entrants" {
+				t.Errorf("/fest/…/game/g/%s: %d → %q, want 302 → the game's #entrants", tab, w.Code, w.Header().Get("Location"))
+			}
+		}
+	}
 	dash := get(fmt.Sprintf("/fest/%d", festID), token).Body.String()
 	if !strings.Contains(dash, `action="/fest/one-address"`) || !strings.Contains(dash, `href="/fest/one-address?viewer=1"`) {
 		t.Fatalf("an organizer's fest page is not the dashboard with the switch: %s", dash)

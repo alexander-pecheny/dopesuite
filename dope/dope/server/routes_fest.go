@@ -70,7 +70,7 @@ func (s *server) viewerGamePage(w http.ResponseWriter, r *http.Request, sc route
 		gameexport.HandleScopedGameExport(s, w, r, sc.FestID, gameID)
 		return nil
 	}
-	if !route.GamePagePath(parts, false) {
+	if !route.GamePagePath(parts) {
 		return route.NotFound
 	}
 	if route.RedirectToGamePage(w, r, "/fest/"+r.PathValue("fest"), parts, forceStatic) {
