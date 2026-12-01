@@ -10,7 +10,6 @@ import (
 
 	"dope/dope/domain/core"
 	"dope/dope/domain/festops"
-	"dope/dope/domain/games"
 	"dope/dope/web/route"
 	dopeui "dope/dope/web/ui"
 	dopestrings "dope/i18nstrings"
@@ -28,26 +27,6 @@ import (
 type ToursSource struct {
 	Tours    []int `json:"tours,omitempty"`
 	FromSite bool  `json:"from_site,omitempty"`
-}
-
-// gameTours is the settings page's tours block: the Game's tours.
-type gameTours struct {
-	Tours []int
-}
-
-// loadGameTours reads the tours block; nil for a format whose tours do not
-// change after creation.
-func loadGameTours(ctx context.Context, db *sql.DB, festID, gameID int64) (*gameTours, error) {
-	var gameType, scheme string
-	err := db.QueryRowContext(ctx, `
-select game_type, coalesce(scheme_json, '') from games where id = ? and fest_id = ?`, gameID, festID).Scan(&gameType, &scheme)
-	if err != nil {
-		return nil, err
-	}
-	if _, ok := games.As[games.Retourer](gameType); !ok {
-		return nil, nil
-	}
-	return &gameTours{Tours: games.ParseTourComp(scheme)}, nil
 }
 
 // formatTours writes tours as the field shows them: "15 15 15".
@@ -72,8 +51,8 @@ func parseTours(text string) []int {
 
 // toursField is the settings form's tours. The form's other button,
 // toursFromSiteButton, saves the form with the fest's tournament's tours.
-func toursField(t gameTours) dopeui.Item {
-	return dopeui.Field(dopeui.Label(dopestrings.Default.Host.Games.ToursLabel()), dopeui.Textfield(dopeui.Name("tours"), dopeui.Value(formatTours(t.Tours))))
+func toursField(tours []int) dopeui.Item {
+	return dopeui.Field(dopeui.Label(dopestrings.Default.Host.Games.ToursLabel()), dopeui.Textfield(dopeui.Name("tours"), dopeui.Value(formatTours(tours))))
 }
 
 func toursFromSiteButton() dopeui.Item {

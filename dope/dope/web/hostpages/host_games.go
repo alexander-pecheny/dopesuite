@@ -14,7 +14,6 @@ import (
 	"strconv"
 	"strings"
 
-	"dope/dope/domain/contested"
 	"dope/dope/domain/core"
 	"dope/dope/domain/gamebuild"
 	"dope/dope/domain/games"
@@ -51,35 +50,11 @@ const (
 )
 
 type hostGameSettingsData struct {
-	Fest      view.HostFest
-	Game      PublicFestGame
-	Slug      string
-	Error     string
-	SchemeDSL string
-	HasDSL    bool
-	// Pasted says the Game's format has a scheme but the Game has none: it
-	// was pasted as JSON before every bracket Game needed one.
-	Pasted bool
-	// Divisions is every division the game's teams offer, Hidden the ones it
-	// does not show; nil Divisions draws no divisions field.
-	Divisions []string
-	Hidden    []string
-	// Ranks says the Game ranks its teams on a flat table where a Division can
-	// stand out of competition (OD), Outside the Divisions that do.
-	Ranks   bool
-	Outside []string
-	// Grid says the Game draws a grid, GridWidth its column width (0 for
-	// the default).
-	Grid      bool
-	GridWidth int
-	// Contested is whether the Game takes contested answers, nil for a format
-	// that takes none.
-	Contested *bool
-	// Tours is the tours block of a format whose tours change after
-	// creation, nil for any other.
-	Tours *gameTours
-	// Shape is a Multi game's minigames block; nil for other formats.
-	Shape *GameShape
+	Fest view.HostFest
+	// Game is the Game's settings, as stored or, after a refused save, with
+	// what the host typed over them (typedSettings).
+	Game  apiGameSettings
+	Error string
 }
 
 type hostGameCreateData struct {
@@ -562,57 +537,63 @@ func outsideDivisionsField(divisions, outside []string) []dopeui.Item {
 	}
 }
 
-// hostGameSettingsDoc builds a game's settings page: a small form to rename the
-// game and set its slug (its type is shown read-only).
+// hostGameSettingsDoc builds a game's settings page: one form with its title
+// and slug (its type shown read-only) and the settings its format takes, the
+// Divisions, the grid's width, contested answers, the scheme, the minigames
+// and the tours, saved by one button.
 func hostGameSettingsDoc(data hostGameSettingsData) *dopeui.Doc {
 	festRef := data.Fest.Ref()
+	g := data.Game
+	def := games.Get(g.Type)
+	editable := def.DSL == games.DSLEditable
 	s := dopestrings.Default
 	page := []dopeui.Item{
-		dopeui.Title(data.Game.Title + " · " + data.Fest.Title), dopeui.PagePublic,
-		dopeui.Publictopbar(pages.Trail(pages.FestCrumbs(festRef, data.Fest.Title), data.Game.Title)),
+		dopeui.Title(g.Title + " · " + data.Fest.Title), dopeui.PagePublic,
+		dopeui.Publictopbar(pages.Trail(pages.FestCrumbs(festRef, data.Fest.Title), g.Title)),
 	}
 	if data.Error != "" {
 		page = append(page, dopeui.Empty(dopeui.Text(data.Error)))
 	}
 	form := []dopeui.Item{dopeui.DirCol, dopeui.Method("post"),
-		dopeui.Action("/fest/" + festRef + "/game/" + data.Game.Ref() + "/settings"), dopeui.Autocomplete("off"),
-		dopeui.Field(dopeui.Label(s.Host.Games.TypeLabel()), dopeui.Textfield(dopeui.Value(data.Game.Type), dopeui.Disabled())),
-		dopeui.Field(dopeui.Label(s.Host.Games.TitleLabel()), dopeui.Textfield(dopeui.Name("title"), dopeui.Value(data.Game.Title), dopeui.Required())),
-		dopeui.Field(dopeui.Label(s.Host.Games.SlugLabel()), dopeui.Textfield(dopeui.Name("slug"), dopeui.Value(data.Slug), dopeui.Pattern("[a-z0-9-]+"))),
+		dopeui.Action("/fest/" + festRef + "/game/" + cmp.Or(g.Slug, idstr.Format(g.ID)) + "/settings"), dopeui.Autocomplete("off"),
+		dopeui.Field(dopeui.Label(s.Host.Games.TypeLabel()), dopeui.Textfield(dopeui.Value(games.Label(g.Type)), dopeui.Disabled())),
+		dopeui.Field(dopeui.Label(s.Host.Games.TitleLabel()), dopeui.Textfield(dopeui.Name("title"), dopeui.Value(g.Title), dopeui.Required())),
+		dopeui.Field(dopeui.Label(s.Host.Games.SlugLabel()), dopeui.Textfield(dopeui.Name("slug"), dopeui.Value(g.Slug), dopeui.Pattern("[a-z0-9-]+"))),
 	}
-	if len(data.Divisions) > 0 {
-		form = append(form, divisionsField(data.Divisions, data.Hidden)...)
-		if data.Ranks {
-			form = append(form, outsideDivisionsField(data.Divisions, data.Outside)...)
+	if len(g.Divisions) > 0 {
+		form = append(form, divisionsField(g.Divisions, g.HiddenDivisions)...)
+		if def.OutsideDivisions {
+			form = append(form, outsideDivisionsField(g.Divisions, g.OutsideDivisions)...)
 		}
 	}
-	if data.Grid {
+	if editable {
 		width := ""
-		if data.GridWidth > 0 {
-			width = strconv.Itoa(data.GridWidth)
+		if g.GridWidth > 0 {
+			width = strconv.Itoa(g.GridWidth)
 		}
 		form = append(form, gridWidthField(width))
 	}
-	if data.Contested != nil {
-		form = append(form, settingsSwitch("contested", *data.Contested, s.Host.Games.ContestedLabel()))
+	if g.Contested != nil {
+		form = append(form, settingsSwitch("contested", *g.Contested, s.Host.Games.ContestedLabel()))
 	}
-	if data.HasDSL {
+	// A Game with no scheme of a format that has one was pasted as JSON
+	// before every bracket Game needed a scheme.
+	if hasDSL := strings.TrimSpace(g.SchemeDSL) != ""; editable && hasDSL {
 		form = append(form,
 			dopeui.Field(dopeui.Label(s.Host.Games.SchemeLabel()),
-				dopeui.Editor(dopeui.Name("scheme_dsl"), dopeui.Rows("14"), dopeui.Spellcheck("false"), dopeui.Text(data.SchemeDSL))),
+				dopeui.Editor(dopeui.Name("scheme_dsl"), dopeui.Rows("14"), dopeui.Spellcheck("false"), dopeui.Text(g.SchemeDSL))),
 		)
-	}
-	if data.Pasted {
+	} else if editable {
 		form = append(form, dopeui.Note(dopeui.Text(s.Host.Games.SchemePastedNote())))
 	}
-	if data.Shape != nil {
-		form = append(form, shapeFields(*data.Shape)...)
+	if g.Shape != nil {
+		form = append(form, shapeFields(*g.Shape)...)
 	}
 	// One form, one save button; the tours' load from the site saves it too,
 	// and sits after the save button, which Enter in a field presses.
 	buttons := []dopeui.Item{dopeui.SpaceSM, dopeui.Wrap(), dopeui.Button(dopeui.Submit(), dopeui.Text(s.Host.Games.SaveSubmit()))}
-	if data.Tours != nil {
-		form = append(form, toursField(*data.Tours))
+	if _, ok := games.As[games.Retourer](g.Type); ok {
+		form = append(form, toursField(g.Tours))
 		buttons = append(buttons, toursFromSiteButton())
 	}
 	form = append(form, dopeui.Row(buttons...))
@@ -641,80 +622,34 @@ func formSwitch(form url.Values, name string) *bool {
 
 func (s *Server) renderHostGameSettings(w http.ResponseWriter, r *http.Request, festID, gameID int64, errMsg string) {
 	s.festPage(w, r, festID, func(fest view.HostFest) (*dopeui.Doc, error) {
-		var (
-			code        string
-			title       string
-			gameType    string
-			slug        sql.NullString
-			schemeDSL   string
-			hidden      string
-			outside     string
-			gridWidth   int
-			contestedOn bool
-			synch       bool
-		)
-		if err := s.h.Engine().DB.QueryRowContext(r.Context(), `
-select g.code, g.title, g.game_type, g.slug, coalesce(g.scheme_dsl, ''), coalesce(g.hidden_divisions, ''), coalesce(g.outside_divisions, ''), g.grid_width,
-  `+contested.EnabledSQL+`, f.kind = 'synch'
-from games g join fests f on f.id = g.fest_id where g.id = ? and g.fest_id = ?`, gameID, festID).
-			Scan(&code, &title, &gameType, &slug, &schemeDSL, &hidden, &outside, &gridWidth, &contestedOn, &synch); err != nil {
-			return nil, err
-		}
-		data := hostGameSettingsData{}
-		// Contested answers are a synch fest's alone.
-		if _, ok := games.As[games.Contestable](gameType); ok && synch {
-			data.Contested = &contestedOn
-		}
-		divisions, err := festops.OfferedDivisions(r.Context(), s.h.Engine().DB, festID, gameID, gameType)
+		g, err := s.loadGameSettings(r.Context(), festID, gameID)
 		if err != nil {
 			return nil, err
 		}
-		tours, err := loadGameTours(r.Context(), s.h.Engine().DB, festID, gameID)
-		if err != nil {
-			return nil, err
+		if errMsg != "" {
+			g = typedSettings(g, r.Form)
 		}
-		shape, err := s.settingsShape(r, festID, gameID, errMsg)
-		if err != nil {
-			return nil, err
-		}
-		editable := games.Get(gameType).DSL == games.DSLEditable
-		hasDSL := editable && strings.TrimSpace(schemeDSL) != ""
-		if submitted := strings.TrimSpace(r.Form.Get("scheme_dsl")); submitted != "" && errMsg != "" {
-			schemeDSL = r.Form.Get("scheme_dsl")
-		}
-		// A refused save shows the title, slug and tours as typed, not as
-		// stored.
-		if errMsg != "" && r.Form.Has("title") {
-			title, slug.String = r.Form.Get("title"), r.Form.Get("slug")
-		}
-		if errMsg != "" && tours != nil && r.Form.Has("tours") {
-			tours = &gameTours{Tours: parseTours(r.Form.Get("tours"))}
-		}
-		return hostGameSettingsDoc(hostGameSettingsData{
-			Contested: data.Contested,
-			Tours:     tours,
-			Shape:     shape,
-			Fest:      fest,
-			Game: PublicFestGame{
-				ID:    gameID,
-				Slug:  slug.String,
-				Code:  code,
-				Title: title,
-				Type:  games.Label(gameType),
-			},
-			Slug:      slug.String,
-			Error:     errMsg,
-			SchemeDSL: schemeDSL,
-			HasDSL:    hasDSL,
-			Pasted:    editable && !hasDSL,
-			Divisions: divisions,
-			Hidden:    store.ParseHiddenDivisions(hidden),
-			Ranks:     games.Get(gameType).OutsideDivisions,
-			Outside:   store.ParseHiddenDivisions(outside),
-			Grid:      editable,
-			GridWidth: gridWidth,
-		}), nil
+		return hostGameSettingsDoc(hostGameSettingsData{Fest: fest, Game: g, Error: errMsg}), nil
 	})
+}
+
+// typedSettings lays what the host typed over the Game's settings, for the
+// page a refused save draws again: the title and slug, a scheme that was
+// there to edit, the minigames and the tours, each when the form carries it.
+func typedSettings(g apiGameSettings, form url.Values) apiGameSettings {
+	if form.Has("title") {
+		g.Title, g.Slug = form.Get("title"), form.Get("slug")
+	}
+	if strings.TrimSpace(g.SchemeDSL) != "" && strings.TrimSpace(form.Get("scheme_dsl")) != "" {
+		g.SchemeDSL = form.Get("scheme_dsl")
+	}
+	if g.Shape != nil && form.Has("multi_games") {
+		g.Shape = &GameShape{Spec: form.Get("multi_games"), Sorting: form.Get("multi_sorting")}
+	}
+	if form.Has("tours") {
+		g.Tours = parseTours(form.Get("tours"))
+	}
+	return g
 }
 
 // GameSettings is what a game's settings page edits (festops.Settings).

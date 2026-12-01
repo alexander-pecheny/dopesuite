@@ -473,13 +473,13 @@ func (g apiGameSettings) settings() GameSettings {
 func (s *Server) loadGameSettings(ctx context.Context, festID, gameID int64) (apiGameSettings, error) {
 	var g apiGameSettings
 	var slug sql.NullString
-	var hidden, outside string
+	var hidden, outside, scheme string
 	var contestedOn, synch bool
 	err := s.h.Engine().DB.QueryRowContext(ctx, `
-select g.id, g.code, g.title, g.game_type, g.slug, coalesce(g.scheme_dsl, ''), coalesce(g.hidden_divisions, ''), coalesce(g.outside_divisions, ''), g.grid_width,
+select g.id, g.code, g.title, g.game_type, g.slug, coalesce(g.scheme_dsl, ''), coalesce(g.scheme_json, ''), coalesce(g.hidden_divisions, ''), coalesce(g.outside_divisions, ''), g.grid_width,
   `+contested.EnabledSQL+`, f.kind = 'synch'
 from games g join fests f on f.id = g.fest_id where g.id = ? and g.fest_id = ?`, gameID, festID).
-		Scan(&g.ID, &g.Code, &g.Title, &g.Type, &slug, &g.SchemeDSL, &hidden, &outside, &g.GridWidth, &contestedOn, &synch)
+		Scan(&g.ID, &g.Code, &g.Title, &g.Type, &slug, &g.SchemeDSL, &scheme, &hidden, &outside, &g.GridWidth, &contestedOn, &synch)
 	if err != nil {
 		return g, err
 	}
@@ -487,13 +487,12 @@ from games g join fests f on f.id = g.fest_id where g.id = ? and g.fest_id = ?`,
 	if _, ok := games.As[games.Contestable](g.Type); ok && synch {
 		g.Contested = &contestedOn
 	}
-	if tours, err := loadGameTours(ctx, s.h.Engine().DB, festID, gameID); err != nil {
-		return g, err
-	} else if tours != nil {
-		g.Tours = tours.Tours
+	if _, ok := games.As[games.Retourer](g.Type); ok {
+		g.Tours = games.ParseTourComp(scheme)
 	}
-	if g.Shape, err = loadGameShape(ctx, s.h.Engine().DB, festID, gameID); err != nil {
-		return g, err
+	if reshaper, ok := games.As[games.Reshaper](g.Type); ok {
+		spec, sorting := reshaper.Shape(scheme)
+		g.Shape = &GameShape{Spec: spec, Sorting: sorting}
 	}
 	g.Slug = slug.String
 	g.HiddenDivisions = store.ParseHiddenDivisions(hidden)
