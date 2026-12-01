@@ -30,6 +30,8 @@
 //     why the page was rendered — the roster import's reconcile is one.
 //   - [data-reorder="url"] on a list: its rows dragged into order by their
 //     [data-reorder-handle] (list-reorder.ts).
+//   - details.row-menu (the rowmenu primitive): an open one closes on a click
+//     outside it.
 
 import {bindReorderLists} from "./list-reorder.js";
 import {unsentEverywhere} from "./offline.js";
@@ -179,3 +181,10 @@ if (document.readyState === "loading") {
 }
 
 export {};
+
+document.addEventListener("click", (event) => {
+  const target = event.target instanceof Node ? event.target : null;
+  for (const menu of document.querySelectorAll<HTMLDetailsElement>("details.row-menu[open]")) {
+    if (!target || !menu.contains(target)) menu.open = false;
+  }
+});

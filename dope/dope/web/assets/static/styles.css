@@ -267,9 +267,72 @@ html:has(body.public .fest-group) {
   min-height: 100%;
 }
 
+/* A row's ⋯ menu (rowmenu) is for a phone; a wide screen shows its actions
+   in the row itself. */
+.row-menu {
+  position: relative;
+  display: none;
+}
+
+.row-menu > summary {
+  list-style: none;
+}
+
+.row-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.row-menu .menu-dropdown {
+  gap: var(--space-1);
+}
+
+.row-menu .menu-dropdown form,
+.row-menu .menu-dropdown .btn {
+  width: 100%;
+  min-height: var(--control-h);
+}
+
 /* a title plus three buttons can't fit a phone: the link takes its own line,
    the buttons line up beneath it */
 @media (max-width: 760px) {
+  /* A row with a ⋯ menu is one card: the handle and the link, then the
+     settings button under the link and the menu at the end. Clear and
+     delete wait in the menu, and the cards stand further apart than their
+     own lines. */
+  .list:has(> .list-action-row .row-menu) {
+    gap: var(--space-3);
+  }
+
+  .list-action-row:has(.row-menu) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+  }
+
+  .list-action-row:has(.row-menu) > .list-row {
+    grid-column: 2 / -1;
+    padding: 0;
+  }
+
+  .list-action-row:has(.row-menu) > .btn {
+    grid-column: 2;
+    justify-self: start;
+    min-height: var(--control-h);
+  }
+
+  .list-action-row:has(.row-menu) > form {
+    display: none;
+  }
+
+  .list-action-row .row-menu {
+    display: block;
+    grid-column: 3;
+  }
+
   .list-action-row {
     flex-wrap: wrap;
   }

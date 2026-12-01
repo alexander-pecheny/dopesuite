@@ -51,6 +51,7 @@ func mustApp() *base.App {
 			"palette":      expandPalette,
 			"swatchradio":  expandSwatchradio,
 			"rowmark":      expandRowmark,
+			"rowmenu":      expandRowmenu,
 			"festgroup":    expandFestgroup,
 			"pickgroup":    expandPickgroup,
 			"actionlist":   expandActionlist,

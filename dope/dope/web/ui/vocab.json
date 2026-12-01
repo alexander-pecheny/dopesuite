@@ -205,6 +205,16 @@
         }
       ],
       "children": "none"
+    },
+    {
+      "name": "rowmenu",
+      "props": [
+        {
+          "name": "label",
+          "required": true
+        }
+      ],
+      "children": "any"
     }
   ]
 }

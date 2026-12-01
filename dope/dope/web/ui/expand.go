@@ -171,6 +171,16 @@ func expandRowmark(c *base.ExpandCtx, p *base.Element) []base.Node {
 	return one(base.Inl("span", []base.Attr{base.ClassAttr("row-mark"), base.At("title", label), base.At("aria-label", label), base.At("role", "img")}, iconSVG(name)))
 }
 
+// expandRowmenu is a row's ⋯ button and the panel of actions it opens:
+// details.row-menu, whose summary is an icon button and whose panel is the
+// kit's .menu-dropdown. pageforms.ts closes it on a click outside.
+func expandRowmenu(c *base.ExpandCtx, p *base.Element) []base.Node {
+	label, _ := base.Get(p, "label")
+	summary := base.Inl("summary", []base.Attr{base.ClassAttr("action-icon"), base.At("title", label), base.At("aria-label", label)}, iconSVG("ellipsis"))
+	panel := base.El("div", []base.Attr{base.ClassAttr("menu-dropdown")}, c.Nodes(p.Block)...)
+	return one(base.El("details", []base.Attr{base.ClassAttr("row-menu")}, summary, panel))
+}
+
 // iconSVG is a named glyph as the kit draws its own, for the overlay's
 // primitives that carry one.
 func iconSVG(name string) base.Item {

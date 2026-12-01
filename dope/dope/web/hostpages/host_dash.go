@@ -171,15 +171,21 @@ func hostDashGameRow(g PublicFestGame, ref string, canManage, reorder bool, note
 			dopeui.Iconbtn(dopeui.IconGripVertical, dopeui.Label(s.Host.Dash.ReorderHandle()), dopeui.Data("reorder-handle", ""))}, row...)
 	}
 	if canManage {
-		row = append(row,
-			dopeui.Button(dopeui.Href(base+"/settings"), dopeui.Text(s.Host.Dash.SettingsBtn())),
-			dopeui.Form(dopeui.Method("post"), dopeui.Action(base+"/clear"),
-				dopeui.Data("confirm", s.Host.Dash.ClearConfirm()),
-				dopeui.Button(dopeui.Danger, dopeui.Submit(), dopeui.Text(s.Host.Dash.ClearBtn()))),
-			dopeui.Form(dopeui.Method("post"), dopeui.Action(base+"/delete"),
-				dopeui.Data("confirm", s.Host.Dash.DeleteGameConfirm()),
-				dopeui.Button(dopeui.Danger, dopeui.Submit(), dopeui.Text(s.Host.Dash.DeleteBtn()))),
-		)
+		// The clear and delete forms stand in the row on a wide screen and in
+		// the ⋯ menu on a phone (styles.css), so each is built twice.
+		danger := func() []dopeui.Item {
+			return []dopeui.Item{
+				dopeui.Form(dopeui.Method("post"), dopeui.Action(base+"/clear"),
+					dopeui.Data("confirm", s.Host.Dash.ClearConfirm()),
+					dopeui.Button(dopeui.Danger, dopeui.Submit(), dopeui.Text(s.Host.Dash.ClearBtn()))),
+				dopeui.Form(dopeui.Method("post"), dopeui.Action(base+"/delete"),
+					dopeui.Data("confirm", s.Host.Dash.DeleteGameConfirm()),
+					dopeui.Button(dopeui.Danger, dopeui.Submit(), dopeui.Text(s.Host.Dash.DeleteBtn()))),
+			}
+		}
+		row = append(row, dopeui.Button(dopeui.Href(base+"/settings"), dopeui.Text(s.Host.Dash.SettingsBtn())))
+		row = append(row, danger()...)
+		row = append(row, dopeui.Rowmenu(append([]dopeui.Item{dopeui.Label(s.Host.Dash.GameActions())}, danger()...)...))
 	}
 	return dopeui.Actionrow(row...)
 }

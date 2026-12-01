@@ -844,6 +844,7 @@ export type Strings = {
       errorSlugInvalid: (err: string) => string;
       errorSlugTaken: () => string;
       errorTitleRequired: () => string;
+      gameActions: () => string;
       gamesEmpty: () => string;
       gamesEvery: () => string;
       gamesSubhead: () => string;

@@ -1149,6 +1149,7 @@ var RU = Strings{
 			ErrorSlugInvalid:   func(err string) string { return fmt.Sprintf("Slug: %s", err) },
 			ErrorSlugTaken:     func() string { return "Slug уже занят." },
 			ErrorTitleRequired: func() string { return "Впишите название." },
+			GameActions:        func() string { return "Ещё" },
 			GamesEmpty:         func() string { return "Игр пока нет." },
 			GamesEvery:         func() string { return "все игры" },
 			GamesSubhead:       func() string { return "Игры" },

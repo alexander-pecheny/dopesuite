@@ -322,6 +322,10 @@ func Rowmark(items ...Item) *Element {
 	return base.New("rowmark", items...)
 }
 
+func Rowmenu(items ...Item) *Element {
+	return base.New("rowmenu", items...)
+}
+
 // Prop constructors.
 
 func Tabsid(v string) Attr {

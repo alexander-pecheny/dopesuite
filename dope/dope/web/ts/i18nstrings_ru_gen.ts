@@ -845,6 +845,7 @@ export const RU: Strings = {
       errorSlugInvalid: (err: string) => `Slug: ${err}`,
       errorSlugTaken: () => "Slug уже занят.",
       errorTitleRequired: () => "Впишите название.",
+      gameActions: () => "Ещё",
       gamesEmpty: () => "Игр пока нет.",
       gamesEvery: () => "все игры",
       gamesSubhead: () => "Игры",

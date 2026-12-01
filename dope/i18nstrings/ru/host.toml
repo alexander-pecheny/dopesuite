@@ -353,6 +353,8 @@ name_taken = 'Тройка «{{.name}}» уже есть. Выберите др�
 delete_seated = "Эта тройка уже играет в игре, удалить её нельзя."
 
 [dash]
+# The ⋯ button that opens a game row's clear and delete on a phone.
+game_actions = "Ещё"
 # The button beside the rating site's id: save, then load the teams.
 sync_submit = "Загрузить с турнирного сайта"
 # The fest dashboard (hostFestDashDoc): the fest-edit form, the games list, the
