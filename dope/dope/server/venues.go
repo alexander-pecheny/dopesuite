@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"slices"
 	"strconv"
 
 	"dope/dope/domain/core"
@@ -161,12 +162,13 @@ func (s *server) writeRooms(ctx context.Context, festID int64, label string, pay
 		if err := write(ctx, tx); err != nil {
 			return core.FestWrite{}, err
 		}
-		var err error
-		games, err = store.CollectRows(ctx, tx, `select distinct gv.game_id from game_venues gv join games g on g.id = gv.game_id where g.fest_id = ? and gv.room_id is not null`,
-			[]any{festID}, func(rows *sql.Rows) (int64, error) {
-				var id int64
-				return id, rows.Scan(&id)
-			})
+		uses, err := rooms.MappedGames(ctx, tx, festID)
+		games = nil
+		for _, u := range uses {
+			if !slices.Contains(games, u.Game) {
+				games = append(games, u.Game)
+			}
+		}
 		return core.FestWrite{Event: "venues:update", Payload: payload}, err
 	})
 	if err == nil {

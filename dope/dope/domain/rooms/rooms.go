@@ -39,39 +39,51 @@ type Room struct {
 	Games []string `json:"games,omitempty"`
 }
 
-// Load returns the fest's rooms in their order.
+// Load returns the fest's rooms in their order, each with the games whose
+// maps put a venue in it.
 func Load(ctx context.Context, q store.Queryer, festID int64) ([]Room, error) {
-	rooms, err := store.CollectRows(ctx, q, `
-select id, title from rooms where fest_id = ? order by position, id`, []any{festID}, func(rows *sql.Rows) (Room, error) {
-		var r Room
-		return r, rows.Scan(&r.ID, &r.Title)
-	})
+	rooms, err := loadTitles(ctx, q, festID)
 	if err != nil {
 		return nil, err
 	}
-	uses, err := store.CollectRows(ctx, q, `
-select distinct gv.room_id, g.title from game_venues gv join games g on g.id = gv.game_id
-where g.fest_id = ? and gv.room_id is not null order by g.position, g.id`, []any{festID}, func(rows *sql.Rows) (struct {
-		room  int64
-		title string
-	}, error) {
-		var u struct {
-			room  int64
-			title string
-		}
-		return u, rows.Scan(&u.room, &u.title)
-	})
+	uses, err := MappedGames(ctx, q, festID)
 	if err != nil {
 		return nil, err
 	}
 	for _, u := range uses {
 		for i := range rooms {
-			if rooms[i].ID == u.room {
-				rooms[i].Games = append(rooms[i].Games, u.title)
+			if rooms[i].ID == u.Room && !slices.Contains(rooms[i].Games, u.Title) {
+				rooms[i].Games = append(rooms[i].Games, u.Title)
 			}
 		}
 	}
 	return rooms, nil
+}
+
+// loadTitles returns the fest's rooms in their order, without their games.
+func loadTitles(ctx context.Context, q store.Queryer, festID int64) ([]Room, error) {
+	return store.CollectRows(ctx, q, `
+select id, title from rooms where fest_id = ? order by position, id`, []any{festID}, func(rows *sql.Rows) (Room, error) {
+		var r Room
+		return r, rows.Scan(&r.ID, &r.Title)
+	})
+}
+
+// MappedGame is a game whose venue map puts a venue in a room.
+type MappedGame struct {
+	Room, Game int64
+	Title      string
+}
+
+// MappedGames are the fest's rooms that a game's venue map puts a venue in,
+// with each such game, in the games' order.
+func MappedGames(ctx context.Context, q store.Queryer, festID int64) ([]MappedGame, error) {
+	return store.CollectRows(ctx, q, `
+select distinct gv.room_id, g.id, g.title from game_venues gv join games g on g.id = gv.game_id
+where g.fest_id = ? and gv.room_id is not null order by g.position, g.id`, []any{festID}, func(rows *sql.Rows) (MappedGame, error) {
+		var m MappedGame
+		return m, rows.Scan(&m.Room, &m.Game, &m.Title)
+	})
 }
 
 // CreateTx adds a room to the end of the fest's list and returns its id.
@@ -102,14 +114,15 @@ func RenameTx(ctx context.Context, tx *sql.Tx, festID, roomID int64, title strin
 // DeleteTx removes a room no game's venue is in; the refusal names the games
 // that use it.
 func DeleteTx(ctx context.Context, tx *sql.Tx, festID, roomID int64) error {
-	games, err := store.CollectRows(ctx, tx, `
-select distinct g.title from game_venues gv join games g on g.id = gv.game_id
-where gv.room_id = ? and g.fest_id = ? order by g.position, g.id`, []any{roomID, festID}, func(rows *sql.Rows) (string, error) {
-		var title string
-		return title, rows.Scan(&title)
-	})
+	uses, err := MappedGames(ctx, tx, festID)
 	if err != nil {
 		return err
+	}
+	var games []string
+	for _, u := range uses {
+		if u.Room == roomID && !slices.Contains(games, u.Title) {
+			games = append(games, u.Title)
+		}
 	}
 	if len(games) > 0 {
 		return corei18n.User(dopestrings.Default.Rooms.InUse("«" + strings.Join(games, "», «") + "»"))
@@ -139,7 +152,7 @@ func freeTitleTx(ctx context.Context, tx *sql.Tx, festID, roomID int64, title st
 	if title == "" {
 		return "", corei18n.User(dopestrings.Default.Rooms.TitleEmpty())
 	}
-	existing, err := Load(ctx, tx, festID)
+	existing, err := loadTitles(ctx, tx, festID)
 	if err != nil {
 		return "", err
 	}
@@ -159,7 +172,7 @@ func ResolveTx(ctx context.Context, q store.Queryer, festID int64, ref string) (
 	if ref == "" {
 		return 0, nil
 	}
-	existing, err := Load(ctx, q, festID)
+	existing, err := loadTitles(ctx, q, festID)
 	if err != nil {
 		return 0, err
 	}
