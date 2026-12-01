@@ -8,7 +8,6 @@ import (
 
 	"dope/dope/domain/gamebuild"
 	"dope/dope/domain/games"
-	"dope/dope/web/hostpages"
 )
 
 // КСИ seats the фест's roster under the фест's own numbers — a team is #13 in ОД
@@ -53,7 +52,7 @@ func TestFlatFormatRefusesAChosenEntrantList(t *testing.T) {
 	chosen := seedParticipants(t, db, festID, 5)
 
 	for _, gameType := range []string{games.OD, games.KSI, games.Multi} {
-		if hostpages.SeatsChosenEntrants(gameType) {
+		if games.KeepsEntrantList(gameType) {
 			t.Fatalf("%s не должен получать выбор состава на форме", gameType)
 		}
 		tx, err := db.Begin()
@@ -80,7 +79,7 @@ func TestFlatFormatRefusesAChosenEntrantList(t *testing.T) {
 func TestSchemeFormatsKeepTheEntrantPicker(t *testing.T) {
 	t.Parallel()
 	for _, gameType := range []string{games.Brain, games.SI, games.Troika, games.Hamsa, games.EK, games.ES} {
-		if !hostpages.SeatsChosenEntrants(gameType) {
+		if !games.KeepsEntrantList(gameType) {
 			t.Fatalf("%s потерял выбор состава", gameType)
 		}
 	}

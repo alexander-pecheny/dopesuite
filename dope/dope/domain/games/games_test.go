@@ -39,14 +39,14 @@ func TestPageOfEveryGameType(t *testing.T) {
 // format must add its row here, which makes whoever adds it decide each one
 // rather than inherit a zero value.
 var formatFacts = map[string]struct {
-	individual, troikas, ekBout, flat, handRoster, divisions, pasted, toursSeed bool
+	individual, troikas, flat, handRoster, divisions, pasted, toursSeed bool
 }{
 	OD:     {flat: true, divisions: true, toursSeed: true},
 	MP:     {flat: true, divisions: true, toursSeed: true},
 	KSI:    {flat: true, handRoster: true, divisions: true},
 	Brain:  {handRoster: true},
-	EK:     {ekBout: true, handRoster: true, pasted: true},
-	ES:     {ekBout: true, handRoster: true, pasted: true},
+	EK:     {handRoster: true, pasted: true},
+	ES:     {handRoster: true, pasted: true},
 	SI:     {individual: true},
 	Multi:  {flat: true, divisions: true},
 	Troika: {troikas: true},
@@ -68,8 +68,8 @@ func TestEveryFormatDeclaresItsFacts(t *testing.T) {
 			continue
 		}
 		got := struct {
-			individual, troikas, ekBout, flat, handRoster, divisions, pasted, toursSeed bool
-		}{d.Individual, d.Troikas, d.EKBout, d.Flat, d.HandRoster, d.Divisions, d.LegacyPasted, d.ToursSeed}
+			individual, troikas, flat, handRoster, divisions, pasted, toursSeed bool
+		}{d.Individual, d.Troikas, d.Flat, d.HandRoster, d.Divisions, d.LegacyPasted, d.ToursSeed}
 		if got != want {
 			t.Errorf("%s: facts %+v, want %+v", d.Code, got, want)
 		}
@@ -119,7 +119,6 @@ func TestTheFormatListsThatUsedToDisagree(t *testing.T) {
 		// tables carry no Flags.
 		{"divisions", func(d Definition) bool { return d.Divisions }, []string{OD, MP, KSI, Multi}},
 		{"individual", func(d Definition) bool { return d.Individual }, []string{SI}},
-		{"EK's bout", func(d Definition) bool { return d.EKBout }, []string{EK, ES}},
 		{"DSL refused", func(d Definition) bool { return d.DSL == DSLRefused }, []string{Multi}},
 		{"DSL edited on the settings page", func(d Definition) bool { return d.DSL == DSLEditable }, []string{Brain, EK, ES, SI, Troika, Hamsa}},
 	}

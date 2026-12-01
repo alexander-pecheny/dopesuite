@@ -101,7 +101,7 @@ here when it needs type metadata.
 
   A `Definition` carries every fact about a format's place in the fest that
   code elsewhere asks (ADR-0027): what it seats (`Individual`, `Troikas`,
-  `Flat`, which also means it keeps no entrant list), `EKBout`, `HandRoster`,
+  `Flat`, which also means it keeps no entrant list), `HandRoster`,
   `Divisions`, how it takes a DSL (`DSL`, `DefaultDSL`,
   `UpgradeDSL`, `LegacyPasted`), its `Title`, `Page` and `Init`, its
   `Results` view, its xlsx layout (`Sheets`), how the history page reads it

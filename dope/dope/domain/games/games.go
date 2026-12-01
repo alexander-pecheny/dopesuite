@@ -60,12 +60,6 @@ type Definition struct {
 	// no per-theme player cell, so the page draws it as one row where a team's
 	// takes two.
 	Page string
-	// EKBout reports whether the format plays EK's bout: twelve themes of five
-	// questions at 10..50, edited on EK's page, with a team's game roster kept
-	// in game_team_players. It is not the same
-	// fact as the Protocol's TeamBlob, which only says the document is keyed by
-	// Participant: an individual SI game has a team blob but no EK bout.
-	EKBout bool
 	// Flat reports a flat Game: one Match whose document seats the whole fest
 	// roster (or, in a friendship cup, its tables), built from the format's own
 	// knobs on the creation form. It has no way to seat a chosen few, so it
@@ -211,14 +205,6 @@ func Codes(pred func(Definition) bool) []string {
 		}
 	}
 	return out
-}
-
-// EKShaped reports whether a format plays EK's bout (Definition.EKBout). EK
-// and Erudit-Sextet differ in one thing only, how many players a team seats on
-// a theme, so the generic code that used to name EK alone asks this.
-func EKShaped(code string) bool {
-	d, ok := byCode[code]
-	return ok && d.EKBout
 }
 
 // IsIndividual reports whether the format seats players rather than teams.

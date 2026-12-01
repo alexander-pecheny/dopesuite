@@ -466,22 +466,14 @@ func settingsSections(data hostGameCreateData) []dopeui.Item {
 	return out
 }
 
-// SeatsChosenEntrants reports whether a format seats the entrant list a host
-// picked, rather than the whole fest roster: every format described by a
-// scheme, which keeps an entrant list (games.KeepsEntrantList). A flat format
-// (OD, KSI, Multi, the friendship cup) seats the whole fest roster under the
-// fest's own numbers and marks who did not play on its refusals tab, so it is
-// not offered the picker at all and refuses a chosen list rather than
-// dropping it (gamebuild.Create).
-func SeatsChosenEntrants(gameType string) bool {
-	return games.KeepsEntrantList(gameType)
-}
-
 // entrantPicker offers the fest's registry as this Game's entrant list. Ticking
 // nothing means everyone, which is what a one-game fest wants and what every
 // Game did before Games could differ. gamecreate.js reveals it for the formats
 // named in data-game-entrants and disables its boxes for the rest — a hidden
-// checkbox still posts, and a format that cannot honour one says so.
+// checkbox still posts, and a format that cannot honour one says so. Only a
+// format that keeps an entrant list (games.KeepsEntrantList) seats the ones
+// picked; a flat format seats the whole fest roster and refuses a chosen list
+// rather than dropping it (gamebuild.Create).
 func entrantPicker(data hostGameCreateData) dopeui.Item {
 	s := dopestrings.Default
 	if len(data.Entrants) == 0 {
@@ -493,7 +485,7 @@ func entrantPicker(data hostGameCreateData) dopeui.Item {
 			dopeui.Value(entrant.value()), dopeui.Text(entrant.Label)))
 	}
 	items := []dopeui.Item{dopeui.Data("game-entrants", strings.Join(games.Codes(func(d games.Definition) bool { return !d.Flat }), " "))}
-	if !SeatsChosenEntrants(data.SelectedType) {
+	if !games.KeepsEntrantList(data.SelectedType) {
 		items = append(items, dopeui.Hidden())
 	}
 	items = append(items, dopeui.Summary(dopeui.Text(s.Host.Games.EntrantsSummary())), dopeui.Col(boxes...))
@@ -914,11 +906,10 @@ type GameCreateRequest struct {
 	// StickerPlusNominal makes a stickers KSI's first tiebreaker the right
 	// answers' nominals.
 	StickerPlusNominal bool `json:"sticker_plus_nominal"`
-	// The minefield: what a wrong answer costs (0: DefaultODMinus's), the
-	// bonus for a whole tour, and the empty-tour charge.
-	MinusWrong int  `json:"minus_wrong"`
-	MinusBonus int  `json:"minus_bonus"`
-	MinusEmpty bool `json:"minus_empty"`
+	// The minefield: what a wrong answer costs (0: DefaultODMinus's) and the
+	// bonus for a whole tour.
+	MinusWrong int `json:"minus_wrong"`
+	MinusBonus int `json:"minus_bonus"`
 }
 
 // setKnobs sets the flat formats' number fields the request gives.
@@ -942,13 +933,9 @@ func (req GameCreateRequest) setKnobs(form url.Values) {
 	setIfGiven("ksis_themes", req.KSIThemes)
 	setIfGiven("mp_wrong", cmp.Or(req.MinusWrong, games.DefaultODMinus.Wrong))
 	setIfGiven("mp_bonus", req.MinusBonus)
-	setIfTrue := func(key string, v bool) {
-		if v {
-			form.Set(key, "1")
-		}
+	if req.StickerPlusNominal {
+		form.Set("ksis_plus_nominal", "1")
 	}
-	setIfTrue("mp_empty", req.MinusEmpty)
-	setIfTrue("ksis_plus_nominal", req.StickerPlusNominal)
 }
 
 func (req GameCreateRequest) form() url.Values {

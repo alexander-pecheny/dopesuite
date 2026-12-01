@@ -36,7 +36,7 @@ func TestAMinefieldTakesItsToursFromTheRatingSite(t *testing.T) {
 	}
 
 	code, body := api(http.MethodPost, "/games", map[string]any{
-		"game_type": "mp", "rating_tournament": 12345, "minus_wrong": 3, "minus_bonus": 3, "minus_empty": true})
+		"game_type": "mp", "rating_tournament": 12345, "minus_wrong": 3, "minus_bonus": 3})
 	if code != http.StatusOK {
 		t.Fatalf("create: %d %s", code, body)
 	}

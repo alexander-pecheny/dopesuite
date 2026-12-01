@@ -32,9 +32,6 @@ func TestEveryFormatHasAProtocolThatAgreesWithIt(t *testing.T) {
 		if metric := store.ScoreMetric(d.Code); metric != "" && !slices.Contains(p.Metrics(nil), metric) {
 			t.Errorf("%s: score metric %q is not one the Protocol measures", d.Code, metric)
 		}
-		if d.EKBout != p.TeamBlob() && d.Code != SI {
-			t.Errorf("%s: EKBout %v, TeamBlob %v", d.Code, d.EKBout, p.TeamBlob())
-		}
 	}
 }
 

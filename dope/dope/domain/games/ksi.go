@@ -51,21 +51,12 @@ func KSIParticipantDeclined(declined map[string]bool, p KSIParticipant) bool {
 	return key != "" && declined[key]
 }
 
-// KSIEmptyGameJSON builds the pristine scheme/state for a KSI game. Shared by
-// game creation and the clear-to-pristine path.
-func KSIEmptyGameJSON(slug, title string, themesCount int) ([]byte, []byte) {
-	return ksiEmptyGameJSON(slug, title, themesCount, nil)
-}
-
-// KSIStickersEmptyGameJSON builds a pristine KSI game that carries a sticker
-// configuration in its scheme — the "KSI with stickers" variant. The state is
-// identical to a plain KSI game (per-team sticker choices live on the free-form
-// state blob and are filled in live); only the scheme gains the `stickers` key.
-func KSIStickersEmptyGameJSON(slug, title string, themesCount int, stickers json.RawMessage) ([]byte, []byte) {
-	return ksiEmptyGameJSON(slug, title, themesCount, stickers)
-}
-
-func ksiEmptyGameJSON(slug, title string, themesCount int, stickers json.RawMessage) ([]byte, []byte) {
+// KSIEmptyGameJSON builds the pristine scheme/state for a KSI game, for its
+// creation and its clear. A "KSI with stickers" game carries its sticker
+// configuration in the scheme's `stickers` key; its state is a plain KSI
+// game's (per-team sticker choices live on the free-form state blob and are
+// filled in live).
+func KSIEmptyGameJSON(slug, title string, themesCount int, stickers json.RawMessage) ([]byte, []byte) {
 	themes := make([]map[string]any, themesCount)
 	for i := range themes {
 		themes[i] = map[string]any{"answers": [][]string{}}
@@ -204,55 +195,6 @@ func KSIStickerMarkValue(stickerID, mark string, value int) int {
 			return 0
 		}
 	}
-}
-
-// SIThemeCount is individual SI's usual match: eight themes. The regulation
-// varies it by round (six early, twelve in the grand final), so a game's
-// scheme overrides it — this is only the default.
-const SIThemeCount = 8
-
-// SIThemeQuestions is how many questions an SI theme has.
-const SIThemeQuestions = 5
-
-// siEmptyThemes is an SI state's themes with every answer blank.
-func siEmptyThemes(themesCount, participants int) []map[string]any {
-	themes := make([]map[string]any, themesCount)
-	for i := range themes {
-		answers := make([][]string, participants)
-		for p := range answers {
-			answers[p] = make([]string, SIThemeQuestions)
-		}
-		themes[i] = map[string]any{"answers": answers}
-	}
-	return themes
-}
-
-// SIEmptyGameJSON builds the pristine scheme/state for an individual SI
-// match: the same themes × participants grid as KSI, sized for the players
-// at one table.
-func SIEmptyGameJSON(slug, title string, themesCount, participants int) ([]byte, []byte) {
-	if themesCount <= 0 {
-		themesCount = SIThemeCount
-	}
-	seats := make([]map[string]any, participants)
-	for i := range seats {
-		seats[i] = map[string]any{"number": i + 1, "name": ""}
-	}
-	themes := siEmptyThemes(themesCount, participants)
-	schemeJSON := []byte(mustJSON(map[string]any{
-		"schemaVersion": 2,
-		"slug":          slug,
-		"title":         title,
-		"gameType":      SI,
-		"participants":  seats,
-		"themes":        themesCount,
-	}))
-	stateJSON := []byte(mustJSON(map[string]any{
-		"participants": seats,
-		"themes":       themes,
-		"finished":     false,
-	}))
-	return schemeJSON, stateJSON
 }
 
 // ParseKSIParticipants decodes a participants array tolerating both the current

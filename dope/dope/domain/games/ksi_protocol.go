@@ -49,12 +49,7 @@ func (ksi) EmptyState(cfg json.RawMessage) (json.RawMessage, error) {
 	if conf.Themes <= 0 {
 		conf.Themes = KSIThemeCount
 	}
-	var stateJSON []byte
-	if len(conf.Stickers) > 0 {
-		_, stateJSON = KSIStickersEmptyGameJSON("", "", conf.Themes, conf.Stickers)
-	} else {
-		_, stateJSON = KSIEmptyGameJSON("", "", conf.Themes)
-	}
+	_, stateJSON := KSIEmptyGameJSON("", "", conf.Themes, conf.Stickers)
 	return stateJSON, nil
 }
 
@@ -143,7 +138,7 @@ func (ksi) Score(cfg, stateJSON json.RawMessage) ([]structure.SlotOutcome, error
 // A KSI's themes, and its stickers block, which a clear keeps so a stickers
 // game stays one. A stored scheme with no themes is read as twenty.
 func (ksi) PristineGame(slug, title string, shape Shape) ([]byte, []byte, error) {
-	scheme, state := KSIStickersEmptyGameJSON(slug, title, shape.Themes, shape.Stickers)
+	scheme, state := KSIEmptyGameJSON(slug, title, shape.Themes, shape.Stickers)
 	return scheme, state, nil
 }
 
