@@ -48,22 +48,7 @@ func TestAFlatGameKeepsASeparateTeamList(t *testing.T) {
 	if _, err := db.Exec(`update fest_teams set hand = 1 where fest_id = ?`, festID); err != nil {
 		t.Fatal(err)
 	}
-	api := func(method, path string, body any) (int, string) {
-		t.Helper()
-		resp := scopedAPIRequest(t, srv, method, fmt.Sprintf("/api/fest/%d%s", festID, path), body, token)
-		return resp.Code, resp.Body.String()
-	}
-	create := func() int64 {
-		t.Helper()
-		code, body := api(http.MethodPost, "/games", map[string]any{"game_type": "od", "od_tours": 1, "od_questions": 3})
-		var game struct {
-			ID int64 `json:"id"`
-		}
-		if code != http.StatusOK || json.Unmarshal([]byte(body), &game) != nil {
-			t.Fatalf("create: %d %s", code, body)
-		}
-		return game.ID
-	}
+	api := festAPI(t, srv, festID, token)
 	teamsOf := func(method string, gameID int64, path string, body any) gameTeamsView {
 		t.Helper()
 		code, out := api(method, fmt.Sprintf("/games/%d/teams%s", gameID, path), body)
@@ -100,7 +85,7 @@ func TestAFlatGameKeepsASeparateTeamList(t *testing.T) {
 	}
 	all := []string{"Участник 1", "Участник 2", "Участник 3"}
 
-	game, follower := create(), create()
+	game, follower := createODGame(t, api), createODGame(t, api)
 	if got := teamsOf(http.MethodGet, game, "", nil); got.Own || !slices.Equal(ownNames(got.Teams), all) {
 		t.Fatalf("a new game: %+v", got)
 	}
@@ -202,19 +187,9 @@ func TestASeparateListRenumberedKeepsEachTeamItself(t *testing.T) {
 	token := createTestSession(t, srv, systemUserID(t, db))
 	festID := newFest(t, db, "own-renumbered", "Фест", systemUserID(t, db))
 	seedFestTeams(t, db, festID, 3)
-	api := func(method, path string, body any) (int, string) {
-		t.Helper()
-		resp := scopedAPIRequest(t, srv, method, fmt.Sprintf("/api/fest/%d%s", festID, path), body, token)
-		return resp.Code, resp.Body.String()
-	}
-	code, body := api(http.MethodPost, "/games", map[string]any{"game_type": "od", "od_tours": 1, "od_questions": 3})
-	var game struct {
-		ID int64 `json:"id"`
-	}
-	if code != http.StatusOK || json.Unmarshal([]byte(body), &game) != nil {
-		t.Fatalf("create: %d %s", code, body)
-	}
-	code, body = api(http.MethodPut, fmt.Sprintf("/games/%d/teams", game.ID), map[string]any{"own": true})
+	api := festAPI(t, srv, festID, token)
+	gameID := createODGame(t, api)
+	code, body := api(http.MethodPut, fmt.Sprintf("/games/%d/teams", gameID), map[string]any{"own": true})
 	var got gameTeamsView
 	if code != http.StatusOK || json.Unmarshal([]byte(body), &got) != nil {
 		t.Fatalf("separate list: %d %s", code, body)
@@ -224,10 +199,10 @@ func TestASeparateListRenumberedKeepsEachTeamItself(t *testing.T) {
 		list[i].Prev = list[i].Number
 	}
 	list[0].Number, list[1].Number = 2, 1
-	if code, body := api(http.MethodPut, fmt.Sprintf("/games/%d/teams/list", game.ID), map[string]any{"teams": list}); code != http.StatusOK {
+	if code, body := api(http.MethodPut, fmt.Sprintf("/games/%d/teams/list", gameID), map[string]any{"teams": list}); code != http.StatusOK {
 		t.Fatalf("renumber: %d %s", code, body)
 	}
-	if code, body := api(http.MethodPatch, fmt.Sprintf("/games/%d/state", game.ID), map[string]any{"ops": []map[string]any{
+	if code, body := api(http.MethodPatch, fmt.Sprintf("/games/%d/state", gameID), map[string]any{"ops": []map[string]any{
 		{"op": "set", "path": []any{"entries", 0, 0}, "value": 2},
 		{"op": "set", "path": []any{"completed", 0}, "value": true},
 	}}); code != http.StatusOK {
@@ -237,7 +212,7 @@ func TestASeparateListRenumberedKeepsEachTeamItself(t *testing.T) {
 	var first string
 	if err := db.QueryRow(`
 select p.name from stage_standings st join stages s on s.id = st.stage_id join participants p on p.id = st.participant_id
-where s.game_id = ? and st.rank = 1`, game.ID).Scan(&first); err != nil {
+where s.game_id = ? and st.rank = 1`, gameID).Scan(&first); err != nil {
 		t.Fatal(err)
 	}
 	if first != "Участник 1" {
@@ -245,7 +220,7 @@ where s.game_id = ? and st.rank = 1`, game.ID).Scan(&first); err != nil {
 	}
 	numbers := map[string]int64{}
 	rows, err := db.Query(`
-select p.name, gp.number from game_participants gp join participants p on p.id = gp.participant_id where gp.game_id = ?`, game.ID)
+select p.name, gp.number from game_participants gp join participants p on p.id = gp.participant_id where gp.game_id = ?`, gameID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -262,7 +237,7 @@ select p.name, gp.number from game_participants gp join participants p on p.id =
 		t.Errorf("the game's numbers: %v", numbers)
 	}
 	var renamed int
-	if err := db.QueryRow(`select count(*) from game_team_names where game_id = ?`, game.ID).Scan(&renamed); err != nil {
+	if err := db.QueryRow(`select count(*) from game_team_names where game_id = ?`, gameID).Scan(&renamed); err != nil {
 		t.Fatal(err)
 	}
 	if renamed != 0 {
@@ -341,22 +316,7 @@ func TestAGameFollowsAnotherWithOverrides(t *testing.T) {
 	if _, err := db.Exec(`update fest_teams set hand = 1 where fest_id = ?`, festID); err != nil {
 		t.Fatal(err)
 	}
-	api := func(method, path string, body any) (int, string) {
-		t.Helper()
-		resp := scopedAPIRequest(t, srv, method, fmt.Sprintf("/api/fest/%d%s", festID, path), body, token)
-		return resp.Code, resp.Body.String()
-	}
-	create := func() int64 {
-		t.Helper()
-		code, body := api(http.MethodPost, "/games", map[string]any{"game_type": "od", "od_tours": 1, "od_questions": 3})
-		var game struct {
-			ID int64 `json:"id"`
-		}
-		if code != http.StatusOK || json.Unmarshal([]byte(body), &game) != nil {
-			t.Fatalf("create: %d %s", code, body)
-		}
-		return game.ID
-	}
+	api := festAPI(t, srv, festID, token)
 	type tab struct {
 		gameTeamsView
 		From      int64             `json:"from"`
@@ -416,7 +376,7 @@ func TestAGameFollowsAnotherWithOverrides(t *testing.T) {
 		}
 	}
 
-	a, b, c := create(), create(), create()
+	a, b, c := createODGame(t, api), createODGame(t, api), createODGame(t, api)
 	write(http.MethodPut, b, "", map[string]any{"from": a})
 	write(http.MethodPut, c, "", map[string]any{"from": b})
 	refused(http.MethodPut, a, "", map[string]any{"from": c})
@@ -493,18 +453,8 @@ func TestAnEmptyTeamListIsAnArray(t *testing.T) {
 	db := srv.Eng().DB
 	token := createTestSession(t, srv, systemUserID(t, db))
 	festID := newFest(t, db, "empty-teams", "Фест", systemUserID(t, db))
-	api := func(method, path string, body any) (int, string) {
-		t.Helper()
-		resp := scopedAPIRequest(t, srv, method, fmt.Sprintf("/api/fest/%d%s", festID, path), body, token)
-		return resp.Code, resp.Body.String()
-	}
-	code, body := api(http.MethodPost, "/games", map[string]any{"game_type": "od", "od_tours": 1, "od_questions": 3})
-	var game struct {
-		ID int64 `json:"id"`
-	}
-	if code != http.StatusOK || json.Unmarshal([]byte(body), &game) != nil {
-		t.Fatalf("create: %d %s", code, body)
-	}
+	api := festAPI(t, srv, festID, token)
+	gameID := createODGame(t, api)
 	for _, step := range []struct {
 		method, path string
 		body         any
@@ -514,7 +464,7 @@ func TestAnEmptyTeamListIsAnArray(t *testing.T) {
 		{http.MethodPut, "/list", map[string]any{"teams": []any{}}},
 		{http.MethodGet, "", nil},
 	} {
-		code, out := api(step.method, fmt.Sprintf("/games/%d/teams%s", game.ID, step.path), step.body)
+		code, out := api(step.method, fmt.Sprintf("/games/%d/teams%s", gameID, step.path), step.body)
 		var raw map[string]json.RawMessage
 		if code != http.StatusOK || json.Unmarshal([]byte(out), &raw) != nil || string(raw["teams"]) != "[]" {
 			t.Fatalf("%s teams%s: %d %s", step.method, step.path, code, out)

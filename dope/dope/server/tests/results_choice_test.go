@@ -19,22 +19,7 @@ func TestARenumberingAsksWhereResultsGo(t *testing.T) {
 	token := createTestSession(t, srv, systemUserID(t, db))
 	festID := newFest(t, db, "results-choice", "Фест", systemUserID(t, db))
 	seedFestTeams(t, db, festID, 3)
-	api := func(method, path string, body any) (int, string) {
-		t.Helper()
-		resp := scopedAPIRequest(t, srv, method, fmt.Sprintf("/api/fest/%d%s", festID, path), body, token)
-		return resp.Code, resp.Body.String()
-	}
-	create := func(body map[string]any) int64 {
-		t.Helper()
-		code, out := api(http.MethodPost, "/games", body)
-		var game struct {
-			ID int64 `json:"id"`
-		}
-		if code != http.StatusOK || json.Unmarshal([]byte(out), &game) != nil {
-			t.Fatalf("create: %d %s", code, out)
-		}
-		return game.ID
-	}
+	api := festAPI(t, srv, festID, token)
 	type team struct {
 		Key    string `json:"key"`
 		Number int64  `json:"number"`
@@ -92,7 +77,7 @@ func TestARenumberingAsksWhereResultsGo(t *testing.T) {
 
 	// OD: team 1 answers question 1, team 2 nothing.
 	odGame := func() int64 {
-		id := create(map[string]any{"game_type": "od", "od_tours": 1, "od_questions": 3})
+		id := createODGame(t, api)
 		patch(id, map[string]any{"op": "set", "path": []any{"entries", 0, 0}, "value": 1},
 			map[string]any{"op": "set", "path": []any{"completed", 0}, "value": true})
 		return id
@@ -113,7 +98,7 @@ func TestARenumberingAsksWhereResultsGo(t *testing.T) {
 
 	// KSI: the first row (team 1) answers.
 	ksiGame := func() int64 {
-		id := create(map[string]any{"game_type": "ksi", "ksi_themes": 2})
+		id := createGame(t, api, map[string]any{"game_type": "ksi", "ksi_themes": 2})
 		patch(id, map[string]any{"op": "set", "path": []any{"themes", 0, "answers", 0, 0}, "value": "right"})
 		return id
 	}
@@ -151,7 +136,7 @@ func TestARenumberingAsksWhereResultsGo(t *testing.T) {
 	}
 
 	// A renumbering that touches no result asks nothing.
-	quiet := create(map[string]any{"game_type": "od", "od_tours": 1, "od_questions": 3})
+	quiet := createODGame(t, api)
 	k := keys(quiet)
 	if code, out := api(http.MethodPut, fmt.Sprintf("/games/%d/teams/numbers", quiet), map[string]any{"numbers": map[string]int64{k[1]: 2, k[2]: 1}}); code != http.StatusOK {
 		t.Fatalf("a swap without results: %d %s", code, out)
@@ -161,8 +146,8 @@ func TestARenumberingAsksWhereResultsGo(t *testing.T) {
 	// pins its numbers as its own overrides; followed, it changes too.
 	follower := func() (source, follower int64) {
 		t.Helper()
-		source = create(map[string]any{"game_type": "od", "od_tours": 1, "od_questions": 3})
-		follower = create(map[string]any{"game_type": "od", "od_tours": 1, "od_questions": 3})
+		source = createODGame(t, api)
+		follower = createODGame(t, api)
 		if code, out := api(http.MethodPut, fmt.Sprintf("/games/%d/teams", follower), map[string]any{"from": source}); code != http.StatusOK {
 			t.Fatalf("follow: %d %s", code, out)
 		}

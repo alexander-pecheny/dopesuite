@@ -22,18 +22,8 @@ func TestABoutGameFollowsASourceForWhoItsTeamsAre(t *testing.T) {
 	db := srv.Eng().DB
 	token := createTestSession(t, srv, systemUserID(t, db))
 	seedTeamsWithPlayers(t, db, festID, 4)
-	api := func(method, path string, body any) (int, string) {
-		t.Helper()
-		resp := scopedAPIRequest(t, srv, method, fmt.Sprintf("/api/fest/%d%s", festID, path), body, token)
-		return resp.Code, resp.Body.String()
-	}
-	code, body := api(http.MethodPost, "/games", map[string]any{"game_type": "od", "od_tours": 1, "od_questions": 3})
-	var od struct {
-		ID int64 `json:"id"`
-	}
-	if code != http.StatusOK || json.Unmarshal([]byte(body), &od) != nil {
-		t.Fatalf("create od: %d %s", code, body)
-	}
+	api := festAPI(t, srv, festID, token)
+	odID := createODGame(t, api)
 	const dsl = "[init]\nseed: random\n\n[scheme]\nkind: single_elimination\nparticipants: 4\nmatch_size: 4\nwinning_places: 1\n"
 	es := createSchemeGame(t, db, festID, "es", "ЭС", dsl)
 	if code, body := api(http.MethodPost, fmt.Sprintf("/games/%d/seed-import/run", es), nil); code != http.StatusOK {
@@ -77,8 +67,8 @@ delete from fest_team_players where team_id = (select t.id from fest_teams t joi
 and roster_order = 1`, other); err != nil {
 		t.Fatal(err)
 	}
-	got := teams(http.MethodPut, "", map[string]any{"from": od.ID})
-	if !got.Bout || got.From != od.ID || len(got.Overrides) != 4 {
+	got := teams(http.MethodPut, "", map[string]any{"from": odID})
+	if !got.Bout || got.From != odID || len(got.Overrides) != 4 {
 		t.Fatalf("following the ЧГК: %+v", got)
 	}
 	// The same people; one an override brings back stands last.
@@ -106,7 +96,7 @@ and roster_order = 1`, other); err != nil {
 	if key == "" {
 		t.Fatalf("team %d is not on the tab: %+v", team, got.Teams)
 	}
-	if code, body := api(http.MethodPost, fmt.Sprintf("/games/%d/teams/overrides", od.ID), roster.Override{Kind: roster.OverrideRename, Team: key, Name: name + " (ЧГК)"}); code != http.StatusOK {
+	if code, body := api(http.MethodPost, fmt.Sprintf("/games/%d/teams/overrides", odID), roster.Override{Kind: roster.OverrideRename, Team: key, Name: name + " (ЧГК)"}); code != http.StatusOK {
 		t.Fatalf("rename in the ЧГК: %d %s", code, body)
 	}
 	if now := matchSeatIDs(t, db, es, bout); !slices.Equal(now, seats) {

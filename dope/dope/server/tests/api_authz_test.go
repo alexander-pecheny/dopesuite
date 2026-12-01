@@ -72,6 +72,39 @@ on conflict(fest_id, user_id) do update set role = excluded.role`, festID, userI
 	}
 }
 
+// festAPIFunc calls one fest's API as one user: method, a path under
+// /api/fest/<id>, a JSON body; it answers the status and the body.
+type festAPIFunc func(method, path string, body any) (int, string)
+
+// festAPI calls fest festID's API with token.
+func festAPI(t *testing.T, srv *dopeserver.Server, festID int64, token string) festAPIFunc {
+	return func(method, path string, body any) (int, string) {
+		t.Helper()
+		resp := scopedAPIRequest(t, srv, method, fmt.Sprintf("/api/fest/%d%s", festID, path), body, token)
+		return resp.Code, resp.Body.String()
+	}
+}
+
+// createGame makes a game through api from body, the creation form's fields,
+// and answers its id.
+func createGame(t *testing.T, api festAPIFunc, body map[string]any) int64 {
+	t.Helper()
+	code, out := api(http.MethodPost, "/games", body)
+	var game struct {
+		ID int64 `json:"id"`
+	}
+	if code != http.StatusOK || json.Unmarshal([]byte(out), &game) != nil {
+		t.Fatalf("create game: %d %s", code, out)
+	}
+	return game.ID
+}
+
+// createODGame makes an OD game of one tour of three questions through api.
+func createODGame(t *testing.T, api festAPIFunc) int64 {
+	t.Helper()
+	return createGame(t, api, map[string]any{"game_type": "od", "od_tours": 1, "od_questions": 3})
+}
+
 func scopedAPIRequest(t *testing.T, srv *dopeserver.Server, method, path string, body any, token string) *httptest.ResponseRecorder {
 	t.Helper()
 	var reader *bytes.Reader
