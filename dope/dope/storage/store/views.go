@@ -161,7 +161,7 @@ type StageMatches struct {
 }
 
 // FestView is the fest-wide projection the public/host dashboards render: the
-// fest header plus its venues and per-stage match grid. Cached per (fest, game)
+// fest header plus its per-stage match grid. Cached per (fest, game)
 // and broadcast on any change.
 type FestView struct {
 	Slug              string      `json:"slug"`
@@ -173,7 +173,6 @@ type FestView struct {
 	SchemaJSON        string      `json:"schemaJson,omitempty"`
 	QuestionValues    [5]int      `json:"questionValues"`
 	RegularThemeCount int         `json:"regularThemeCount"`
-	Venues            []VenueView `json:"venues"`
 	Stages            []StageView `json:"stages"`
 	// GridWidth is the Game's grid column width in pixels, 0 for the default.
 	GridWidth int `json:"gridWidth,omitempty"`

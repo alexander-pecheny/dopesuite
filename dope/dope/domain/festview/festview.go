@@ -1,7 +1,7 @@
 // Package festview composes the fest view — what every game page draws from
 // and what the server broadcasts after each write: the Fest and Game header,
-// the venues, and every stage with its grain, its Matches, its Ranker's table and
-// the sort rules that table shows. One place answers the question, so no page
+// and every stage with its grain, its Matches, its Ranker's table and the sort
+// rules that table shows. One place answers the question, so no page
 // re-derives a Block from a code or a column from a config.
 package festview
 
@@ -10,7 +10,6 @@ import (
 	"encoding/json"
 
 	"dope/dope/domain/resolver"
-	"dope/dope/domain/rooms"
 	"dope/dope/domain/structure"
 	"dope/dope/storage/store"
 )
@@ -40,16 +39,6 @@ where t.id = ?`, gameID, festID).
 	view.HiddenDivisions = store.ParseHiddenDivisions(hidden)
 	view.OutsideDivisions = store.ParseHiddenDivisions(outside)
 	view.UpdatedAt = updatedAt
-
-	// A game's own venues and their map; the fest's grid of every game reads
-	// each bout's own.
-	if gameID > 0 {
-		venues, err := rooms.LoadGameVenues(ctx, q, gameID)
-		if err != nil {
-			return store.FestView{}, err
-		}
-		view.Venues = venues
-	}
 
 	stageWhere := "fest_id = ?"
 	stageArgs := []any{festID}
