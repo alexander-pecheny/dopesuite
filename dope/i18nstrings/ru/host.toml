@@ -569,9 +569,9 @@ group_current = "Текущие"
 group_future = "Будущие"
 group_past = "Прошедшие"
 group_undated = "Без даты"
-# A fest row title on the landing marked not public.
-fest_row_unlisted = '{{.title}} · непубличный'
-# The create-fest disclosure on the landing and its form.
+# The mark on a fest of the home page that only its people see.
+unlisted_mark = "Непубличный фест"
+# The home page's button to the create-fest page, that page's title and crumb.
 create_fest_summary = "Создать фест"
 title_label = "Название"
 description_label = "Описание (markdown)"

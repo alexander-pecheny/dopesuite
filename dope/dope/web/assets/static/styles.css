@@ -44,7 +44,7 @@
   --sheet-corner-col: 56px;
   --sheet-corner-row: 32px;
   --row-marker-col: 12px;
-  --row-dates-w: 7.5rem;
+  --row-dates-w: 5.5rem;
   /* A phone's game header: the trail's and the sheet picker's heights,
      which with the gap between them make the buttons' height. */
   --phone-crumbs-h: 16px;
@@ -207,13 +207,30 @@
   mask-image: linear-gradient(to right, var(--paper) calc(100% - var(--inline-fade-width)), transparent);
 }
 
-/* A fest of the home page the visitor runs: its title, the glyph and its
+/* The home page keeps its scrollbar when it is too short to scroll, so
+   folding a group away does not move everything sideways. */
+html:has(body.public .fest-group) {
+  overflow-y: scroll;
+}
+
+/* A fest of the home page the visitor runs: its title, its marks and its
    dates each keep a column of their own, so a long title wraps inside its
-   column and the glyphs and dates of all such rows line up. */
+   column and the marks and dates of all such rows line up. */
 .list-row:has(.row-mark) {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto var(--row-dates-w);
+  grid-template-columns: minmax(0, 1fr) auto minmax(var(--row-dates-w), max-content);
   align-items: center;
+}
+
+/* The home page's fests are small enough that a long title takes two lines
+   and its dates one. */
+.fest-group .list-row {
+  font-size: var(--text-sm);
+}
+
+.fest-group .list-row .muted {
+  font-size: var(--text-xs);
+  white-space: nowrap;
 }
 
 .list-row .row-mark {

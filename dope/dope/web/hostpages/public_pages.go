@@ -3,6 +3,7 @@ package hostpages
 import (
 	"html/template"
 	"net/http"
+	"net/url"
 	"sort"
 	"time"
 
@@ -78,18 +79,17 @@ type PublicFestDetail struct {
 }
 
 // MyFests is a signed-in visitor's own fests, which the home page lists
-// first in each date bucket, each marked as theirs, with the form that makes
-// a new one.
+// first in each date bucket, each marked as theirs, under the button that
+// makes a new one.
 type MyFests struct {
 	Groups []FestGroup
 	// IDs are the fests listed, which the public list leaves out.
-	IDs   map[int64]bool
-	Error string
+	IDs map[int64]bool
 }
 
 // LoadMyFests is the visitor's own fests, nil for a visitor without a
-// session. errMsg is a refused fest creation, shown above the form.
-func (s *Server) LoadMyFests(r *http.Request, errMsg string) (*MyFests, error) {
+// session.
+func (s *Server) LoadMyFests(r *http.Request) (*MyFests, error) {
 	user, ok := s.h.Engine().LookupSession(r)
 	if !ok {
 		return nil, nil
@@ -102,13 +102,13 @@ func (s *Server) LoadMyFests(r *http.Request, errMsg string) (*MyFests, error) {
 	for _, f := range fests {
 		ids[f.ID] = true
 	}
-	return &MyFests{Groups: GroupFests(fests, time.Now().Format("2006-01-02")), IDs: ids, Error: errMsg}, nil
+	return &MyFests{Groups: GroupFests(fests, time.Now().Format("2006-01-02")), IDs: ids}, nil
 }
 
 // IndexDoc builds the home page at /: the fests in date buckets (future,
 // current, past, undated), the signed-in visitor's own first in each, marked
-// as theirs, then the public ones they do not run; and above them the form
-// that makes a fest. It is home, so its 🏠 crumb is the page you are on
+// as theirs, then the public ones they do not run; and above them the button
+// to the page that makes a fest. It is home, so its 🏠 crumb is the page you are on
 // rather than a link out.
 func IndexDoc(groups []FestGroup, mine *MyFests) *ui.Doc {
 	s := dopestrings.Default
@@ -120,7 +120,7 @@ func IndexDoc(groups []FestGroup, mine *MyFests) *ui.Doc {
 	titles := map[int]string{}
 	rows := map[int][]ui.Item{}
 	if mine != nil {
-		page = append(page, createFestItems(mine)...)
+		page = append(page, ui.Row(ui.Button(ui.Href(newFestPath), ui.Text(s.Host.Pages.CreateFestSummary()))))
 		for _, g := range mine.Groups {
 			titles[g.Bucket] = g.Title
 			for _, f := range g.Fests {
@@ -157,40 +157,53 @@ func IndexDoc(groups []FestGroup, mine *MyFests) *ui.Doc {
 // myFestRow is one of the visitor's own fests, marked as theirs.
 func myFestRow(f view.HostFest) ui.Item {
 	s := dopestrings.Default
-	title := f.Title
+	var marks []ui.Item
 	if !f.IsPublic {
-		title = s.Host.Pages.FestRowUnlisted(f.Title)
+		marks = append(marks, ui.Rowmark(ui.IconEyeOff, ui.Label(s.Host.Pages.UnlistedMark())))
 	}
-	row := []ui.Item{ui.Href("/fest/" + f.Ref()), ui.Listtitle(ui.Text(title)),
-		ui.Rowmark(ui.IconSettings, ui.Label(s.Host.Pages.MineMark()))}
+	marks = append(marks, ui.Rowmark(ui.IconNetwork, ui.Label(s.Host.Pages.MineMark())))
+	row := []ui.Item{ui.Href("/fest/" + f.Ref()), ui.Listtitle(ui.Text(f.Title)), ui.Row(append([]ui.Item{ui.SpaceXS}, marks...)...)}
 	if f.Dates != "" {
 		row = append(row, ui.Muted(ui.Text(f.Dates)))
 	}
 	return ui.Listrow(row...)
 }
 
-// createFestItems is a refused creation's error and the form that makes a
-// fest.
-func createFestItems(mine *MyFests) []ui.Item {
+// newFestPath is the page that makes a fest; its form posts to /fest.
+const newFestPath = "/fest/new"
+
+// NewFestDoc is the page that makes a fest: the form, filled with what the
+// visitor typed when errMsg refused it. The trail is home, then this page.
+func NewFestDoc(errMsg string, form url.Values) *ui.Doc {
 	s := dopestrings.Default
-	var out []ui.Item
-	if mine.Error != "" {
-		out = append(out, ui.Empty(ui.Text(mine.Error)))
+	title := s.Host.Pages.CreateFestSummary()
+	page := []ui.Item{ui.Title(title), ui.PagePublic, ui.Classicscripts("dist/pageforms.js"),
+		ui.Publictopbar(pages.Trail([]ui.Item{pages.HomeCrumb()}, title))}
+	if errMsg != "" {
+		page = append(page, ui.Empty(ui.Text(errMsg)))
 	}
-	out = append(out, ui.Section(ui.Details(
-		ui.Summary(ui.Btn(), ui.Text(s.Host.Pages.CreateFestSummary())),
-		ui.Form(ui.DirCol, ui.Method("post"), ui.Action("/fest"), ui.Autocomplete("off"),
-			ui.Field(ui.Label(s.Host.Pages.TitleLabel()), ui.Textfield(ui.Name("title"), ui.Required())),
-			ui.Field(ui.Label(s.Host.Pages.DescriptionLabel()), ui.Editor(ui.Name("description"), ui.Rows("4"))),
-			ui.Field(ui.Label(s.Host.Pages.StartDateLabel()), ui.Textfield(ui.Name("start_date"), ui.Placeholder("2026-05-15"))),
-			ui.Field(ui.Label(s.Host.Pages.EndDateLabel()), ui.Textfield(ui.Name("end_date"), ui.Placeholder("2026-05-17"))),
-			ui.Field(ui.Label(s.Host.Pages.RatingIdLabel()), ui.Textfield(ui.Name("rating_id"), ui.Inputmode("numeric"))),
-			kindField(multifest.Regular, nil),
-			ui.Checkbox(ui.Name("is_public"), ui.Value("1"), ui.Text(s.Host.Pages.PublicLabel())),
-			ui.Row(ui.Button(ui.Submit(), ui.Text(s.Host.Pages.CreateSubmit()))),
-		),
+	text := func(name string, items ...ui.Item) *ui.Element {
+		return ui.Textfield(append([]ui.Item{ui.Name(name), ui.Value(form.Get(name))}, items...)...)
+	}
+	public := []ui.Item{ui.Name("is_public"), ui.Value("1"), ui.Text(s.Host.Pages.PublicLabel())}
+	if form.Get("is_public") == "1" {
+		public = append(public, ui.Checked())
+	}
+	kind := form.Get("kind")
+	if kind == "" {
+		kind = multifest.Regular
+	}
+	page = append(page, ui.Section(ui.Form(ui.DirCol, ui.Method("post"), ui.Action("/fest"), ui.Autocomplete("off"),
+		ui.Field(ui.Label(s.Host.Pages.TitleLabel()), text("title", ui.Required())),
+		ui.Field(ui.Label(s.Host.Pages.DescriptionLabel()), ui.Editor(ui.Name("description"), ui.Rows("4"), ui.Text(form.Get("description")))),
+		ui.Field(ui.Label(s.Host.Pages.StartDateLabel()), text("start_date", ui.Placeholder("2026-05-15"))),
+		ui.Field(ui.Label(s.Host.Pages.EndDateLabel()), text("end_date", ui.Placeholder("2026-05-17"))),
+		ui.Field(ui.Label(s.Host.Pages.RatingIdLabel()), text("rating_id", ui.Inputmode("numeric"))),
+		kindField(kind, nil),
+		ui.Checkbox(public...),
+		ui.Row(ui.Button(ui.Submit(), ui.Text(s.Host.Pages.CreateSubmit()))),
 	)))
-	return out
+	return &ui.Doc{Nodes: []ui.Node{ui.Page(page...)}}
 }
 
 // PublicFestDoc builds a fest's public page: its dates, its description and its

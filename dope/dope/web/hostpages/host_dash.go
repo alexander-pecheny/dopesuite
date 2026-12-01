@@ -489,7 +489,7 @@ func (s *Server) handleHostCreateFest(w http.ResponseWriter, r *http.Request, us
 	}
 	festID, err := s.CreateFest(r.Context(), user.UserID, festSettingsFromForm(r.Form))
 	if msg, ok := corei18n.AsUser(err); ok {
-		s.h.RenderIndex(w, r, msg)
+		pages.RenderDoc(w, s.h.Engine().AssetETags, NewFestDoc(msg, r.Form))
 		return
 	}
 	if err != nil {

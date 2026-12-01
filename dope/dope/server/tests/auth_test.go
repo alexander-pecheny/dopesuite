@@ -127,9 +127,9 @@ values(null, null, ?, 0, ?, ?)`, "profile_user", now, now)
 	if hostResp.Code != http.StatusOK {
 		t.Fatalf("host: status %d, body %s", hostResp.Code, hostResp.Body.String())
 	}
-	// The home page offers a signed-in visitor the form that makes a fest; the
+	// The home page offers a signed-in visitor the page that makes a fest; the
 	// profile is behind the ☰ menu (menu.js, which fetches /api/auth/me).
-	if body := hostResp.Body.String(); !strings.Contains(body, `action="/fest"`) || !strings.Contains(body, "/static/menu.js") {
+	if body := hostResp.Body.String(); !strings.Contains(body, `href="/fest/new"`) || !strings.Contains(body, "/static/menu.js") {
 		t.Fatalf("home page missing the create-fest form/appearance menu: %s", body)
 	}
 

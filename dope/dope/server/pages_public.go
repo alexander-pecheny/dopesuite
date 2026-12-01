@@ -29,19 +29,19 @@ func (s *server) handlePublicIndex(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	s.RenderIndex(w, r, "")
+	s.RenderIndex(w, r)
 }
 
 // RenderIndex renders the home page: the visitor's own fests when signed in,
-// then the public ones. errMsg is a refused fest creation.
-func (s *server) RenderIndex(w http.ResponseWriter, r *http.Request, errMsg string) {
+// then the public ones.
+func (s *server) RenderIndex(w http.ResponseWriter, r *http.Request) {
 	summaries, err := s.loadPublicFestSummaries(r.Context())
 	if err != nil {
 		log.Printf("internal error: %v", err)
 		http.Error(w, dopestrings.Default.Server.Error.Internal(), http.StatusInternalServerError)
 		return
 	}
-	mine, err := s.hostPageServer().LoadMyFests(r, errMsg)
+	mine, err := s.hostPageServer().LoadMyFests(r)
 	if err != nil {
 		route.WriteError(w, r, err)
 		return

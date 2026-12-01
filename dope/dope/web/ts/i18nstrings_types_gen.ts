@@ -1038,7 +1038,6 @@ export type Strings = {
       endDateLabel: () => string;
       errorIntRange: (field: string, min: string, max: string) => string;
       festGamesEmpty: () => string;
-      festRowUnlisted: (title: string) => string;
       gamesSubhead: () => string;
       groupCurrent: () => string;
       groupFuture: () => string;
@@ -1087,6 +1086,7 @@ export type Strings = {
       tokensEmpty: () => string;
       tokensLead: () => string;
       tokensSubhead: () => string;
+      unlistedMark: () => string;
       venuesSubhead: () => string;
     };
     ratingExport: {

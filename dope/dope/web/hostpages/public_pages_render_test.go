@@ -1,6 +1,7 @@
 package hostpages
 
 import (
+	"net/url"
 	"strings"
 	"testing"
 
@@ -77,7 +78,7 @@ func TestPublicFestDocTrail(t *testing.T) {
 // leaves them out.
 func TestIndexDocListsTheVisitorsFestsFirst(t *testing.T) {
 	mine := &MyFests{
-		Groups: []FestGroup{{Title: "Текущие", Fests: []view.HostFest{{ID: 7, Slug: "svoi", Title: "Свой фест", IsPublic: true}}}},
+		Groups: []FestGroup{{Title: "Текущие", Fests: []view.HostFest{{ID: 7, Slug: "svoi", Title: "Свой фест"}}}},
 		IDs:    map[int64]bool{7: true},
 	}
 	body := renderPublic(t, IndexDoc([]FestGroup{{Title: "Текущие", Fests: []view.HostFest{
@@ -87,9 +88,24 @@ func TestIndexDocListsTheVisitorsFestsFirst(t *testing.T) {
 	if mineAt < 0 || otherAt < mineAt || strings.Count(body, `href="/fest/svoi"`) != 1 {
 		t.Fatalf("own fest once and first, then the public one: %s", body)
 	}
-	for _, want := range []string{`class="row-mark"`, `action="/fest"`} {
+	for _, want := range []string{`class="row-mark"`, `href="/fest/new"`, `aria-label="Непубличный фест"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %q", want)
+		}
+	}
+	if strings.Contains(body, "непубличный") {
+		t.Errorf("an unlisted fest is marked by its glyph, not in its title: %s", body)
+	}
+}
+
+// TestNewFestDocKeepsWhatWasTyped: a refused creation comes back on the
+// create page with its reason and the form as the visitor filled it.
+func TestNewFestDocKeepsWhatWasTyped(t *testing.T) {
+	form := url.Values{"title": {"Кубок"}, "start_date": {"2027-02-20"}, "is_public": {"1"}}
+	body := renderPublic(t, NewFestDoc("Такой адрес уже занят.", form))
+	for _, want := range []string{"Такой адрес уже занят.", `action="/fest"`, `value="Кубок"`, `value="2027-02-20"`, "checked"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("missing %q in %s", want, body)
 		}
 	}
 }

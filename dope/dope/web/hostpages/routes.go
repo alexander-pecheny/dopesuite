@@ -116,6 +116,10 @@ func (s *Server) buildRoutes() *route.Table {
 			return nil
 		}
 	}
+	t.Handle("GET "+newFestPath, route.Session, func(w http.ResponseWriter, r *http.Request, sc route.Scope) error {
+		pages.RenderDoc(w, s.h.Engine().AssetETags, NewFestDoc("", nil))
+		return nil
+	})
 	t.Handle("POST /fest", route.Session, func(w http.ResponseWriter, r *http.Request, sc route.Scope) error {
 		s.handleHostCreateFest(w, r, sc.User)
 		return nil

@@ -1453,7 +1453,6 @@ var RU = Strings{
 				return fmt.Sprintf("%s: нужно число от %s до %s", field, min, max)
 			},
 			FestGamesEmpty:             func() string { return "В этом фесте пока нет игр." },
-			FestRowUnlisted:            func(title string) string { return fmt.Sprintf("%s · непубличный", title) },
 			GamesSubhead:               func() string { return "Игры" },
 			GroupCurrent:               func() string { return "Текущие" },
 			GroupFuture:                func() string { return "Будущие" },
@@ -1518,6 +1517,7 @@ var RU = Strings{
 				return "Токен даёт программе или агенту те же права, что у вас: читать и менять ваши фесты через API. Он действует 30 дней. Смена пароля отзывает все токены."
 			},
 			TokensSubhead: func() string { return "API-токены" },
+			UnlistedMark:  func() string { return "Непубличный фест" },
 			VenuesSubhead: func() string { return "Площадки" },
 		},
 		RatingExport: HostRatingExportStrings{

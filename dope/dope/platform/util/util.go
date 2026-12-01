@@ -211,9 +211,11 @@ func FormatFestDates(start, end string) string {
 	}
 }
 
-var festMonthsGenitive = [...]string{
-	"января", "февраля", "марта", "апреля", "мая", "июня",
-	"июля", "августа", "сентября", "октября", "ноября", "декабря",
+// festMonthsShort are the months as a fest list writes them: three letters,
+// so a row's dates keep to one line.
+var festMonthsShort = [...]string{
+	"янв", "фев", "мар", "апр", "мая", "июн",
+	"июл", "авг", "сен", "окт", "ноя", "дек",
 }
 
 // parseFestYMD parses a "YYYY-MM-DD" date, returning the components and whether
@@ -230,9 +232,9 @@ func parseFestYMD(s string) (year, month, day int, ok bool) {
 	return t.Year(), int(t.Month()), t.Day(), true
 }
 
-// HumanizeFestDates renders a fest's start/end as a Russian human-readable date
-// range, e.g. "13–14 июня", "31 июля — 1 августа", or "5 марта". The year is
-// appended only when it differs from currentYear (e.g. "5 марта 2025"). Dates
+// HumanizeFestDates renders a fest's start/end as a short Russian date range,
+// e.g. "13–14 июн", "31 июл — 1 авг", or "5 мар". The year is
+// appended only when it differs from currentYear (e.g. "5 мар 2025"). Dates
 // must be "YYYY-MM-DD"; on a parse failure it falls back to FormatFestDates.
 func HumanizeFestDates(start, end string, currentYear int) string {
 	sy, sm, sd, sok := parseFestYMD(start)
@@ -259,18 +261,18 @@ func HumanizeFestDates(start, end string, currentYear int) string {
 	if sy != currentYear {
 		yearSuffix = fmt.Sprintf(" %d", sy)
 	}
-	// Same month: "13–14 июня".
+	// Same month: "13–14 июн".
 	if sm == em {
-		return fmt.Sprintf("%d–%d %s%s", sd, ed, festMonthsGenitive[sm-1], yearSuffix)
+		return fmt.Sprintf("%d–%d %s%s", sd, ed, festMonthsShort[sm-1], yearSuffix)
 	}
-	// Same year, different month: "31 июля — 1 августа".
+	// Same year, different month: "31 июл — 1 авг".
 	return day(sy, sm, sd, false) + " — " + day(ey, em, ed, false) + yearSuffix
 }
 
-// humanFestDay writes one date as "5 марта", with the year after it when
+// humanFestDay writes one date as "5 мар", with the year after it when
 // withYear.
 func humanFestDay(y, m, d int, withYear bool) string {
-	out := fmt.Sprintf("%d %s", d, festMonthsGenitive[m-1])
+	out := fmt.Sprintf("%d %s", d, festMonthsShort[m-1])
 	if withYear {
 		out += fmt.Sprintf(" %d", y)
 	}

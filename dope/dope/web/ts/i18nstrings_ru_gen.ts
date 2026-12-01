@@ -1060,7 +1060,6 @@ shootout: true
       endDateLabel: () => "Дата окончания",
       errorIntRange: (field: string, min: string, max: string) => `${field}: нужно число от ${min} до ${max}`,
       festGamesEmpty: () => "В этом фесте пока нет игр.",
-      festRowUnlisted: (title: string) => `${title} · непубличный`,
       gamesSubhead: () => "Игры",
       groupCurrent: () => "Текущие",
       groupFuture: () => "Будущие",
@@ -1109,6 +1108,7 @@ shootout: true
       tokensEmpty: () => "Токенов пока нет.",
       tokensLead: () => "Токен даёт программе или агенту те же права, что у вас: читать и менять ваши фесты через API. Он действует 30 дней. Смена пароля отзывает все токены.",
       tokensSubhead: () => "API-токены",
+      unlistedMark: () => "Непубличный фест",
       venuesSubhead: () => "Площадки",
     },
     ratingExport: {
