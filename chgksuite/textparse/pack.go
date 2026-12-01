@@ -10,7 +10,7 @@ import (
 
 // flushOn are the element types that end the question being accumulated.
 var flushOn = map[string]bool{
-	"number": true, "tour": true, "tourrev": true,
+	"number": true, "tour": true, "tourrev": true, "battle": true,
 	"question": true, "meta": true, "editor": true,
 }
 

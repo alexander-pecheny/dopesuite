@@ -41,6 +41,19 @@ func (l Labels) Field(name string) string { return l.Question[name] }
 // Text is labels["general"][name].
 func (l Labels) Text(name string) string { return l.General[name] }
 
+// FieldOr is Field, or fallback when the labels leave name out.
+func (l Labels) FieldOr(name, fallback string) string { return or(l.Question[name], fallback) }
+
+// TextOr is Text, or fallback when the labels leave name out.
+func (l Labels) TextOr(name, fallback string) string { return or(l.General[name], fallback) }
+
+func or(s, fallback string) string {
+	if s == "" {
+		return fallback
+	}
+	return s
+}
+
 var (
 	mu       sync.Mutex
 	labels   = map[string]Labels{}

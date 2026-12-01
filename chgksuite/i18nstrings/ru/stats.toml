@@ -23,6 +23,10 @@ label = "Взятия"
 # Add, when the results hold no team with a mask.
 empty = "в результатах нет ни одной команды с расплюсовкой"
 
+[flags]
+# Add's warning when no team in the results carries a --rating_flags flag.
+no_results = 'флаг «{{.flag}}»: в результатах нет ни одной команды с ним'
+
 [range]
 # parseRange, for a --question_range value that is not "from-to" (both branches).
 bad = '--question_range "{{.value}}": нужен диапазон вида 25-36'

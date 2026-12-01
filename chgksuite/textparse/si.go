@@ -139,6 +139,7 @@ func (p *siParser) siLine(line string, headingRead bool) {
 		p.afterTheme = false
 		return
 	}
+	stripped = p.unwrapLinkedLabel(stripped)
 
 	if !headingRead {
 		if m := reStyleHeading.FindStringSubmatch(stripped); m != nil {
@@ -448,6 +449,7 @@ func (p *siParser) build() fsource.Doc {
 	}
 	flushQuestion()
 	splitSources(doc)
+	moveFieldSources(doc)
 	return doc
 }
 

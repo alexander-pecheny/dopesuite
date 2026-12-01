@@ -87,6 +87,8 @@ type exporter struct {
 	nextDoc int
 	opts    Options
 	labels  i18n.Labels
+	// reminder says the question being written gets the --handout_reminder note.
+	reminder bool
 	// body is the document body in order. Paragraphs are objects until the very
 	// end, because a page break inside a question starts a new paragraph while
 	// its caller keeps writing runs into the old one — python-docx's model, and
@@ -126,11 +128,15 @@ type para struct {
 	keepNext        bool
 	keepLines       bool
 	pageBreakBefore bool
-	spacingBefore   int  // twips; 0 = none
-	center          bool // <w:jc w:val="center"/>
-	lang            bool // template para0 carries <w:rPr><w:lang w:val="en-US"/>
-	sz              int  // run font size, half-points; 0 = style default
-	runs            []string
+	// pageBreakSet writes pageBreakBefore even when it is off, as python-docx
+	// does once it has been assigned.
+	pageBreakSet  bool
+	spacingBefore int // twips; 0 = none, unless spacingSet
+	spacingSet    bool
+	center        bool // <w:jc w:val="center"/>
+	lang          bool // template para0 carries <w:rPr><w:lang w:val="en-US"/>
+	sz            int  // run font size, half-points; 0 = style default
+	runs          []string
 }
 
 // pPr child order follows the OOXML CT_PPr schema (pStyle, keepNext, keepLines,
@@ -166,8 +172,10 @@ func (p *para) pPr() string {
 	}
 	if p.pageBreakBefore {
 		ppr.WriteString("<w:pageBreakBefore/>")
+	} else if p.pageBreakSet {
+		ppr.WriteString(`<w:pageBreakBefore w:val="0"/>`)
 	}
-	if p.spacingBefore > 0 {
+	if p.spacingBefore > 0 || p.spacingSet {
 		ppr.WriteString(fmt.Sprintf(`<w:spacing w:before="%d"/>`, p.spacingBefore))
 	}
 	if p.center {
@@ -246,9 +254,15 @@ func (e *exporter) renderBody(doc fsource.Doc) string {
 		}
 	}
 
+	reminders := inline.HandoutReminders(doc, e.opts.FollowingQuestion)
 	for _, el := range doc {
 		switch el.Type {
-		case "meta":
+		case "filebreak":
+			// Without --split_files a file break is a page break.
+			flushLead()
+			e.addPara().runs = []string{pageBreakRun}
+
+		case "meta", "preamble":
 			flushLead()
 			p := e.addPara()
 			if prevType == "Question" {
@@ -286,12 +300,16 @@ func (e *exporter) renderBody(doc fsource.Doc) string {
 				}
 				firstTheme = true
 			}
+			// chgksuite's rule looks at the style, so a title or a section is
+			// held to it as a battle or a round is.
+			e.themePage(p)
 			e.addValue(p, el.Content, textOpts{nbsp: true})
 			p.addRaw("\n", "")
 
 		case "Question":
 			flushLead()
 			if q, ok := el.Content.(*fsource.Question); ok {
+				e.reminder = e.opts.HandoutReminder && reminders[q]
 				e.renderQuestion(q)
 			}
 
@@ -299,13 +317,13 @@ func (e *exporter) renderBody(doc fsource.Doc) string {
 			if !e.opts.heads(el.Type) {
 				break
 			}
-			flushLead()
-			p := e.addPara()
+			p := e.headingPara(&paraIsNone, flushLead)
 			p.style, p.keepNext = "Heading1", true
 			if !firstBattle {
 				p.pageBreakBefore = true
 			}
 			firstBattle = false
+			e.themePage(p)
 			e.addValue(p, el.Content, textOpts{nbsp: true})
 			p.addRaw("\n", "")
 			firstTheme = true
@@ -314,22 +332,25 @@ func (e *exporter) renderBody(doc fsource.Doc) string {
 			if !si {
 				break
 			}
-			flushLead()
-			p := e.addPara()
+			p := e.headingPara(&paraIsNone, flushLead)
 			p.style, p.keepNext = "Heading2", true
+			e.themePage(p)
 			e.addValue(p, el.Content, textOpts{nbsp: true})
 
 		case "theme":
 			if !si {
 				break
 			}
-			flushLead()
-			p := e.addPara()
+			p := e.headingPara(&paraIsNone, flushLead)
 			p.style, p.keepNext = "Heading3", true
 			if !firstTheme {
 				p.spacingBefore = themeGapTw
 			}
 			firstTheme = false
+			if e.opts.themePages() {
+				p.spacingBefore, p.spacingSet = 0, true
+			}
+			e.themePage(p)
 			e.addValue(p, themeLabel(el.Content), textOpts{nbsp: true})
 
 		case "author", "comment":
@@ -353,6 +374,49 @@ func (e *exporter) renderBody(doc fsource.Doc) string {
 		b.WriteString(item.xml())
 	}
 	return b.String()
+}
+
+// headingPara opens the paragraph of an SI battle, round or theme. With themes
+// on pages of their own, a heading that opens the document takes the template's
+// first paragraph rather than leaving it empty above, where it would push the
+// heading onto a second page.
+func (e *exporter) headingPara(paraIsNone *bool, flushLead func()) *para {
+	if *paraIsNone && e.opts.themePages() {
+		p := e.addPara()
+		p.lang = true
+		p.leadEmpty()
+		*paraIsNone = false
+		return p
+	}
+	flushLead()
+	return e.addPara()
+}
+
+// themeBreakAfter lists, for each SI heading style, the headings it may follow
+// on the same page when themes start pages of their own: a theme stays under
+// its battle and round, a round under its battle.
+var themeBreakAfter = map[string][]string{
+	"Heading1": nil,
+	"Heading2": {"Heading1"},
+	"Heading3": {"Heading1", "Heading2"},
+}
+
+// themePage sets whether heading p, just added, starts a page when themes
+// start pages of their own: it does unless the paragraph right above it is a
+// heading it belongs under. A paragraph of another style is left alone.
+func (e *exporter) themePage(p *para) {
+	allowed, isHeading := themeBreakAfter[p.style]
+	if !e.opts.themePages() || !isHeading {
+		return
+	}
+	prev := ""
+	if n := len(e.body); n >= 2 {
+		if pp, ok := e.body[n-2].(*para); ok {
+			prev = pp.style
+		}
+	}
+	p.pageBreakBefore = !slices.Contains(allowed, prev)
+	p.pageBreakSet = true
 }
 
 // screenVersions is the pair add_versions writes, in order.
@@ -432,6 +496,27 @@ func (e *exporter) renderQuestionInto(q *fsource.Question, into *para, screen bo
 		e.renderQuestionText(q, p, screen)
 	}
 
+	if form := q.Get("form"); form != nil {
+		fp := into
+		if fp == nil {
+			fp = e.addPara()
+		} else {
+			fp.addRaw("\n", "")
+		}
+		fp.addRaw(e.labelFor(q, "form")+": ", "bold")
+		e.addValue(fp, form, textOpts{nbsp: true, removeAccents: screen, removeBrackets: screen})
+	}
+	if e.reminder && !screen {
+		rp := into
+		if rp == nil {
+			rp = e.addPara()
+		} else {
+			rp.addRaw("\n", "")
+		}
+		rp.keepLines = true
+		rp.addRaw(e.labels.TextOr("handout_reminder", chgkstrings.Default.Docs.Labels.HandoutReminder()), "italic")
+	}
+
 	if e.opts.NoAnswers {
 		return
 	}
@@ -477,7 +562,7 @@ func (e *exporter) renderAnswers(q *fsource.Question, p, into *para, screen bool
 	first := true
 	for _, field := range fsource.AnswerFields(e.opts.CommentFirst) {
 		v := q.Get(field)
-		if v == nil {
+		if v == nil || (field == "source" && e.opts.NoSources) {
 			continue
 		}
 		o := textOpts{
@@ -602,6 +687,10 @@ func (e *exporter) labelFor(q *fsource.Question, field string) string {
 		if _, isList := q.Get("source").([]any); isList {
 			return e.labels.Field("sources")
 		}
+	}
+	if field == "form" {
+		// Labels files written before the form field existed lack it.
+		return e.labels.FieldOr(field, chgkstrings.Default.Docs.Labels.Form())
 	}
 	return e.labels.Field(field)
 }

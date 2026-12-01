@@ -22,6 +22,9 @@ func composePDF(args []string) error {
 	typstBin := typstFlag(fs)
 	addTS := fs.String("add_ts", override("add_ts", "off"), "append a timestamp to the output filename: on|off")
 	merge := fs.Bool("merge", false, "export the input files as one packet")
+	split := splitFilesFlag(fs)
+	noSources := noSourcesFlag(fs)
+	reminder := handoutReminderFlag(fs)
 	noBreak := noBreakFlags(fs)
 	config := configFlag(fs)
 	if err := parseConfigured(fs, args, *config); err != nil {
@@ -35,12 +38,14 @@ func composePDF(args []string) error {
 		return err
 	}
 	opts := typstdoc.Options{
-		Device:       typstdoc.Device(*device),
-		Font:         *font,
-		Language:     lang,
-		LabelsFile:   labelsFile,
-		NoBreak:      noBreak(),
-		CommentFirst: *commentFirst,
+		Device:          typstdoc.Device(*device),
+		Font:            *font,
+		Language:        lang,
+		LabelsFile:      labelsFile,
+		NoBreak:         noBreak(),
+		CommentFirst:    *commentFirst,
+		NoSources:       *noSources,
+		HandoutReminder: *reminder,
 	}
 	if *configPath != "" {
 		raw, err := os.ReadFile(*configPath)
@@ -67,7 +72,16 @@ func composePDF(args []string) error {
 	if *device == "mobile" {
 		suffix = "_mobile"
 	}
-	for _, s := range sources {
+	suffix += noSourcesSuffix(*noSources)
+	parts, err := documentParts(sources, false, *split, func(path string) string {
+		return outputName(path, "pdf", suffix, *addTS == "on")
+	})
+	if err != nil {
+		return err
+	}
+	for _, s := range parts {
+		opts := opts
+		opts.Game, opts.FollowingQuestion = gameOf(s.path), s.following
 		images, err := loadImages(s.doc, s.dir)
 		if err != nil {
 			return err

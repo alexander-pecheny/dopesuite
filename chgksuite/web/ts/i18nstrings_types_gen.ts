@@ -76,6 +76,10 @@ export type Strings = {
       fontMissing: (image: string, font: string) => string;
       missing: (name: string) => string;
     };
+    labels: {
+      form: () => string;
+      handoutReminder: () => string;
+    };
     markdown: {
       answer: () => string;
       author: () => string;
@@ -116,6 +120,9 @@ export type Strings = {
     };
   };
   stats: {
+    flags: {
+      noResults: (flag: string) => string;
+    };
     options: {
       label: () => string;
     };

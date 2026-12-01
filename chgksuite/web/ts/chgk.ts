@@ -364,24 +364,75 @@ function removeAccents(s: string): string {
 }
 
 // removeSquareBrackets drops host-only "[...]" notes; handout brackets are kept,
-// escaped brackets (\[ \]) are unescaped to literal brackets.
+// escaped brackets (\[ \]) are unescaped to literal brackets. A note set in
+// italics on its own, "_[note]_", goes with its underscores; and when the note is
+// followed by a space, the spaces before it go too (inline.RemoveSquareBrackets).
 function removeSquareBrackets(s: string): string {
-  let result = "", i = 0, removed = false;
-  while (i < s.length) {
-    if (isEscapedBracket(s, i)) { result += s.slice(i, i + 2); i += 2; continue; }
-    if (s[i] !== "[") { result += s[i]; i++; continue; }
-    const end = findMatchingBracket(s, i);
-    if (end === -1) { result += s[i]; i++; continue; }
-    if (isHandoutBody(s.slice(i + 1, end))) {
-      result += s.slice(i, end + 1); // keep the handout (brackets included)
+  const notes: Array<[number, number]> = [];
+  for (const [start, end, body] of bracketSpans(s)) if (!isHandoutBody(body)) notes.push([start, end]);
+  const unescape = (t: string) => t.replace(/\\\[/g, "[").replace(/\\\]/g, "]");
+  if (!notes.length) return unescape(s);
+  const styled = s.includes("_") ? italicNoteSpans(s, notes) : new Map<string, [number, number]>();
+  const spaces = " \u00a0\u2009\u202f";
+  const trimEnd = (t: string, chars: string) => {
+    let n = t.length;
+    while (n > 0 && chars.includes(t[n - 1])) n--;
+    return t.slice(0, n);
+  };
+  let result = "", prev = 0;
+  for (const note of notes) {
+    const [start, noteEnd] = styled.get(note.join()) ?? note;
+    let end = noteEnd;
+    let preceding = s.slice(prev, start);
+    if (end < s.length && spaces.includes(s[end])) {
+      preceding = trimEnd(preceding, spaces);
+      while (end + 1 < s.length && spaces.includes(s[end + 1])) end++;
     } else {
-      while (result.endsWith(" ")) result = result.slice(0, -1);
-      removed = true;
+      preceding = trimEnd(preceding, " ");
     }
-    i = end + 1;
+    result += preceding;
+    prev = end;
   }
-  if (removed) result = result.trim();
-  return result.replace(/\\\[/g, "[").replace(/\\\]/g, "]");
+  return unescape((result + s.slice(prev)).trim());
+}
+
+// italicNoteSpans maps each note ("start,end") that is all an italic run holds
+// to the run, underscores included. Underscores that are not markup are masked
+// first: the notes', escaped ones, and those in links and in (img …), (aud …),
+// (screen …) and (hidden-comment …).
+function italicNoteSpans(s: string, notes: Array<[number, number]>): Map<string, [number, number]> {
+  const chars = s.split("");
+  for (const [start, end] of notes) for (let i = start; i < end; i++) chars[i] = " ";
+  const text = chars.join("").replace(/\\_/g, "  ");
+  const masked = text.split("");
+  const mask = (from: number, to: number) => {
+    for (let i = from; i < to; i++) if (masked[i] === "_") masked[i] = "x";
+  };
+  for (const [start, end] of urlSpans(text)) mask(start, end);
+  for (const m of text.matchAll(/\((?:img|aud|screen|hidden-comment)(?=\s|\))/g)) {
+    const end = findMatchingParen(text, m.index);
+    if (end !== -1) mask(m.index, end + 1);
+  }
+  const out = new Map<string, [number, number]>();
+  for (const m of masked.join("").matchAll(/(?<!_)(_+)(?!_)([\s\S]*?)\1/g)) {
+    const body = m[2];
+    if (body && !body.trim()) {
+      const bodyStart = m.index + m[1].length;
+      out.set([bodyStart, bodyStart + body.length].join(), [m.index, m.index + m[0].length]);
+    }
+  }
+  return out;
+}
+
+// findMatchingParen is typotools.find_matching_closing_bracket for "(": the
+// index of the ")" closing the "(" at i, nesting counted, or -1.
+function findMatchingParen(s: string, i: number): number {
+  let depth = 0;
+  for (let j = i; j < s.length; j++) {
+    if (s[j] === "(") depth++;
+    else if (s[j] === ")" && --depth === 0) return j;
+  }
+  return -1;
 }
 
 // ── inline 4s directive parser (ported from chgksuite composer_common
@@ -1078,7 +1129,7 @@ const TYPE_MARKER: Partial<Record<BlockType, string>> = (() => {
 
 // Block types that, when they precede the question, are "pre-markup" (numbering
 // directives / meta / headings hosted before the question — field #1).
-const PRE_TYPES = new Set<BlockType>(["setcounter", "number", "meta", "section", "heading", "ljheading", "editor", "date"]);
+const PRE_TYPES = new Set<BlockType>(["setcounter", "number", "meta", "section", "heading", "ljheading", "editor", "preamble", "date"]);
 
 // rawLine reconstructs the 4s source of a parsed block (marker + text). A block's
 // continuation lines are plain, so a multi-line text round-trips verbatim.

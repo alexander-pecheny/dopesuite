@@ -24,6 +24,12 @@ var optionVariants = map[string]Options{
 	"onlynumber":   {OnlyQuestionNumber: true},
 	"samesize":     {SameSourceAndAuthorSize: true},
 	"commentfirst": {CommentFirst: true},
+	"reminder":     {HandoutReminder: true},
+	"nosources":    {NoSources: true},
+	// The host's copy gets the reminder; the screen's never does.
+	"reminderversions": {HandoutReminder: true, ScreenMode: ScreenAddVersions},
+	"remindercolumns":  {HandoutReminder: true, ScreenMode: ScreenAddVersionsColumns},
+	"remindernoscreen": {HandoutReminder: true, ScreenMode: ScreenReplaceAll},
 }
 
 // TestOptionParity compares the generated body XML against chgksuite's own for

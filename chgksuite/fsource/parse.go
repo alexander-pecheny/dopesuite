@@ -113,25 +113,26 @@ func (q *Question) MarshalJSON() ([]byte, error) {
 //
 //go:generate go run ./genmarkers ../web/ts/markers_gen.ts
 var markerMapping = map[string]string{
-	"#":       "meta",
-	"##":      "section",
-	"###":     "heading",
-	"###LJ":   "ljheading",
-	"#B":      "battle",
-	"#R":      "round",
-	"#T":      "theme",
-	"#EDITOR": "editor",
-	"#DATE":   "date",
-	"?":       "question",
-	"№":       "number",
-	"№№":      "setcounter",
-	"!":       "answer",
-	"=":       "zachet",
-	"!=":      "nezachet",
-	"^":       "source",
-	"/":       "comment",
-	"@":       "author",
-	">":       "handout",
+	"#":         "meta",
+	"##":        "section",
+	"###":       "heading",
+	"###LJ":     "ljheading",
+	"#B":        "battle",
+	"#R":        "round",
+	"#T":        "theme",
+	"#EDITOR":   "editor",
+	"#PREAMBLE": "preamble",
+	"#DATE":     "date",
+	"?":         "question",
+	"№":         "number",
+	"№№":        "setcounter",
+	"!":         "answer",
+	"=":         "zachet",
+	"!=":        "nezachet",
+	"^":         "source",
+	"/":         "comment",
+	"@":         "author",
+	">":         "handout",
 }
 
 // MarkerTypes returns the marker → element type table, a copy.
@@ -143,9 +144,32 @@ func MarkerTypes() map[string]string {
 	return out
 }
 
+// FileBreak is the line "(FILEBREAK)": where a package is cut into separate
+// files when it is exported with split files, and a page break otherwise. It
+// parses into an element of its own type, between questions.
+const FileBreak = "(FILEBREAK)"
+
+// formMarker opens a question's "form" field (the shape the answer takes, in
+// "Своя игра" and "Эрудит-квартет"). Only SI and troika read it, so it is not in
+// markerMapping, which also feeds the browser's reader.
+const formMarker = "&"
+
+// markersFor is common.get_4s_markers: the marker table for a game.
+func markersFor(game string) map[string]string {
+	if !FormGame(game) {
+		return markerMapping
+	}
+	m := MarkerTypes()
+	m[formMarker] = "form"
+	return m
+}
+
+// FormGame reports whether a game's 4s has the "&" form field.
+func FormGame(game string) bool { return game == "si" || game == "troika" }
+
 // questionLabels mirrors common.QUESTION_LABELS.
 var questionLabels = map[string]bool{
-	"handout": true, "question": true, "answer": true, "zachet": true,
+	"handout": true, "question": true, "form": true, "answer": true, "zachet": true,
 	"nezachet": true, "comment": true, "source": true, "author": true,
 	"number": true, "setcounter": true,
 }
@@ -202,9 +226,11 @@ func isMarker(token string) bool {
 // UnescapeLine reports whether line starts with an escaped marker such as
 // `\>` or `\\?`, which keeps the line in the previous field, and returns it
 // with one backslash removed.
-func UnescapeLine(line string) (string, bool) {
+func UnescapeLine(line string) (string, bool) { return unescapeLine(line, markerMapping) }
+
+func unescapeLine(line string, markers map[string]string) (string, bool) {
 	first, ok := firstField(line)
-	if !ok || !strings.HasPrefix(first, markerEscape) || !isMarker(strings.TrimLeft(first, markerEscape)) {
+	if _, marker := markers[strings.TrimLeft(first, markerEscape)]; !ok || !strings.HasPrefix(first, markerEscape) || !marker {
 		return line, false
 	}
 	return strings.Replace(line, markerEscape, "", 1), true
@@ -213,11 +239,11 @@ func UnescapeLine(line string) (string, bool) {
 // escapeMarkers is UnescapeLine's inverse for a whole field value: every line
 // after the first whose first token is a marker, escaped or not, gets one more
 // backslash.
-func escapeMarkers(value string) string {
+func escapeMarkers(value string, markers map[string]string) string {
 	lines := strings.Split(value, "\n")
 	for i := 1; i < len(lines); i++ {
 		first, ok := firstField(lines[i])
-		if !ok || !isMarker(strings.TrimLeft(first, markerEscape)) {
+		if _, marker := markers[strings.TrimLeft(first, markerEscape)]; !ok || !marker {
 			continue
 		}
 		indent := len(lines[i]) - len(strings.TrimLeftFunc(lines[i], unicode.IsSpace))
@@ -346,21 +372,26 @@ func Parse(s string, game string) Doc {
 		s = s[len("\ufeff"):]
 	}
 	s = replaceCounters(s)
+	markers := markersFor(game)
 
 	// ── phase 1: raw line structure ──
 	var structure []*rawElem
 	for _, line := range strings.Split(s, "\n") {
 		first, hasField := firstField(line)
+		if first == FileBreak && strings.TrimSpace(line) == FileBreak {
+			structure = append(structure, &rawElem{"filebreak", ""}, &rawElem{"", ""})
+			continue
+		}
 		if rew(line) == "" || !hasField {
 			structure = append(structure, &rawElem{"", ""})
 			continue
 		}
-		if typ, ok := markerMapping[first]; ok {
+		if typ, ok := markers[first]; ok {
 			structure = append(structure, &rawElem{typ, rew(dropRunes(line, utf8.RuneCountInString(first)))})
 		} else if len(structure) >= 1 {
 			last := structure[len(structure)-1]
 			if cur, ok := last.Content.(string); ok {
-				if unescaped, escaped := UnescapeLine(line); escaped {
+				if unescaped, escaped := unescapeLine(line, markers); escaped {
 					line = unescaped
 				}
 				last.Content = cur + "\n" + line
@@ -399,7 +430,7 @@ func Parse(s string, game string) Doc {
 
 		switch {
 		case questionLabels[e.Type]:
-			if current.empty() && e.Type != "question" && e.Type != "answer" && e.Type != "number" && e.Type != "setcounter" {
+			if current.empty() && e.Type != "question" && e.Type != "form" && e.Type != "answer" && e.Type != "number" && e.Type != "setcounter" {
 				final = append(final, Pair{e.Type, e.Content})
 			} else if current.Has(e.Type) {
 				current.Set(e.Type, mergeField(current.Get(e.Type), e.Content))
@@ -407,11 +438,18 @@ func Parse(s string, game string) Doc {
 				current.Set(e.Type, e.Content)
 			}
 
-		case e.Type == "":
+		case e.Type == "" || e.Type == "filebreak":
 			ks := current.keySet()
 			onlySetcounter := len(ks) == 1 && ks["setcounter"]
 			if !current.empty() && !onlySetcounter {
-				emit() // on missing-required, emit() leaves current intact (mirrors `continue`)
+				// On missing-required, emit() leaves current intact (mirrors
+				// `continue`), except that nothing carries over a file break.
+				if !emit() && e.Type == "filebreak" {
+					current = newQuestion()
+				}
+			}
+			if e.Type == "filebreak" {
+				final = append(final, Pair{"filebreak", ""})
 			}
 
 		default:
@@ -517,7 +555,7 @@ func numberThemes(final Doc, game string) {
 
 // applyOverrides ports the trailing "!!Label " field-label override pass.
 func applyOverrides(final Doc) {
-	fields := []string{"handout", "question", "answer", "zachet", "nezachet", "comment", "source", "author"}
+	fields := []string{"handout", "question", "form", "answer", "zachet", "nezachet", "comment", "source", "author"}
 	for _, p := range final {
 		if p.Type != "Question" {
 			continue

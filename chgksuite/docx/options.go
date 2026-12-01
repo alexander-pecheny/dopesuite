@@ -1,5 +1,7 @@
 package docx
 
+import "code.pecheny.me/pecheny/dopesuite/chgksuite/fsource"
+
 // Options are chgksuite's `compose docx` switches. The zero value is its
 // defaults: the host's copy of every question, answers shown, no spoilers.
 type Options struct {
@@ -31,6 +33,19 @@ type Options struct {
 	Template []byte
 	// CommentFirst is --comment_first: the comment comes before the answer.
 	CommentFirst bool
+	// HandoutReminder is --handout_reminder: under each question whose next
+	// question has a handout, a note telling the host to get it ready. Only the
+	// host's copy carries it.
+	HandoutReminder bool
+	// FollowingQuestion is the question after this document's last one, when
+	// the package was split into files (--split_files) and it opens the next
+	// file: the last question's reminder looks at it.
+	FollowingQuestion *fsource.Question
+	// NoSources is --nosources: the questions' sources are left out.
+	NoSources bool
+	// EachThemeOnNewPage is --each_theme_on_new_page (SI): every theme starts a
+	// page, and a battle or round heading right above a theme starts it instead.
+	EachThemeOnNewPage bool
 	// Game is --game. "si" and "troika" switch on si_mode: themes, battles and
 	// rounds become headings, a stand-alone author or comment is a theme-level
 	// field, and a question is labelled by its bare point value under its theme.
@@ -39,6 +54,9 @@ type Options struct {
 
 // siMode reports whether the game lays a package out as SI does.
 func (o Options) siMode() bool { return o.Game == "si" || o.Game == "troika" }
+
+// themePages reports whether SI themes start pages of their own.
+func (o Options) themePages() bool { return o.Game == "si" && o.EachThemeOnNewPage }
 
 // heads reports whether the game prints a battle, round or theme line as a
 // heading. A brain game prints its battles, which chgksuite drops: without

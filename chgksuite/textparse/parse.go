@@ -69,7 +69,7 @@ var creditsPatterns = map[string]string{
 // questionLabels mirrors common.QUESTION_LABELS — the fields that belong to a
 // question rather than standing on their own in the structure.
 var questionLabels = map[string]bool{
-	"handout": true, "question": true, "answer": true, "zachet": true,
+	"handout": true, "question": true, "form": true, "answer": true, "zachet": true,
 	"nezachet": true, "comment": true, "source": true, "author": true,
 	"number": true, "setcounter": true,
 }

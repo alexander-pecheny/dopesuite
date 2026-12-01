@@ -19,5 +19,6 @@
     "si_battle": "(?i)^(?:ROUND|Round|BOUT|Bout)\\s+([IVXLCDM\\d]+)",
     "si_battle_numbered": "^(\\d+)\\.\\s+([A-Z\\s\\-–—]+)$",
     "si_your_themes": "(?i)^Your\\s+themes\\s*:",
-    "si_round_name": "(?i)(open|semi[-–]?open|closed)\\s+round"
+    "si_round_name": "(?i)(open|semi[-–]?open|closed)\\s+round",
+    "si_form": "(?i)^(?:Form|Форма)\\s*:"
 }

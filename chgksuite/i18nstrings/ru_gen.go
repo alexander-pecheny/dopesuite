@@ -95,6 +95,12 @@ var RU = Strings{
 			},
 			Missing: func(name string) string { return fmt.Sprintf("[нет изображения: %s]", name) },
 		},
+		Labels: DocsLabelsStrings{
+			Form: func() string { return "Форма" },
+			HandoutReminder: func() string {
+				return "[Ведущему: на следующий вопрос необходимо подготовить раздаточный материал.]"
+			},
+		},
 		Markdown: DocsMarkdownStrings{
 			Answer:    func() string { return "Ответ" },
 			Author:    func() string { return "Автор" },
@@ -141,6 +147,11 @@ var RU = Strings{
 		},
 	},
 	Stats: StatsStrings{
+		Flags: StatsFlagsStrings{
+			NoResults: func(flag string) string {
+				return fmt.Sprintf("флаг «%s»: в результатах нет ни одной команды с ним", flag)
+			},
+		},
 		Options: StatsOptionsStrings{
 			Label: func() string { return "Взятия" },
 		},

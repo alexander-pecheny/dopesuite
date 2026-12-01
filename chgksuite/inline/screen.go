@@ -2,7 +2,11 @@ package inline
 
 import (
 	"regexp"
+	"slices"
 	"strings"
+	"unicode/utf8"
+
+	"code.pecheny.me/pecheny/dopesuite/chgksuite/typo"
 )
 
 // The "screen mode" transforms (composer_common.py): the host's copy of a
@@ -86,43 +90,153 @@ func RemoveAccents(s string) string {
 func dropAccents(s string) string { return strings.ReplaceAll(s, "́", "") }
 
 // RemoveSquareBrackets drops the host-only bracketed notes, keeping handout
-// brackets, then unescapes the literal ones.
+// brackets, then unescapes the literal ones. A note set in italics on its own,
+// "_[note]_", goes with its underscores, or they would turn the rest of the line
+// italic; and when the note is followed by a space, the spaces before it go too,
+// so the text either side keeps a single one.
 func RemoveSquareBrackets(s string) string {
 	r := []rune(s)
-	var out []rune
-	removed := false
+	var notes [][2]int
 	for i := 0; i < len(r); {
 		if isEscapedBracket(r, i) {
-			out = append(out, r[i], r[i+1])
 			i += 2
 			continue
 		}
-		if r[i] != '[' {
-			out = append(out, r[i])
-			i++
-			continue
+		end := -1
+		if r[i] == '[' {
+			end = matchingSquareBracket(r, i)
 		}
-		end := matchingSquareBracket(r, i)
 		if end < 0 {
-			out = append(out, r[i])
 			i++
 			continue
 		}
-		if IsHandoutBody(string(r[i+1 : end])) {
-			out = append(out, r[i:end+1]...)
-		} else {
-			for len(out) > 0 && out[len(out)-1] == ' ' {
-				out = out[:len(out)-1]
-			}
-			removed = true
+		if !IsHandoutBody(string(r[i+1 : end])) {
+			notes = append(notes, [2]int{i, end + 1})
 		}
 		i = end + 1
 	}
-	res := string(out)
-	if removed {
-		res = strings.TrimSpace(res)
+	if len(notes) == 0 {
+		return ReplaceEscaped(s)
 	}
-	return ReplaceEscaped(res)
+	var styled map[[2]int][2]int
+	if strings.Contains(s, "_") {
+		styled = italicNoteSpans(r, notes)
+	}
+	isSpace := func(c rune) bool { return strings.ContainsRune(noteSpaces, c) }
+	var out []rune
+	prev := 0
+	for _, note := range notes {
+		span, ok := styled[note]
+		if !ok {
+			span = note
+		}
+		start, end := span[0], span[1]
+		preceding := r[prev:start]
+		if end < len(r) && isSpace(r[end]) {
+			preceding = trimRightRunes(preceding, isSpace)
+			for end+1 < len(r) && isSpace(r[end+1]) {
+				end++
+			}
+		} else {
+			preceding = trimRightRunes(preceding, func(c rune) bool { return c == ' ' })
+		}
+		out = append(out, preceding...)
+		prev = end
+	}
+	out = append(out, r[prev:]...)
+	return ReplaceEscaped(strings.TrimSpace(string(out)))
+}
+
+// noteSpaces are the spaces a removed note's surroundings are trimmed of:
+// space, no-break space, thin space and narrow no-break space.
+const noteSpaces = " \u00a0\u2009\u202f"
+
+func trimRightRunes(r []rune, drop func(rune) bool) []rune {
+	n := len(r)
+	for n > 0 && drop(r[n-1]) {
+		n--
+	}
+	return r[:n]
+}
+
+// italicNoteSpans maps each note that is all an italic run holds to the run,
+// underscores included. Underscores that are not markup are masked first: the
+// notes themselves, escaped ones, and the ones inside links and inside
+// (img …), (aud …), (screen …) and (hidden-comment …).
+func italicNoteSpans(r []rune, notes [][2]int) map[[2]int][2]int {
+	masked := slices.Clone(r)
+	for _, n := range notes {
+		for i := n[0]; i < n[1]; i++ {
+			masked[i] = ' '
+		}
+	}
+	for i := 0; i+1 < len(masked); i++ {
+		if masked[i] == '\\' && masked[i+1] == '_' {
+			masked[i], masked[i+1] = ' ', ' '
+		}
+	}
+	text := string(masked)
+	for _, sp := range typo.URLSpans(text) {
+		from, to := utf8.RuneCountInString(text[:sp[0]]), utf8.RuneCountInString(text[:sp[1]])
+		maskUnderscores(masked[from:to])
+	}
+	for _, loc := range reDirectiveOpen.FindAllStringIndex(text, -1) {
+		start := utf8.RuneCountInString(text[:loc[0]])
+		if end := findMatchingBracket(masked, start); end >= 0 {
+			maskUnderscores(masked[start : end+1])
+		}
+	}
+	// re.finditer over (?<!_)(?P<marker>_+)(?!_)(?P<body>.*?)(?P=marker): a whole
+	// run of underscores opens, the nearest equal run closes, and the search
+	// resumes after the close.
+	out := map[[2]int][2]int{}
+	for i := 0; i < len(masked); {
+		if masked[i] != '_' || (i > 0 && masked[i-1] == '_') {
+			i++
+			continue
+		}
+		n := 0
+		for i+n < len(masked) && masked[i+n] == '_' {
+			n++
+		}
+		closing := indexRunes(masked, i+n, n)
+		if closing < 0 {
+			i++
+			continue
+		}
+		body := masked[i+n : closing]
+		if len(body) > 0 && strings.TrimSpace(string(body)) == "" {
+			out[[2]int{i + n, closing}] = [2]int{i, closing + n}
+		}
+		i = closing + n
+	}
+	return out
+}
+
+// reDirectiveOpen finds the directives whose parentheses may hold underscores
+// that are not italics.
+var reDirectiveOpen = regexp.MustCompile(`\((?:img|aud|screen|hidden-comment)[\s)]`)
+
+func maskUnderscores(r []rune) {
+	for i, c := range r {
+		if c == '_' {
+			r[i] = 'x'
+		}
+	}
+}
+
+// indexRunes is the first index from start where n underscores begin.
+func indexRunes(r []rune, start, n int) int {
+	for i := start; i+n <= len(r); i++ {
+		j := 0
+		for j < n && r[i+j] == '_' {
+			j++
+		}
+		if j == n {
+			return i
+		}
+	}
+	return -1
 }
 
 // Span is one top-level square-bracket run: Start and End are byte offsets of

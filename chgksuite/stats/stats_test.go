@@ -130,7 +130,7 @@ func TestParity(t *testing.T) {
 				t.Fatal(err)
 			}
 			doc := fsource.Parse(string(src), "chgk")
-			if err := Add(doc, results, c.opts); err != nil {
+			if _, err := Add(doc, results, c.opts); err != nil {
 				t.Fatal(err)
 			}
 			want, err := os.ReadFile(filepath.Join("testdata", c.name+".4s.oracle"))
@@ -205,7 +205,7 @@ func TestLinesAreAddsLines(t *testing.T) {
 		t.Fatal(err)
 	}
 	doc := fsource.Parse("? Раз\n! А\n\n? Два\n! Б\n\n? Три\n! В\n", "chgk")
-	if err := Add(doc, results, DefaultOptions()); err != nil {
+	if _, err := Add(doc, results, DefaultOptions()); err != nil {
 		t.Fatal(err)
 	}
 	for i, line := range lines {

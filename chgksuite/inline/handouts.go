@@ -1,6 +1,8 @@
 package inline
 
 import (
+	"code.pecheny.me/pecheny/dopesuite/chgksuite/fsource"
+
 	"regexp"
 	"strings"
 )
@@ -123,4 +125,24 @@ func QuestionPieces(handout, question any, label string) []QuestionPiece {
 		return nil
 	}
 	return pieces
+}
+
+// HandoutReminders says which questions get the --handout_reminder note: those
+// whose next question, in doc or after it (following), has a handout.
+func HandoutReminders(doc fsource.Doc, following *fsource.Question) map[*fsource.Question]bool {
+	var questions []*fsource.Question
+	for _, el := range doc {
+		if q, ok := el.Content.(*fsource.Question); ok && el.Type == "Question" {
+			questions = append(questions, q)
+		}
+	}
+	if following != nil {
+		questions = append(questions, following)
+	}
+	out := map[*fsource.Question]bool{}
+	for i := 0; i+1 < len(questions); i++ {
+		next := questions[i+1]
+		out[questions[i]] = QuestionPieces(next.Get("handout"), next.Get("question"), "") != nil
+	}
+	return out
 }

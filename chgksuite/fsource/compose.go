@@ -14,14 +14,15 @@ var composeMarkers = map[string]string{
 	"meta": "# ", "section": "## ", "tour": "## ", "tourrev": "## ",
 	"battle": "#B ", "round": "#R ", "theme": "#T ", "editor": "#EDITOR ",
 	"heading": "### ", "ljheading": "###LJ ", "date": "#DATE ",
-	"question": "? ", "answer": "! ", "zachet": "= ", "nezachet": "!= ",
+	"preamble": "#PREAMBLE ", "filebreak": FileBreak,
+	"question": "? ", "form": formMarker + " ", "answer": "! ", "zachet": "= ", "nezachet": "!= ",
 	"source": "^ ", "comment": "/ ", "author": "@ ", "handout": "> ",
 }
 
 // composeOrder is common.QUESTION_LABELS — the order a question's fields are
 // written in, regardless of the order they were parsed in.
 var composeOrder = []string{
-	"handout", "question", "answer", "zachet", "nezachet",
+	"handout", "question", "form", "answer", "zachet", "nezachet",
 	"comment", "source", "author", "number", "setcounter",
 }
 
@@ -56,32 +57,34 @@ var reDoubleSep = regexp.MustCompile("\n+")
 
 func removeDoubleSeparators(s string) string { return reDoubleSep.ReplaceAllString(s, "\n") }
 
-func cleanValue(s string) string { return escapeMarkers(removeDoubleSeparators(s)) }
+func cleanValue(s string, markers map[string]string) string {
+	return escapeMarkers(removeDoubleSeparators(s), markers)
+}
 
 // formatElement ports compose_4s.format_element: a plain string passes through
 // with its marker-looking lines escaped, while a list becomes 4s "- " items, optionally preceded by a preamble.
-func formatElement(v any) string {
+func formatElement(v any, markers map[string]string) string {
 	switch t := v.(type) {
 	case string:
-		return cleanValue(t)
+		return cleanValue(t, markers)
 	case []any:
 		// The [preamble, [items…]] shape.
 		if len(t) == 2 {
 			if items, ok := t[1].([]any); ok {
-				return cleanValue(toString(t[0])) + "\n- " + joinItems(items)
+				return cleanValue(toString(t[0]), markers) + "\n- " + joinItems(items, markers)
 			}
 		}
-		return "\n- " + joinItems(t)
+		return "\n- " + joinItems(t, markers)
 	case int:
 		return strconv.Itoa(t)
 	}
 	return fmt.Sprint(v)
 }
 
-func joinItems(items []any) string {
+func joinItems(items []any, markers map[string]string) string {
 	parts := make([]string, len(items))
 	for i, x := range items {
-		parts[i] = cleanValue(toString(x))
+		parts[i] = cleanValue(toString(x), markers)
 	}
 	return strings.Join(parts, "\n- ")
 }
@@ -133,7 +136,12 @@ func tryInt(v any) (int, bool) {
 // Compose ports common.compose_4s: it renders a parsed structure back to 4s
 // source. Parse(Compose(d)) == d, which is what chgksuite's idempotence test
 // asserts and what makes the import preview round-trippable.
-func Compose(d Doc, numbers NumbersHandling) string {
+func Compose(d Doc, numbers NumbersHandling) string { return ComposeGame(d, numbers, "") }
+
+// ComposeGame is Compose for a game whose 4s has markers of its own: in SI and
+// troika a line that starts with "&" is escaped, since it would open the form.
+func ComposeGame(d Doc, numbers NumbersHandling, game string) string {
+	markers := markersFor(game)
 	var out strings.Builder
 	firstNumber := true
 
@@ -145,7 +153,7 @@ func Compose(d Doc, numbers NumbersHandling) string {
 				if q, isQ := value.(*Question); isQ && p.Type == "theme" {
 					value = q.Get("label")
 				}
-				out.WriteString(marker + formatElement(value) + "\n\n")
+				out.WriteString(marker + formatElement(value, markers) + "\n\n")
 			}
 			continue
 		}
@@ -179,9 +187,9 @@ func Compose(d Doc, numbers NumbersHandling) string {
 			}
 			override := ""
 			if ov, ok := overrides[label]; ok {
-				override = "!!" + ov + " "
+				override = "!!" + strings.ReplaceAll(ov, " ", "~") + " "
 			}
-			tmp.WriteString(marker + override + formatElement(q.Get(label)) + "\n")
+			tmp.WriteString(marker + override + formatElement(q.Get(label), markers) + "\n")
 		}
 		out.WriteString(reDoubleSep.ReplaceAllString(tmp.String(), "\n") + "\n")
 	}

@@ -88,3 +88,12 @@ measure = 'измерение: {{.err}}'
 measure_no_size = "измерение: браузер не вернул размеры страницы"
 # The probe measured the page as zero height.
 measure_zero_height = "измерение: нулевая высота"
+
+[labels]
+# What the docx, pdf and telegram exports fall back on when a labels_*.toml
+# lacks the key: one written before the key existed, or a language that does
+# not have it yet. The heading of an SI question's form field (the «&» line).
+form = "Форма"
+# The note under a question when the next question has a handout
+# (--handout_reminder).
+handout_reminder = "[Ведущему: на следующий вопрос необходимо подготовить раздаточный материал.]"

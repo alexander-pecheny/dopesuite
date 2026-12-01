@@ -4,6 +4,7 @@
 // same table fsource.Parse reads by, so the browser's reader and the server's
 // agree on what a marked line is.
 export const MARKERS = [
+  ["#PREAMBLE", "preamble"],
   ["#EDITOR", "editor"],
   ["###LJ", "ljheading"],
   ["#DATE", "date"],

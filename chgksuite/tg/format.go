@@ -10,6 +10,8 @@
 package tg
 
 import (
+	chgkstrings "code.pecheny.me/pecheny/dopesuite/chgksuite/i18nstrings"
+
 	"fmt"
 	"regexp"
 	"strings"
@@ -208,6 +210,13 @@ func (f *formatter) questionParts(q *fsource.Question, number string) (questionP
 	}
 	// The two trailing spaces are chgksuite's; _rich_render strips them.
 	p.question = "<b>" + f.label(q, "question") + " " + number + ":</b> " + txt + "  \n"
+	if form := q.Get("form"); form != nil {
+		s, err := f.value(form)
+		if err != nil {
+			return p, fmt.Errorf("form: %w", err)
+		}
+		p.question += "\n<b>" + escapeHTML(f.label(q, "form"), true) + ":</b> " + s + "\n"
+	}
 	for _, spec := range []struct {
 		name string
 		dst  *string
@@ -239,6 +248,10 @@ func (f *formatter) label(q *fsource.Question, field string) string {
 		if _, isList := q.Get("source").([]any); isList {
 			return f.labels.Field("sources")
 		}
+	}
+	if field == "form" {
+		// Labels files written before the form field existed lack it.
+		return f.labels.FieldOr(field, chgkstrings.Default.Docs.Labels.Form())
 	}
 	return f.labels.Field(field)
 }

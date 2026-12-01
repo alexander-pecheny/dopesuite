@@ -78,6 +78,10 @@ export const RU: Strings = {
       fontMissing: (image: string, font: string) => `картинка «${image}» набрана шрифтом «${font}», а его нет на доске. Загрузите шрифт заново или поправьте картинку в редакторе`,
       missing: (name: string) => `[нет изображения: ${name}]`,
     },
+    labels: {
+      form: () => "Форма",
+      handoutReminder: () => "[Ведущему: на следующий вопрос необходимо подготовить раздаточный материал.]",
+    },
     markdown: {
       answer: () => "Ответ",
       author: () => "Автор",
@@ -118,6 +122,9 @@ export const RU: Strings = {
     },
   },
   stats: {
+    flags: {
+      noResults: (flag: string) => `флаг «${flag}»: в результатах нет ни одной команды с ним`,
+    },
     options: {
       label: () => "Взятия",
     },

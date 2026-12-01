@@ -176,7 +176,7 @@ func parseThemed(text, game string) string {
 	if game == "troika" {
 		parse = textparse.ParseTroika
 	}
-	return fsource.Compose(parse(text, textparse.SIOptions{}), fsource.NumbersAll)
+	return fsource.ComposeGame(parse(text, textparse.SIOptions{}), fsource.NumbersAll, game)
 }
 
 // parseDocx runs the full chgksuite pipeline: docx → plain text → structure → 4s.

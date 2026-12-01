@@ -23,6 +23,11 @@ variants=(
   "onlynumber:--only_question_number"
   "samesize:--smaller_source_and_author off"
   "commentfirst:--comment_first"
+  "reminder:--handout_reminder"
+  "nosources:--nosources"
+  "reminderversions:--handout_reminder --screen_mode add_versions"
+  "remindercolumns:--handout_reminder --screen_mode add_versions_columns"
+  "remindernoscreen:--handout_reminder --screen_mode replace_all"
 )
 
 for src in "$here"/*.4s; do

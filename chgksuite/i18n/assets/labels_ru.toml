@@ -1,5 +1,6 @@
 [question_labels]
 question = "Вопрос"
+form = "Форма"
 answer = "Ответ"
 zachet = "Зачёт"
 nezachet = "Незачёт"
@@ -20,3 +21,4 @@ handout_for_question = "Раздаточный материал к вопрос�
 general_impressions_text = "Общее впечатление от пакета — в комментариях к этому посту."
 right_answers_for_stats = "Взятия"
 cf_image = "см. изображение"
+handout_reminder = "[Ведущему: на следующий вопрос необходимо подготовить раздаточный материал.]"

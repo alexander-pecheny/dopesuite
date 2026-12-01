@@ -25,13 +25,23 @@ func Fetch(ctx context.Context, ids string) ([]Result, error) {
 // FetchFrom is Fetch from another copy of the site's API, which is how a test
 // stands one in.
 func FetchFrom(ctx context.Context, base, ids string) ([]Result, error) {
+	return fetchFrom(ctx, base, ids, false)
+}
+
+// FetchWithFlags is Fetch with each team's tournament flags (students,
+// schoolchildren…) in Result.Flags, for Options.Flags.
+func FetchWithFlags(ctx context.Context, ids string) ([]Result, error) {
+	return fetchFrom(ctx, RatingAPI, ids, true)
+}
+
+func fetchFrom(ctx context.Context, base, ids string, flags bool) ([]Result, error) {
 	var out []Result
 	for _, id := range strings.Split(ids, ",") {
 		id = strings.TrimSpace(id)
 		if id == "" {
 			continue
 		}
-		results, err := fetchTournament(ctx, base, id)
+		results, err := fetchTournament(ctx, base, id, flags)
 		if err != nil {
 			return nil, err
 		}
@@ -40,8 +50,11 @@ func FetchFrom(ctx context.Context, base, ids string) ([]Result, error) {
 	return out, nil
 }
 
-func fetchTournament(ctx context.Context, base, id string) ([]Result, error) {
+func fetchTournament(ctx context.Context, base, id string, flags bool) ([]Result, error) {
 	url := fmt.Sprintf("%s/tournaments/%s/results.json?includeMasksAndControversials=1", base, id)
+	if flags {
+		url += "&includeTeamFlags=1"
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
@@ -66,6 +79,9 @@ type ratingResult struct {
 	Team struct {
 		ID int `json:"id"`
 	} `json:"team"`
+	Flags []struct {
+		ShortName string `json:"shortName"`
+	} `json:"flags"`
 }
 
 func decodeResults(r io.Reader, id string) ([]Result, error) {
@@ -75,7 +91,11 @@ func decodeResults(r io.Reader, id string) ([]Result, error) {
 	}
 	out := make([]Result, 0, len(body))
 	for _, r := range body {
-		out = append(out, Result{TeamID: r.Team.ID, Name: r.Current.Name, Mask: r.Mask})
+		res := Result{TeamID: r.Team.ID, Name: r.Current.Name, Mask: r.Mask}
+		for _, f := range r.Flags {
+			res.Flags = append(res.Flags, f.ShortName)
+		}
+		out = append(out, res)
 	}
 	return out, nil
 }

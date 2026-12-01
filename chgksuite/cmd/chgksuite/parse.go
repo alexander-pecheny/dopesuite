@@ -138,7 +138,7 @@ func parseFile(in string, a parseArgs) (string, error) {
 		}
 	}
 	out := outputName(in, gameExt(game), "", a.addTS)
-	return out, os.WriteFile(out, []byte(fsource.Compose(doc, numbers)), outputFileMode)
+	return out, os.WriteFile(out, []byte(fsource.ComposeGame(doc, numbers, game)), outputFileMode)
 }
 
 // readSource turns the input file into the plain text a parser reads, plus the

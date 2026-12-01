@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 
 	"code.pecheny.me/pecheny/dopesuite/chgksuite/fsource"
@@ -16,6 +17,7 @@ import (
 func composeAddStats(args []string) error {
 	fs := newFlagSet("compose add_stats")
 	ratingIDs := fs.String("rating_ids", "", "rating.chgk.info tournament id, comma-separated for sync+async")
+	ratingFlags := fs.String("rating_flags", "", "short names of tournament flags that get stats lines of their own, comma-separated")
 	customCSV := fs.String("custom_csv", "", "a csv/xlsx results table in rating.chgk.info's format, comma-separated")
 	csvArgs := fs.String("custom_csv_args", "{}", `csv reader options as JSON, e.g. {"delimiter": ";"}`)
 	questionRange := fs.String("question_range", "", `range of question numbers to include, e.g. "25-36"`)
@@ -34,9 +36,22 @@ func composeAddStats(args []string) error {
 		return err
 	}
 
+	// Flags come with the rating site's results only.
+	var flags []string
+	if *ratingIDs != "" {
+		for _, f := range strings.Split(*ratingFlags, ",") {
+			if f = strings.TrimSpace(f); f != "" && !slices.Contains(flags, f) {
+				flags = append(flags, f)
+			}
+		}
+	}
 	var results []stats.Result
 	if *ratingIDs != "" {
-		if results, err = stats.Fetch(context.Background(), *ratingIDs); err != nil {
+		fetch := stats.Fetch
+		if len(flags) > 0 {
+			fetch = stats.FetchWithFlags
+		}
+		if results, err = fetch(context.Background(), *ratingIDs); err != nil {
 			return err
 		}
 	} else {
@@ -55,16 +70,22 @@ func composeAddStats(args []string) error {
 	opts := stats.DefaultOptions()
 	opts.QuestionRange = *questionRange
 	opts.TeamNamingThreshold = *threshold
+	opts.Flags = flags
 	sources, err := loadSources(fs.Args(), *merge)
 	if err != nil {
 		return err
 	}
 	for _, s := range sources {
-		if err := stats.Add(s.doc, results, opts); err != nil {
+		warnings, err := stats.Add(s.doc, results, opts)
+		if err != nil {
 			return err
 		}
-		out := outputName(s.path, "4s", "_with_stats", *addTS == "on")
-		if err := os.WriteFile(out, []byte(fsource.Compose(s.doc, fsource.NumbersDefault)), outputFileMode); err != nil {
+		for _, w := range warnings {
+			warn("%s", w)
+		}
+		game := gameOf(s.path)
+		out := outputName(s.path, gameExt(game), "_with_stats", *addTS == "on")
+		if err := os.WriteFile(out, []byte(fsource.ComposeGame(s.doc, fsource.NumbersDefault, game)), outputFileMode); err != nil {
 			return err
 		}
 		reportOutput(out)

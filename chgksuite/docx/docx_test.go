@@ -221,6 +221,37 @@ func TestDocxSIParity(t *testing.T) {
 	}
 }
 
+// TestDocxSIThemePages holds --each_theme_on_new_page to chgksuite's own output
+// for the same .si4s.
+func TestDocxSIThemePages(t *testing.T) {
+	oracles, _ := filepath.Glob(filepath.Join("testdata", "si", "*__themepages.docx"))
+	if len(oracles) == 0 {
+		t.Fatal("no themepages oracles")
+	}
+	for _, o := range oracles {
+		name := strings.TrimSuffix(filepath.Base(o), "__themepages.docx")
+		t.Run(name, func(t *testing.T) {
+			oracle, err := os.ReadFile(o)
+			if err != nil {
+				t.Fatal(err)
+			}
+			src, err := os.ReadFile(filepath.Join("testdata", "si", name+".4s"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			mine, err := Export(fsource.Parse(string(src), "si"), nil, Options{Game: "si", EachThemeOnNewPage: true})
+			if err != nil {
+				t.Fatalf("export: %v", err)
+			}
+			want := stripSrcSz(bodyXML(documentXML(t, oracle)))
+			got := stripSrcSz(bodyXML(documentXML(t, mine)))
+			if want != got {
+				t.Errorf("body XML mismatch\n--- chgksuite ---\n%s\n--- go ---\n%s", want, got)
+			}
+		})
+	}
+}
+
 // A brain game prints each battle as a heading and numbers its questions anew
 // under it, where chgksuite drops the battle and leaves two «Вопрос 1.» in a row.
 func TestDocxBrainBattles(t *testing.T) {

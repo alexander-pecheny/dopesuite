@@ -9,6 +9,7 @@ package stats
 import (
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -31,6 +32,9 @@ type Result struct {
 	TeamID int
 	Name   string
 	Mask   string
+	// Flags are the short names of the team's tournament flags, when the
+	// results were fetched with them.
+	Flags []string
 }
 
 // Options are the switches `compose add_stats` takes.
@@ -42,6 +46,10 @@ type Options struct {
 	QuestionRange string
 	// TeamNamingThreshold: a question this few teams took gets them named.
 	TeamNamingThreshold int
+	// Flags is --rating_flags: tournament flags, by short name, that get a
+	// stats line of their own above the line for the whole field. With flags,
+	// the teams are named on the flags' lines only.
+	Flags []string
 }
 
 // DefaultOptions are chgksuite's, with its label from the catalog.
@@ -49,10 +57,10 @@ func DefaultOptions() Options {
 	return Options{Label: chgkstrings.Default.Stats.Options.Label(), TeamNamingThreshold: 2}
 }
 
-// Add appends the stats line to every non-warm-up question of the package, in
+// Add appends the stats lines to every non-warm-up question of the package, in
 // order: the results' masks are positional, so question N of the structure is
-// bit N of the mask.
-func Add(doc fsource.Doc, results []Result, o Options) error {
+// bit N of the mask. The warnings name the flags no team in the results has.
+func Add(doc fsource.Doc, results []Result, o Options) ([]string, error) {
 	var questions []*fsource.Question
 	for _, p := range doc {
 		q, ok := p.Content.(*fsource.Question)
@@ -61,69 +69,120 @@ func Add(doc fsource.Doc, results []Result, o Options) error {
 		}
 		questions = append(questions, q)
 	}
-	lines, err := Lines(results, o, len(questions))
-	if err != nil {
-		return err
-	}
-	for i, q := range questions {
-		patchQuestion(q, lines[i])
-	}
-	return nil
-}
-
-// Lines is the stats line of each of the first n questions, for a caller that
-// keeps its questions apart and appends the lines itself.
-func Lines(results []Result, o Options, n int) ([]string, error) {
-	s := chgkstrings.Default
-	start, end, err := parseRange(o.QuestionRange)
+	sets, warnings, err := lineSets(results, o, len(questions))
 	if err != nil {
 		return nil, err
 	}
-	taken := map[int]int{}
-	byQuestion := map[int]map[string]bool{}
-	total := 0
+	for i, q := range questions {
+		for _, line := range sets[i] {
+			patchQuestion(q, line)
+		}
+	}
+	return warnings, nil
+}
+
+// Lines is the stats line of each of the first n questions, for a caller that
+// keeps its questions apart and appends the lines itself. A question's lines
+// for Options.Flags come first, one per line of the text.
+func Lines(results []Result, o Options, n int) ([]string, error) {
+	sets, _, err := lineSets(results, o, n)
+	if err != nil {
+		return nil, err
+	}
+	lines := make([]string, n)
+	for i, set := range sets {
+		lines[i] = strings.Join(set, "\n")
+	}
+	return lines, nil
+}
+
+// groupQuestion is one question as one stats line counts it: over the whole
+// field (flag "") or over the teams with a flag.
+type groupQuestion struct {
+	flag string
+	q    int
+}
+
+func lineSets(results []Result, o Options, n int) ([][]string, []string, error) {
+	s := chgkstrings.Default
+	start, end, err := parseRange(o.QuestionRange)
+	if err != nil {
+		return nil, nil, err
+	}
+	taken := map[groupQuestion]int{}
+	byQuestion := map[groupQuestion]map[string]bool{}
+	total := map[string]int{}
 	for _, r := range results {
 		if r.Mask == "" {
 			continue
 		}
-		total++
+		groups := []string{""}
+		for _, f := range r.Flags {
+			if slices.Contains(o.Flags, f) && !slices.Contains(groups, f) {
+				groups = append(groups, f)
+			}
+		}
+		for _, g := range groups {
+			total[g]++
+		}
 		qnum := 1
 		for i, c := range r.Mask {
 			if i+1 < start || i+1 > end {
 				continue
 			}
 			if c == '1' {
-				taken[qnum]++
-				if byQuestion[qnum] == nil {
-					byQuestion[qnum] = map[string]bool{}
+				for _, g := range groups {
+					key := groupQuestion{g, qnum}
+					taken[key]++
+					if g != "" || len(o.Flags) == 0 {
+						if byQuestion[key] == nil {
+							byQuestion[key] = map[string]bool{}
+						}
+						byQuestion[key][r.Name] = true
+					}
 				}
-				byQuestion[qnum][r.Name] = true
 			}
 			qnum++
 		}
 	}
-	if total == 0 {
-		return nil, corei18n.User(s.Stats.Results.Empty())
-	}
-	lines := make([]string, n)
-	for i := range lines {
-		qnumber := i + 1
-		scored := taken[qnumber]
-		// Python's round() is half-to-even, and a package where exactly an
-		// eighth of the field took a question would round the other way here.
-		percent := int(math.RoundToEven(float64(scored) / float64(total) * percent))
-		lines[i] = s.Stats.Question.Line(o.Label, strconv.Itoa(scored), strconv.Itoa(total),
-			strconv.Itoa(percent))
-		if scored > 0 && scored <= o.TeamNamingThreshold {
-			names := make([]string, 0, len(byQuestion[qnumber]))
-			for name := range byQuestion[qnumber] {
-				names = append(names, name)
-			}
-			sort.Strings(names)
-			lines[i] += s.Stats.Question.Takers(strings.Join(names, ", "))
+	var active, warnings []string
+	for _, f := range o.Flags {
+		if total[f] > 0 {
+			active = append(active, f)
+		} else {
+			warnings = append(warnings, s.Stats.Flags.NoResults(f))
 		}
 	}
-	return lines, nil
+	if total[""] == 0 {
+		return nil, nil, corei18n.User(s.Stats.Results.Empty())
+	}
+	sets := make([][]string, n)
+	for i := range sets {
+		qnumber := i + 1
+		for _, g := range append(slices.Clone(active), "") {
+			key := groupQuestion{g, qnumber}
+			scored := taken[key]
+			// Python's round() is half-to-even, and a package where exactly an
+			// eighth of the field took a question would round the other way here.
+			percent := int(math.RoundToEven(float64(scored) / float64(total[g]) * percent))
+			label := o.Label
+			if g != "" {
+				label += " " + g
+			}
+			line := s.Stats.Question.Line(label, strconv.Itoa(scored), strconv.Itoa(total[g]),
+				strconv.Itoa(percent))
+			if (g != "" || len(o.Flags) == 0) && scored > 0 && scored <= o.TeamNamingThreshold {
+				names := make([]string, 0, len(byQuestion[key]))
+				for name := range byQuestion[key] {
+					names = append(names, name)
+				}
+				sort.Strings(names)
+				line += s.Stats.Question.Takers(strings.Join(names, ", "))
+			}
+			sets[i] = append(sets[i], line)
+		}
+	}
+	return sets, warnings, nil
 }
 
 // HasStats is telegram.py's structure_has_stats, which `stop_if_no_stats` uses

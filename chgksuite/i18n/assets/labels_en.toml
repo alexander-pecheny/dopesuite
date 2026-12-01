@@ -1,5 +1,6 @@
 [question_labels]
 question = "Question"
+form = "Form"
 answer = "Answer"
 zachet = "Accept"
 nezachet = "Do not accept"
@@ -19,3 +20,4 @@ handout_for_question = "Handout for question {}"
 general_impressions_caption = "General impression"
 general_impressions_text = "Please share your general impression of the packet in the comments to this post."
 right_answers_for_stats = "Correct answers"
+handout_reminder = "[Host: the next question has a handout, prepare it in advance.]"

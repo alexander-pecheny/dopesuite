@@ -338,3 +338,38 @@ func TestGenerateTypCommentFirst(t *testing.T) {
 		t.Errorf("comment first: comment at %d, answer at %d, zachet at %d", o[0], o[1], o[2])
 	}
 }
+
+// The switches of chgksuite #124: the form between question and answer, the
+// reminder under a question whose next one has a handout, sources left out,
+// and a file break printed as a page break when the package is not split.
+func TestGenerateTypPackaging(t *testing.T) {
+	src := "#PREAMBLE Спасибо тестерам.\n\n? Первый.\n! Один.\n^ Источник один.\n\n(FILEBREAK)\n\n? [Раздаточный материал: текст]\nВторой.\n! Два.\n"
+	si := "№ 10\n? Столица Франции.\n& одно слово\n! Париж.\n"
+	plain := typstdoc.GenerateTyp(parse(t, src), nil, typstdoc.Options{})
+	tuned := typstdoc.GenerateTyp(parse(t, src), nil, typstdoc.Options{HandoutReminder: true, NoSources: true})
+	form := typstdoc.GenerateTyp(fsource.Parse(si, "si"), nil, typstdoc.Options{Game: "si"})
+	for _, c := range []struct {
+		typ, want string
+		present   bool
+	}{
+		{plain, "Спасибо тестерам.", true},
+		{plain, "#pagebreak(weak: true)", true},
+		{plain, "Источник один.", true},
+		{plain, "Ведущему", false},
+		{tuned, "Источник один.", false},
+		{tuned, "Ведущему: на следующий вопрос необходимо подготовить раздаточный материал.", true},
+		{form, `Форма: `, true},
+		{form, "одно слово", true},
+	} {
+		if strings.Contains(c.typ, c.want) != c.present {
+			t.Errorf("contains %q = %v, want %v\n---\n%s", c.want, !c.present, c.present, c.typ)
+		}
+	}
+	// The reminder sits under the first question, not the second.
+	if i, j := strings.Index(tuned, "Ведущему"), strings.Index(tuned, "Второй"); i < 0 || i > j {
+		t.Errorf("reminder at %d, second question at %d", i, j)
+	}
+	if i, j := strings.Index(form, "Форма"), strings.Index(form, "Париж"); i > j {
+		t.Errorf("form after the answer")
+	}
+}

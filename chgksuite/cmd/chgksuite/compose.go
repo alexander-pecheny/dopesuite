@@ -54,6 +54,10 @@ func composeDocx(args []string) error {
 	font := fs.String("font", override("font", override("font_face", "")), "a font family, or a font file to take one from; empty keeps the template's")
 	docxTemplate := fs.String("docx_template", "", "a .docx to build on; empty is the one chgksuite ships")
 	optimizeSize := fs.String("optimize_size", override("optimize_size", "on"), "re-encode the pictures to shrink the file: on|off")
+	themePages := fs.Bool("each_theme_on_new_page", false, "SI: start each theme on a new page, keeping a battle or round heading right above it with it")
+	reminder := handoutReminderFlag(fs)
+	split := splitFilesFlag(fs)
+	noSources := noSourcesFlag(fs)
 	language := languageFlag(fs)
 	// Declared and not read, as in chgksuite: the .docx export calls the
 	// no-break pass through its standalone wrapper, which ignores the switches.
@@ -85,6 +89,9 @@ func composeDocx(args []string) error {
 		LabelsFile:              labelsFile,
 		Font:                    *font,
 		Template:                template,
+		HandoutReminder:         *reminder,
+		NoSources:               *noSources,
+		EachThemeOnNewPage:      *themePages,
 	})
 	if err != nil {
 		return err
@@ -93,12 +100,98 @@ func composeDocx(args []string) error {
 	if err != nil {
 		return err
 	}
-	for _, s := range sources {
-		out, err := composeDocxFile(s, opts, *randomize, *addTS == "on")
+	suffix := docxSuffix(opts) + noSourcesSuffix(*noSources)
+	parts, err := documentParts(sources, *randomize, *split, func(path string) string {
+		return outputName(path, "docx", suffix, *addTS == "on")
+	})
+	if err != nil {
+		return err
+	}
+	for _, p := range parts {
+		o := opts
+		o.Game, o.FollowingQuestion = gameOf(p.path), p.following
+		out, err := composeDocxFile(p.source, o, outputName(p.path, "docx", suffix, *addTS == "on"))
 		if err != nil {
 			return err
 		}
 		reportOutput(out)
+	}
+	return nil
+}
+
+// handoutReminderFlag, splitFilesFlag and noSourcesFlag are the switches the
+// docx and pdf exports share.
+func handoutReminderFlag(fs *flagSet) *bool {
+	return fs.Bool("handout_reminder", false, "remind the host to prepare handouts for the next question")
+}
+
+func splitFilesFlag(fs *flagSet) *bool {
+	return fs.Bool("split_files", false, "split output files at (FILEBREAK) lines")
+}
+
+func noSourcesFlag(fs *flagSet) *bool {
+	return fs.Bool("nosources", false, "do not print question sources")
+}
+
+// noSourcesSuffix is what --nosources adds to an output's name.
+func noSourcesSuffix(noSources bool) string {
+	if noSources {
+		return "_no_sources"
+	}
+	return ""
+}
+
+// documentPart is one file a docx or pdf export writes: a whole packet, or
+// with --split_files one part of it, named after the packet with the part's
+// number added. following is the first question of the next part.
+type documentPart struct {
+	source
+	following *fsource.Question
+}
+
+// documentParts shuffles each packet when asked and cuts it into the files
+// --split_files writes. It refuses when two parts would write the same file.
+// outName is the output a part's path gives.
+func documentParts(sources []source, randomize, split bool, outName func(string) string) ([]documentPart, error) {
+	var parts []documentPart
+	written := map[string]bool{}
+	for _, s := range sources {
+		if randomize {
+			fsource.Randomize(s.doc, rand.New(rand.NewSource(time.Now().UnixNano())))
+		}
+		docs := []fsource.Doc{s.doc}
+		if split {
+			docs = fsource.SplitFiles(s.doc)
+		}
+		for i, d := range docs {
+			p := documentPart{source: source{doc: d, dir: s.dir, path: s.path}}
+			if len(docs) > 1 {
+				p.path = filepath.Join(filepath.Dir(s.path), fmt.Sprintf("%s_%d%s", stem(s.path), i+1, filepath.Ext(s.path)))
+			}
+			if i+1 < len(docs) {
+				p.following = firstQuestion(docs[i+1])
+			}
+			if split {
+				out, err := filepath.Abs(outName(p.path))
+				if err != nil {
+					return nil, err
+				}
+				if written[out] {
+					return nil, fmt.Errorf("several exports would write %s", out)
+				}
+				written[out] = true
+			}
+			parts = append(parts, p)
+		}
+	}
+	return parts, nil
+}
+
+func firstQuestion(d fsource.Doc) *fsource.Question {
+	for _, el := range d {
+		if q, ok := el.Content.(*fsource.Question); ok && el.Type == "Question" {
+			return q
+		}
 	}
 	return nil
 }
@@ -117,10 +210,7 @@ func validDocxOptions(o docx.Options) (docx.Options, error) {
 	return o, nil
 }
 
-func composeDocxFile(s source, opts docx.Options, randomize, addTS bool) (string, error) {
-	if randomize {
-		fsource.Randomize(s.doc, rand.New(rand.NewSource(time.Now().UnixNano())))
-	}
+func composeDocxFile(s source, opts docx.Options, out string) (string, error) {
 	images, err := loadImages(s.doc, s.dir)
 	if err != nil {
 		return "", err
@@ -129,7 +219,6 @@ func composeDocxFile(s source, opts docx.Options, randomize, addTS bool) (string
 	if err != nil {
 		return "", err
 	}
-	out := outputName(s.path, "docx", docxSuffix(opts), addTS)
 	return out, os.WriteFile(out, data, outputFileMode)
 }
 

@@ -25,6 +25,8 @@
 package typstdoc
 
 import (
+	chgkstrings "code.pecheny.me/pecheny/dopesuite/chgksuite/i18nstrings"
+
 	"context"
 	"fmt"
 	"strings"
@@ -164,9 +166,15 @@ func (e *exporter) generate(doc fsource.Doc) string {
 	firstBattle := true // si: every battle but the first opens a page
 	firstTheme := true  // si: the first theme under a battle keeps the heading's spacing
 
+	reminders := inline.HandoutReminders(doc, e.opts.FollowingQuestion)
 	for _, el := range doc {
 		switch el.Type {
-		case "meta":
+		case "filebreak":
+			// Without --split_files a file break is a page break.
+			out.WriteString("#pagebreak(weak: true)\n")
+			continue
+
+		case "meta", "preamble":
 			p := &para{}
 			if prevType == "Question" {
 				p.above = e.cfg.QuestionAbove
@@ -197,7 +205,7 @@ func (e *exporter) generate(doc fsource.Doc) string {
 
 		case "Question":
 			if q, ok := el.Content.(*fsource.Question); ok {
-				out.WriteString(e.renderQuestion(q))
+				out.WriteString(e.renderQuestion(q, e.opts.HandoutReminder && reminders[q]))
 			}
 
 		case "battle", "round", "theme":
@@ -252,7 +260,7 @@ func (e *exporter) generate(doc fsource.Doc) string {
 // with CommentFirst), and the shared
 // source/author paragraph — smaller type, spaced to start one body line below —
 // each a keep-together paragraph.
-func (e *exporter) renderQuestion(q *fsource.Question) string {
+func (e *exporter) renderQuestion(q *fsource.Question, reminder bool) string {
 	var out strings.Builder
 
 	above := e.cfg.QuestionAbove
@@ -262,13 +270,24 @@ func (e *exporter) renderQuestion(q *fsource.Question) string {
 	p1 := &para{above: above, keepLines: true}
 	p1.addStyled(e.questionLabel(q)+". ", "bold")
 	out.WriteString(e.renderQuestionText(q, p1))
+	if form := q.Get("form"); form != nil {
+		p := &para{keepLines: true}
+		p.addStyled(e.labelFor(q, "form")+": ", "bold")
+		e.addValue(p, form, true)
+		out.WriteString(p.typ())
+	}
+	if reminder {
+		p := &para{keepLines: true}
+		p.addStyled(e.labels.TextOr("handout_reminder", chgkstrings.Default.Docs.Labels.HandoutReminder()), "italic")
+		out.WriteString(p.typ())
+	}
 
 	p2 := &para{above: e.cfg.AnswerAbove, keepLines: true}
 	p2Empty := true
 	var src *para
 	for _, field := range fsource.AnswerFields(e.opts.CommentFirst) {
 		v := q.Get(field)
-		if v == nil {
+		if v == nil || (field == "source" && e.opts.NoSources) {
 			continue
 		}
 		nbsp := field != "source"
@@ -374,6 +393,10 @@ func (e *exporter) labelFor(q *fsource.Question, field string) string {
 		if _, isList := q.Get("source").([]any); isList {
 			return e.labels.Field("sources")
 		}
+	}
+	if field == "form" {
+		// Labels files written before the form field existed lack it.
+		return e.labels.FieldOr(field, chgkstrings.Default.Docs.Labels.Form())
 	}
 	return e.labels.Field(field)
 }

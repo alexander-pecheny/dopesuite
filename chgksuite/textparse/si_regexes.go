@@ -17,6 +17,9 @@ var (
 	// styling did not mark the header as a heading.
 	reSiThemeAuthored = regexp.MustCompile(`^(\d+)\.` + ws + `+(.+\([^)]+\))` + ws + `*$`)
 
+	// reSiFormFallback reads "Форма:" in a language whose regexes name no
+	// si_form of their own.
+	reSiFormFallback      = regexp.MustCompile(`(?i)^Форма` + ws + `*:`)
 	reLeadingNum          = regexp.MustCompile(`^\d+[\.\)]` + ws + `*`)
 	reAuthorGratitudeMeta = regexp.MustCompile(`(?i)^Автор(?:ы|ка)?` + ws + `+благодар`)
 	reThemesHeader        = regexp.MustCompile(`(?i)^тем[ыа]` + ws + `*:?$`)
@@ -81,7 +84,11 @@ var structuralTypes = map[string]bool{
 // questionFields are the labels that open a field of the question in hand, in
 // the order SI tries them.
 func questionFields(rx *regexSet) []named {
-	var out []named
+	form := rx.field("si_form")
+	if form == nil {
+		form = reSiFormFallback
+	}
+	out := []named{{"form", form}}
 	for _, field := range []string{"answer", "zachet", "nezachet", "comment", "source"} {
 		if re := rx.field(field); re != nil {
 			out = append(out, named{field, re})

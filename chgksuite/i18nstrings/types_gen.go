@@ -87,6 +87,7 @@ type DocsStrings struct {
 	Handout     DocsHandoutStrings
 	HandoutList DocsHandoutListStrings
 	Image       DocsImageStrings
+	Labels      DocsLabelsStrings
 	Markdown    DocsMarkdownStrings
 	Pptx        DocsPptxStrings
 	Print       DocsPrintStrings
@@ -120,6 +121,11 @@ type DocsHandoutListStrings struct {
 type DocsImageStrings struct {
 	FontMissing func(image string, font string) string
 	Missing     func(name string) string
+}
+
+type DocsLabelsStrings struct {
+	Form            func() string
+	HandoutReminder func() string
 }
 
 type DocsMarkdownStrings struct {
@@ -174,6 +180,7 @@ type ImportVersionsStrings struct {
 
 // StatsStrings is the stats Surface.
 type StatsStrings struct {
+	Flags    StatsFlagsStrings
 	Options  StatsOptionsStrings
 	Question StatsQuestionStrings
 	Range    StatsRangeStrings
@@ -181,6 +188,10 @@ type StatsStrings struct {
 	Results  StatsResultsStrings
 	Table    StatsTableStrings
 	Xlsx     StatsXlsxStrings
+}
+
+type StatsFlagsStrings struct {
+	NoResults func(flag string) string
 }
 
 type StatsOptionsStrings struct {
@@ -313,6 +324,10 @@ func (s Strings) Lookup(id string) (string, bool) {
 		return s.Docs.HandoutList.ByTourLead(), true
 	case "docs.handout_list.heading":
 		return s.Docs.HandoutList.Heading(), true
+	case "docs.labels.form":
+		return s.Docs.Labels.Form(), true
+	case "docs.labels.handout_reminder":
+		return s.Docs.Labels.HandoutReminder(), true
 	case "docs.markdown.answer":
 		return s.Docs.Markdown.Answer(), true
 	case "docs.markdown.author":
@@ -360,7 +375,7 @@ func (s Strings) Lookup(id string) (string, bool) {
 // Defines reports whether the Catalog holds the id at all, templated or not.
 func (Strings) Defines(id string) bool {
 	switch id {
-	case "boardsync.upload.default_caption", "chgk.author.default", "chgk.author.feminine", "chgk.author.feminine_plural", "chgk.author.plural", "chgk.copy.handout", "chgk.copy.image_handout_note", "chgk.copy.question", "chgk.copy.question_numbered", "chgk.copy.question_piece", "chgk.copy.question_unnumbered", "chgk.copy.question_whole", "chgk.copy.question_with_answer", "chgk.label.answer", "chgk.label.author", "chgk.label.comment", "chgk.label.date", "chgk.label.editor", "chgk.label.handout", "chgk.label.nezachet", "chgk.label.question", "chgk.label.source", "chgk.label.source_plural", "chgk.label.zachet", "chgk.preview.image_missing", "chgk.preview.unprintable", "chgkimport.error.no_4s", "chgkimport.error.no_questions", "chgkimport.error.too_big", "docs.docx.host_version", "docs.docx.screen_version", "docs.handout.bad_markup", "docs.handout.image_missing", "docs.handout.language_missing", "docs.handout.pack_multiple", "docs.handout.pack_no_grid", "docs.handout.pack_none", "docs.handout.preamble_setting", "docs.handout.rotate_image_missing", "docs.handout_list.by_number_lead", "docs.handout_list.by_tour_lead", "docs.handout_list.heading", "docs.handout_list.tour_none", "docs.handout_list.tour_numbers", "docs.image.font_missing", "docs.image.missing", "docs.markdown.answer", "docs.markdown.author", "docs.markdown.comment", "docs.markdown.image_link", "docs.markdown.nezachet", "docs.markdown.question", "docs.markdown.source", "docs.markdown.zachet", "docs.pptx.question_caps", "docs.print.measure", "docs.print.measure_no_size", "docs.print.measure_zero_height", "docs.print.pdf", "docs.print.png", "docs.print.width_missing", "docs.typst.line_error", "docs.typst.line_not_pair", "fsource.theme.default_label", "fsource.theme.reserve_number", "import.versions.head", "import.versions.label", "import.versions.question", "stats.options.label", "stats.question.line", "stats.question.takers", "stats.range.bad", "stats.rating.decode", "stats.rating.status", "stats.results.empty", "stats.table.disputed", "stats.table.header_missing", "stats.xlsx.no_sheets", "stats.xlsx.part_missing", "stats.xlsx.sheet_missing", "tg.verify.no_discussion", "tg.verify.not_admin", "tg.verify.not_found", "tg.verify.not_member", "tg.verify.of_channel", "tg.verify.of_chat", "tg.verify.what_channel", "tg.verify.what_chat", "xyenvelope.unlock.wrong_passphrase":
+	case "boardsync.upload.default_caption", "chgk.author.default", "chgk.author.feminine", "chgk.author.feminine_plural", "chgk.author.plural", "chgk.copy.handout", "chgk.copy.image_handout_note", "chgk.copy.question", "chgk.copy.question_numbered", "chgk.copy.question_piece", "chgk.copy.question_unnumbered", "chgk.copy.question_whole", "chgk.copy.question_with_answer", "chgk.label.answer", "chgk.label.author", "chgk.label.comment", "chgk.label.date", "chgk.label.editor", "chgk.label.handout", "chgk.label.nezachet", "chgk.label.question", "chgk.label.source", "chgk.label.source_plural", "chgk.label.zachet", "chgk.preview.image_missing", "chgk.preview.unprintable", "chgkimport.error.no_4s", "chgkimport.error.no_questions", "chgkimport.error.too_big", "docs.docx.host_version", "docs.docx.screen_version", "docs.handout.bad_markup", "docs.handout.image_missing", "docs.handout.language_missing", "docs.handout.pack_multiple", "docs.handout.pack_no_grid", "docs.handout.pack_none", "docs.handout.preamble_setting", "docs.handout.rotate_image_missing", "docs.handout_list.by_number_lead", "docs.handout_list.by_tour_lead", "docs.handout_list.heading", "docs.handout_list.tour_none", "docs.handout_list.tour_numbers", "docs.image.font_missing", "docs.image.missing", "docs.labels.form", "docs.labels.handout_reminder", "docs.markdown.answer", "docs.markdown.author", "docs.markdown.comment", "docs.markdown.image_link", "docs.markdown.nezachet", "docs.markdown.question", "docs.markdown.source", "docs.markdown.zachet", "docs.pptx.question_caps", "docs.print.measure", "docs.print.measure_no_size", "docs.print.measure_zero_height", "docs.print.pdf", "docs.print.png", "docs.print.width_missing", "docs.typst.line_error", "docs.typst.line_not_pair", "fsource.theme.default_label", "fsource.theme.reserve_number", "import.versions.head", "import.versions.label", "import.versions.question", "stats.flags.no_results", "stats.options.label", "stats.question.line", "stats.question.takers", "stats.range.bad", "stats.rating.decode", "stats.rating.status", "stats.results.empty", "stats.table.disputed", "stats.table.header_missing", "stats.xlsx.no_sheets", "stats.xlsx.part_missing", "stats.xlsx.sheet_missing", "tg.verify.no_discussion", "tg.verify.not_admin", "tg.verify.not_found", "tg.verify.not_member", "tg.verify.of_channel", "tg.verify.of_chat", "tg.verify.what_channel", "tg.verify.what_chat", "xyenvelope.unlock.wrong_passphrase":
 		return true
 	}
 	return false
