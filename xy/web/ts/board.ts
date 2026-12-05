@@ -515,6 +515,8 @@ const bell = createBell(board, { toggle: byId("notifToggle"), badge: byId("notif
   cardTitle,
   openCard: (card) => cardDetail.openCard(card),
   highlightComment: (id) => cardDetail.highlightComment(id),
+  showPanel: (spec) => shell.open(spec),
+  closePanel: () => panelModal.close(),
 });
 const renderNotifBadge = (): void => bell.renderBadge();
 
@@ -1765,7 +1767,8 @@ const passCheck = createPassCheck({
 // ---- the panels ----
 // Every feature the ☰ and the list ⋯ menus offer lives in its own module and
 // registers here, in menu order (panels.ts). The two menus render the registry.
-const shell = createPanelShell(modal("panel"), { title: q("#panelOverlay .appearance-modal-title"), body: byId("panelBody") });
+const panelModal = modal("panel");
+const shell = createPanelShell(panelModal, { title: q("#panelOverlay .appearance-modal-title"), body: byId("panelBody") });
 const rewrites = createRewrites(board);
 const labelsEditor = createLabelsEditor(board);
 const testerList = createTesterList(board, shell, cardDetail);

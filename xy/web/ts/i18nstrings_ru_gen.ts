@@ -1110,6 +1110,7 @@ export const RU: Strings = {
       mention: () => "упомянул(а) вас",
       mentionReply: () => "ответ вам",
       moveLists: (from: string, to: string) => `«${from}» → «${to}»`,
+      openCard: () => "Открыть карточку",
       readAll: () => "Прочитать всё",
       scopeAll: () => "Все доски",
       scopeBoard: () => "Эта доска",

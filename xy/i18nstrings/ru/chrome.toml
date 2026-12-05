@@ -146,6 +146,8 @@ card_delete_n = 'карточки удалены: {{.n}}'
 in_list = 'в «{{.list}}»'
 from_list = 'из «{{.list}}»'
 move_lists = '«{{.from}}» → «{{.to}}»'
+# The button under a description edit's diff that goes on to its card.
+open_card = "Открыть карточку"
 
 [passphrase]
 # Board-passphrase messages (crypto.ts). The two validation returns are shown

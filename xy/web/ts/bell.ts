@@ -4,16 +4,18 @@
 // Timeline words it, or a Card Event: a card made, moved to another list, or
 // deleted. Two switches pick what the panel shows: this board or every board
 // this device holds a key for (a locked board is left out, since nothing on it
-// could be read), and every event or the unread ones only. Read tracking is
-// online-only best-effort, never through the outbox.
+// could be read), and every event or the unread ones only. A description
+// edit's row opens what changed, before against after, rather than the card.
+// Read tracking is online-only best-effort, never through the outbox.
 import { xyApp } from "./app.js";
 import { xyCrypto } from "./crypto.js";
-import { eventAuthor, eventVerb } from "./timeline.js";
+import { diffView, eventAuthor, eventVerb, renderDescDiff, storeDiffView } from "./timeline.js";
 import { UNREADABLE, commentText, openPayload } from "./eventpayload.js";
 import type { OpenedPayload } from "./eventpayload.js";
 import type { Board } from "./panels.js";
 import type { BoardCard } from "./unlock.js";
 import type { DataKey } from "./crypto.js";
+import type { IconName } from "./icons_gen.js";
 import S from "./i18nstrings.js";
 
 // Characters of the comment shown under each notification.
@@ -37,6 +39,10 @@ export interface BellDeps {
   cardTitle(card: BoardCard): string;
   openCard(card: BoardCard): Promise<void>;
   highlightComment(eventId: number): Promise<void>;
+  // showPanel opens the board's generic panel modal with a body of its own;
+  // closePanel dismisses it, and its onClose runs once it is gone.
+  showPanel(spec: { icon: IconName; title: string; body: Node; onClose?(): void }): void;
+  closePanel(): void;
 }
 
 export interface Bell {
@@ -285,6 +291,37 @@ export function createBell(board: Board, ui: BellUI, deps: BellDeps): Bell {
     void deps.openCard(live).then(() => { if (ev.type === "comment") void deps.highlightComment(ev.id); });
   }
 
+  // showEdit opens a description edit in the panel modal: who and when, the
+  // diff in the reader's brief/full view (the switch is the timeline's own
+  // preference), and the way on to the card. The card opens from the modal's
+  // onClose: opening it while the modal's history entry is still being popped
+  // would let that pop take the card's entry instead.
+  async function showEdit(ev: FeedEvent, title: string, dk: DataKey | undefined, meta: string, live: BoardCard | undefined): Promise<void> {
+    const opened = await openPayload(dk ?? null, ev.type, ev.payload).catch(() => UNREADABLE);
+    if (opened.kind !== "desc_edit") { openRow(ev, live); return; }
+    closeNotifPanel();
+    const diffBox = el("div");
+    const views = el("div");
+    const draw = (): void => {
+      const full = diffView() === "full";
+      views.replaceChildren(segSwitch([S.board.feed.optBrief(), S.board.feed.optFull()], full, (v) => {
+        storeDiffView(v ? "full" : "brief");
+        draw();
+      }));
+      diffBox.replaceChildren(renderDescDiff(opened.before, opened.after, diffView()));
+    };
+    draw();
+    let thenCard = false;
+    const body = el("div", { class: "u-col u-gap-md" },
+      el("div", { class: "tl-meta", text: opened.author ? `${opened.author} · ${meta}` : meta }),
+      views, diffBox,
+      el("div", { class: "u-row" }, el("button", {
+        class: "btn btn-small", type: "button", text: S.chrome.bell.openCard(),
+        onclick: () => { thenCard = true; deps.closePanel(); },
+      })));
+    deps.showPanel({ icon: "pencil", title, body, onClose: () => { if (thenCard) openRow(ev, live); } });
+  }
+
   // renderRow draws one row, or null for an event whose card the feed did not
   // name (reaped since).
   async function renderRow(row: Row, feed: Feed, keys: Map<number, DataKey>): Promise<HTMLElement | null> {
@@ -316,7 +353,13 @@ export function createBell(board: Board, ui: BellUI, deps: BellDeps): Bell {
       bodyWrap.append(el("div", { class: "notif-row-preview u-clip-fade", text: deriveTitle(commentText(opened), PREVIEW_CHARS) }));
     }
     rowEl.append(bodyWrap);
-    if (!fc.deleted) rowEl.addEventListener("click", () => openRow(ev, live));
+    if (fc.deleted) return rowEl;
+    if (ev.type === "desc_edit") {
+      const meta = `${eventAuthor(ev, board.state.me, board.state.memberNames)} · ${new Date(ev.created_at).toLocaleString("ru-RU")}`;
+      rowEl.addEventListener("click", () => { void showEdit(ev, deps.cardTitle(card), dk, meta, live); });
+    } else {
+      rowEl.addEventListener("click", () => openRow(ev, live));
+    }
     return rowEl;
   }
 

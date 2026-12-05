@@ -1414,6 +1414,7 @@ var RU = Strings{
 			Mention:      func() string { return "упомянул(а) вас" },
 			MentionReply: func() string { return "ответ вам" },
 			MoveLists:    func(from string, to string) string { return fmt.Sprintf("«%s» → «%s»", from, to) },
+			OpenCard:     func() string { return "Открыть карточку" },
 			ReadAll:      func() string { return "Прочитать всё" },
 			ScopeAll:     func() string { return "Все доски" },
 			ScopeBoard:   func() string { return "Эта доска" },

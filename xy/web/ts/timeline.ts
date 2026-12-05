@@ -450,6 +450,75 @@ export function fullDiffSides(ops: readonly DiffOp[]): { before: DiffSideRun[]; 
   return { before, after };
 }
 
+// ---- desc_edit rendering: brief / full ----
+// A card's description is long and an edit usually touches a few words, so the
+// default (brief) shows just those with a little context. full is the
+// original two-pane before/after, kept for when the whole text matters. The
+// choice is a per-reader display preference, so it lives in localStorage beside
+// the other display prefs rather than on the server.
+const DIFF_VIEW_KEY = "xy.diffView";
+export function diffView(): "full" | "brief" {
+  return diffViewOf(localStorage.getItem(DIFF_VIEW_KEY));
+}
+export function storeDiffView(v: string): void {
+  localStorage.setItem(DIFF_VIEW_KEY, v === "full" ? "full" : "brief");
+}
+
+// renderDescDiff diffs each version against its own counterpart rather than the
+// card against the card. The versions of one card are near-duplicates, and a
+// token diff let loose across all of them latches version 2's words onto
+// version 1's and reports a change nobody made. Versions are paired by
+// position, so an added version reads as one addition.
+export function renderDescDiff(before: string, after: string, view: "full" | "brief" = diffView()): HTMLElement {
+  const b = xyVersions.splitVersions(before), a = xyVersions.splitVersions(after);
+  const one = (x: string, y: string): HTMLElement => {
+    const ops = xyDiff.diffTokens(x, y);
+    return view === "brief" ? renderBriefDiff(ops) : renderFullDiff(ops);
+  };
+  if (b.length <= 1 && a.length <= 1) return one(before, after);
+  const box = el("div", { class: "tl-versions" });
+  for (let i = 0; i < Math.max(b.length, a.length); i++) {
+    const name = xyVersions.versionName(after, i) ?? xyVersions.versionName(before, i);
+    box.append(
+      el("div", { class: "tl-vname", text: name || S.timeline.diff.versionFallback(String(i + 1)) }),
+      one(b[i] ?? "", a[i] ?? ""),
+    );
+  }
+  return box;
+}
+
+// renderFullDiff: two panes, changes highlighted within each — removed tokens
+// struck through in "before", added tokens highlighted in "after".
+function renderFullDiff(ops: DiffOp[]): HTMLElement {
+  const sides = fullDiffSides(ops);
+  const pane = (runs: DiffSideRun[], cls: string, tag: string): HTMLElement => {
+    const box = el("div", { class: cls });
+    for (const run of runs) {
+      if (run.changed) box.append(el(tag, { class: "tl-chg", text: run.text }));
+      else box.append(document.createTextNode(run.text));
+    }
+    return box;
+  };
+  return el("div", { class: "tl-diff" },
+    pane(sides.before, "tl-before", "del"),
+    pane(sides.after, "tl-after", "ins"));
+}
+
+// renderBriefDiff: one flowing line, old and new inline, the untouched bulk
+// replaced by … (xyDiff.briefOps decides what survives).
+function renderBriefDiff(ops: DiffOp[]): HTMLElement {
+  const box = el("div", { class: "tl-brief" });
+  for (const op of xyDiff.briefOps(ops)) {
+    if (op.type === "eq") box.append(document.createTextNode(op.text));
+    else if (op.type === "gap") box.append(el("span", { class: "tl-gap", text: " … " }));
+    else if (op.type === "del") box.append(el("del", { class: "tl-chg", text: op.text }));
+    else box.append(el("ins", { class: "tl-chg", text: op.text }));
+  }
+  // An edit that changed only whitespace leaves nothing visible to show.
+  if (!(box.textContent || "").trim()) box.append(el("span", { class: "tl-gap", text: S.timeline.diff.noChanges() }));
+  return box;
+}
+
 export function createTimeline(deps: TimelineDeps): Timeline {
   const ui = deps.ui;
 
@@ -765,76 +834,10 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     return wrap;
   }
 
-  // ---- desc_edit rendering: brief / full ----
-  // A card's description is long and an edit usually touches a few words, so the
-  // default (brief) shows just those with a little context. full is the
-  // original two-pane before/after, kept for when the whole text matters. The
-  // choice is a per-reader display preference, so it lives in localStorage beside
-  // the other display prefs rather than on the server.
-  const DIFF_VIEW_KEY = "xy.diffView";
-  function diffView(): "full" | "brief" {
-    return diffViewOf(localStorage.getItem(DIFF_VIEW_KEY));
-  }
-
-  // renderDescDiff diffs each version against its own counterpart rather than the
-  // card against the card. The versions of one card are near-duplicates, and a
-  // token diff let loose across all of them latches version 2's words onto
-  // version 1's and reports a change nobody made. Versions are paired by
-  // position, so an added version reads as one addition.
-  function renderDescDiff(before: string, after: string): HTMLElement {
-    const b = xyVersions.splitVersions(before), a = xyVersions.splitVersions(after);
-    const one = (x: string, y: string): HTMLElement => {
-      const ops = xyDiff.diffTokens(x, y);
-      return diffView() === "brief" ? renderBriefDiff(ops) : renderFullDiff(ops);
-    };
-    if (b.length <= 1 && a.length <= 1) return one(before, after);
-    const box = el("div", { class: "tl-versions" });
-    for (let i = 0; i < Math.max(b.length, a.length); i++) {
-      const name = xyVersions.versionName(after, i) ?? xyVersions.versionName(before, i);
-      box.append(
-        el("div", { class: "tl-vname", text: name || S.timeline.diff.versionFallback(String(i + 1)) }),
-        one(b[i] ?? "", a[i] ?? ""),
-      );
-    }
-    return box;
-  }
-
-  // renderFullDiff: two panes, changes highlighted within each — removed tokens
-  // struck through in "before", added tokens highlighted in "after".
-  function renderFullDiff(ops: DiffOp[]): HTMLElement {
-    const sides = fullDiffSides(ops);
-    const pane = (runs: DiffSideRun[], cls: string, tag: string): HTMLElement => {
-      const box = el("div", { class: cls });
-      for (const run of runs) {
-        if (run.changed) box.append(el(tag, { class: "tl-chg", text: run.text }));
-        else box.append(document.createTextNode(run.text));
-      }
-      return box;
-    };
-    return el("div", { class: "tl-diff" },
-      pane(sides.before, "tl-before", "del"),
-      pane(sides.after, "tl-after", "ins"));
-  }
-
-  // renderBriefDiff: one flowing line, old and new inline, the untouched bulk
-  // replaced by … (xyDiff.briefOps decides what survives).
-  function renderBriefDiff(ops: DiffOp[]): HTMLElement {
-    const box = el("div", { class: "tl-brief" });
-    for (const op of xyDiff.briefOps(ops)) {
-      if (op.type === "eq") box.append(document.createTextNode(op.text));
-      else if (op.type === "gap") box.append(el("span", { class: "tl-gap", text: " … " }));
-      else if (op.type === "del") box.append(el("del", { class: "tl-chg", text: op.text }));
-      else box.append(el("ins", { class: "tl-chg", text: op.text }));
-    }
-    // An edit that changed only whitespace leaves nothing visible to show.
-    if (!(box.textContent || "").trim()) box.append(el("span", { class: "tl-gap", text: S.timeline.diff.noChanges() }));
-    return box;
-  }
-
   // setDiffView keeps the two selects (card + expanded timeline) in step and
   // re-renders whichever feeds are on screen.
   async function setDiffView(v: string): Promise<void> {
-    localStorage.setItem(DIFF_VIEW_KEY, v === "full" ? "full" : "brief");
+    storeDiffView(v);
     for (const sel of [ui.feedDiffView, ui.feedDiffViewFull]) sel.value = diffView();
     const oc = deps.card.openCardId();
     if (oc) await load(oc);

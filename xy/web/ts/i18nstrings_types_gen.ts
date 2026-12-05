@@ -1109,6 +1109,7 @@ export type Strings = {
       mention: () => string;
       mentionReply: () => string;
       moveLists: (from: string, to: string) => string;
+      openCard: () => string;
       readAll: () => string;
       scopeAll: () => string;
       scopeBoard: () => string;
