@@ -84,7 +84,7 @@ func TestMentions(t *testing.T) {
 
 	// The activity feed marks the row as mentioning A.
 	var actA []activityEventDTO
-	a.decode(a.do("GET", "/api/boards/"+boardID+"/activity", nil), &actA)
+	actA = activityOf(a, boardID)
 	if len(actA) != 1 || !actA[0].Mention || !actA[0].Unread {
 		t.Fatalf("A activity = %+v, want one unread mention row", actA)
 	}
@@ -112,7 +112,7 @@ func TestMentions(t *testing.T) {
 	resp = a.do("POST", "/api/cards/"+cardID+"/comments", map[string]string{"payload": enc("мой вопрос")})
 	mustStatus(t, resp, 204)
 	var actB []activityEventDTO
-	b.decode(b.do("GET", "/api/boards/"+boardID+"/activity", nil), &actB)
+	actB = activityOf(b, boardID)
 	rootID := actB[0].ID
 	resp = b.do("POST", "/api/cards/"+cardID+"/comments", map[string]any{
 		"payload":     enc("отвечаю"),
@@ -134,7 +134,7 @@ func TestMentions(t *testing.T) {
 	})
 	mustStatus(t, resp, 204)
 	var actC []activityEventDTO
-	ccl.decode(ccl.do("GET", "/api/boards/"+boardID+"/activity", nil), &actC)
+	actC = activityOf(ccl, boardID)
 	for _, ev := range actC {
 		if ev.Mention {
 			t.Fatalf("stranger mention leaked into activity: %+v", ev)
@@ -152,7 +152,7 @@ func TestReactions(t *testing.T) {
 	resp := a.do("POST", "/api/cards/"+cardID+"/comments", map[string]string{"payload": enc("вопрос")})
 	mustStatus(t, resp, 204)
 	var actB []activityEventDTO
-	b.decode(b.do("GET", "/api/boards/"+boardID+"/activity", nil), &actB)
+	actB = activityOf(b, boardID)
 	commentID := actB[0].ID
 
 	resp = b.do("POST", "/api/cards/"+cardID+"/reactions", map[string]any{
@@ -172,7 +172,7 @@ func TestReactions(t *testing.T) {
 
 	// The reaction reaches A's activity feed and the card timeline.
 	var actA []activityEventDTO
-	a.decode(a.do("GET", "/api/boards/"+boardID+"/activity", nil), &actA)
+	actA = activityOf(a, boardID)
 	if len(actA) != 1 || actA[0].Type != "reaction" {
 		t.Fatalf("A activity = %+v, want the reaction", actA)
 	}
@@ -209,7 +209,7 @@ func TestReactions(t *testing.T) {
 	})
 	mustStatus(t, resp, 204)
 	var actB2 []activityEventDTO
-	b.decode(b.do("GET", "/api/boards/"+boardID+"/activity", nil), &actB2)
+	actB2 = activityOf(b, boardID)
 	var descID int64
 	for _, ev := range actB2 {
 		if ev.Type == "desc_edit" {

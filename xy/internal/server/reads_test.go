@@ -67,6 +67,9 @@ func TestReadMarkers(t *testing.T) {
 		t.Fatalf("unread before B's edits = %v, want empty", snap.Unread)
 	}
 
+	// B opens the card A made, which reads its creation (TestCardEvents).
+	mustStatus(t, b.do("POST", "/api/cards/"+cardID+"/read", map[string]any{"content_read_id": 0}), 204)
+
 	// B comments and edits the description.
 	resp = b.do("POST", "/api/cards/"+cardID+"/comments", map[string]string{"payload": enc("nice question")})
 	mustStatus(t, resp, 204)
@@ -93,7 +96,7 @@ func TestReadMarkers(t *testing.T) {
 
 	// Activity feed (as A) returns both events, flagged unread.
 	var activity []activityEventDTO
-	a.decode(a.do("GET", "/api/boards/"+boardID+"/activity", nil), &activity)
+	activity = activityOf(a, boardID)
 	if len(activity) != 2 {
 		t.Fatalf("activity len = %d, want 2: %+v", len(activity), activity)
 	}
@@ -138,7 +141,7 @@ func TestReadMarkers(t *testing.T) {
 	}
 
 	// read-all clears everything for A.
-	resp = a.do("POST", "/api/boards/"+boardID+"/read-all", nil)
+	resp = a.do("POST", "/api/read-all", map[string]any{"board_ids": []int64{createdBoard.ID}})
 	mustStatus(t, resp, 204)
 	if snap := getBoardSnapshot(a, boardID); len(snap.Unread) != 0 {
 		t.Fatalf("unread after read-all = %v, want empty", snap.Unread)
@@ -236,7 +239,7 @@ func TestBoardListVisitOrdering(t *testing.T) {
 	// B deletes the comment: a tombstoned event badges nothing — the board
 	// list reads the same rule as the snapshot and the feed.
 	var activity []activityEventDTO
-	a.decode(a.do("GET", "/api/boards/"+board2+"/activity", nil), &activity)
+	activity = activityOf(a, board2)
 	if len(activity) != 1 {
 		t.Fatalf("activity = %+v, want the one comment", activity)
 	}
@@ -244,4 +247,11 @@ func TestBoardListVisitOrdering(t *testing.T) {
 	if unreadOf(board2) {
 		t.Fatalf("board2 still flagged unread after the comment was deleted")
 	}
+}
+
+// activityOf is the bell feed of one board, as the client asks for it.
+func activityOf(c *apiClient, boardID string) []activityEventDTO {
+	var resp activityResponse
+	c.decode(c.do("GET", "/api/activity?boards="+boardID, nil), &resp)
+	return resp.Events
 }

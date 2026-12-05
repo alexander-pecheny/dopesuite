@@ -107,7 +107,7 @@ type createCardRequest struct {
 func validCardKind(kind string) bool { return cardkind.Valid(kind) }
 
 func (s *server) handleCreateCard(w http.ResponseWriter, r *http.Request) {
-	_, listID, bid, ok := s.requireChildAccess(w, r, childList)
+	uid, listID, bid, ok := s.requireChildAccess(w, r, childList)
 	if !ok {
 		return
 	}
@@ -152,8 +152,10 @@ insert into cards(board_id, list_id, kind, description, rank, handout_meta, alia
 		if err != nil {
 			return err
 		}
-		id, err = res.LastInsertId()
-		return err
+		if id, err = res.LastInsertId(); err != nil {
+			return err
+		}
+		return recordCardEvent(ctx, tx, cardEvent{BoardID: bid, CardID: id, Type: "create", AuthorID: uid, ToList: listID})
 	})
 	if handleErr(w, err) {
 		return
@@ -238,6 +240,15 @@ func (s *server) handlePatchCard(w http.ResponseWriter, r *http.Request) {
 			if err := onBoard(ctx, tx, childList, *req.ListID, bid); err != nil {
 				return err
 			}
+			var from int64
+			if err := tx.QueryRowContext(ctx, `select list_id from cards where id = ?`, cardID).Scan(&from); err != nil {
+				return err
+			}
+			if from != *req.ListID {
+				if err := recordCardEvent(ctx, tx, cardEvent{BoardID: bid, CardID: cardID, Type: "move", AuthorID: uid, FromList: from, ToList: *req.ListID}); err != nil {
+					return err
+				}
+			}
 			p.set("list_id", *req.ListID)
 		}
 		return p.apply(ctx, tx, "cards", cardID)
@@ -249,11 +260,14 @@ func (s *server) handlePatchCard(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) handleDeleteCard(w http.ResponseWriter, r *http.Request) {
-	_, cardID, _, ok := s.requireChildAccess(w, r, childCard)
+	uid, cardID, _, ok := s.requireChildAccess(w, r, childCard)
 	if !ok {
 		return
 	}
 	err := s.withWriteTx(r.Context(), "delete-card", func(ctx context.Context, tx *sql.Tx) error {
+		if err := recordCardDeletes(ctx, tx, uid, "id = ?", cardID); err != nil {
+			return err
+		}
 		return tombstone(ctx, tx, "cards", "id = ?", cardID)
 	})
 	if handleErr(w, err) {

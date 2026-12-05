@@ -297,8 +297,8 @@ func routes(srv *server) *http.ServeMux {
 
 	// ---- read markers / activity (blue dots + 🔔 bell) ----
 	mux.HandleFunc("POST /api/cards/{id}/read", srv.handleMarkRead)
-	mux.HandleFunc("GET /api/boards/{id}/activity", srv.handleBoardActivity)
-	mux.HandleFunc("POST /api/boards/{id}/read-all", srv.handleBoardReadAll)
+	mux.HandleFunc("GET /api/activity", srv.handleActivity)
+	mux.HandleFunc("POST /api/read-all", srv.handleReadAll)
 
 	// ---- export (the same package as .docx or as a typst-laid-out .pdf;
 	//      /pack renders several formats at once and zips them) ----

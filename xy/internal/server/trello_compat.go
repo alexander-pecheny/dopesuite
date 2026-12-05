@@ -294,8 +294,10 @@ values(?, ?, 'normal', ?, ?, ?, ?)`, bid, listID, desc, newRank, rfc3339(now), r
 		if err != nil {
 			return err
 		}
-		id, err = res.LastInsertId()
-		return err
+		if id, err = res.LastInsertId(); err != nil {
+			return err
+		}
+		return recordCardEvent(ctx, tx, cardEvent{BoardID: bid, CardID: id, Type: "create", AuthorID: uid, ToList: listID})
 	})
 	if handleErr(w, err) {
 		return

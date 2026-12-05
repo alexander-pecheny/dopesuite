@@ -108,12 +108,13 @@ func (s *server) handleListBoards(w http.ResponseWriter, r *http.Request) {
 	rows, err := s.db.QueryContext(r.Context(), `
 select b.id, b.name, m.role, b.created_at, b.updated_at, m.last_visited_at,
   case when b.owner_user_id = m.user_id then '' else coalesce(o.username, o.telegram_username, '') end as creator,
-  exists(select 1 `+sqlEventsOfOthers+` and e.board_id = b.id and `+sqlUnread+`) as unread,
+  exists(select 1 `+sqlEventsOfOthers+` and e.board_id = b.id and `+sqlUnread+`)
+    or exists(select 1 `+sqlCardEventsOfOthers+` and ce.board_id = b.id and `+sqlUnreadCardEvent+`) as unread,
   exists(select 1 `+sqlEventsOfOthers+` and e.board_id = b.id and `+sqlUnreadComment+` and `+sqlMention("m.user_id")+`) as unread_mentions
 from boards b join board_members m on m.board_id = b.id
 left join users o on o.id = b.owner_user_id
 where m.user_id = ? and b.deleted_at is null
-order by m.last_visited_at is null, m.last_visited_at desc, b.updated_at desc`, u.UserID, u.UserID, u.UserID, u.UserID, u.UserID)
+order by m.last_visited_at is null, m.last_visited_at desc, b.updated_at desc`, u.UserID, u.UserID, u.UserID, u.UserID, u.UserID, u.UserID, u.UserID)
 	if handleErr(w, err) {
 		return
 	}
@@ -488,6 +489,25 @@ group by e.card_id`, uid, uid, uid, uid, bid)
 		}
 	}
 	if err := unreadRows.Err(); handleErr(w, err) {
+		return
+	}
+	// A card someone else made or moved is unread content too (unread.go).
+	movedRows, err := q.QueryContext(ctx, `
+select distinct ce.card_id `+sqlCardEventsOfOthers+` and ce.board_id = ? and `+sqlUnreadCardEvent, uid, uid, bid)
+	if handleErr(w, err) {
+		return
+	}
+	defer movedRows.Close()
+	for movedRows.Next() {
+		var cardID int64
+		if err := movedRows.Scan(&cardID); handleErr(w, err) {
+			return
+		}
+		u := snap.Unread[idstr.Format(cardID)]
+		u.Content = true
+		snap.Unread[idstr.Format(cardID)] = u
+	}
+	if err := movedRows.Err(); handleErr(w, err) {
 		return
 	}
 	writeJSONRevalidated(w, r, snap)

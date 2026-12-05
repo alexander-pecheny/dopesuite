@@ -106,6 +106,10 @@ _Avoid_: like, since no single emoji is privileged, and vote, which is what a La
 **Timeline**:
 The history of a Card or of a Test Session, in three kinds of entry: comments, which are the discussion; description edits, shown as word-level diffs; and the metadata trail, which records labels attached or removed and attachments added, replaced or deleted. Reactions are stored on the Timeline as well, but they are drawn as chips on their target and never as rows. A comment may belong to a Card, to a Session, or to a question as discussed at one particular session. A reader can narrow the лента to a single kind (see Feed Default). The kinds partition it completely, so there is no entry that is invisible in every mode.
 
+**Card Event**:
+What happened to a Card itself rather than to what it says: it was created, moved to another List, or deleted (a List's delete deletes its Cards, one Card Event each). The server writes them, from ids it already holds, so they carry no payload and are not Timeline entries; the лента does not show them. The 🔔 does, and a Card someone else created or moved is unread until it is opened. A delete is never unread, since there is nothing left to open, and a deleted Card's earlier Card Events drop out of the 🔔. Moving a Card to another Board is a copy and a delete, and reads as such.
+_Avoid_: activity, which is the whole 🔔 feed; history, which is the Timeline.
+
 **Feed Default**:
 Which kind of Timeline entry a reader sees in the лента when a Card opens. It belongs to the reader and not to the Board: one editor reads for the discussion and another reads for what the question used to say, and they may be reading the same Card side by side. Narrowing the лента inside an open Card is a look at that Card rather than a change to the default, and it ends when the Card is closed.
 _Avoid_: feed filter and view mode. The narrowing is temporary; only the default is a preference.

@@ -1093,11 +1093,25 @@ export type Strings = {
   };
   chrome: {
     bell: {
+      cardCreate: () => string;
+      cardCreateN: (n: string) => string;
+      cardDelete: () => string;
+      cardDeleteN: (n: string) => string;
+      cardMove: () => string;
+      cardMoveN: (n: string) => string;
       empty: () => string;
+      emptyUnread: () => string;
+      filterAll: () => string;
+      filterUnread: () => string;
+      fromList: (list: string) => string;
+      inList: (list: string) => string;
       loading: () => string;
       mention: () => string;
       mentionReply: () => string;
+      moveLists: (from: string, to: string) => string;
       readAll: () => string;
+      scopeAll: () => string;
+      scopeBoard: () => string;
       title: () => string;
     };
     card: {

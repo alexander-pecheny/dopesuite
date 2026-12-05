@@ -125,6 +125,27 @@ empty = "Нет новых событий"
 mention_reply = "ответ вам"
 # Row verb when the event mentions me otherwise.
 mention = "упомянул(а) вас"
+# The two switches under the heading: which boards the feed covers (the open
+# one, or every board this device holds a key for) and which events it keeps.
+scope_board = "Эта доска"
+scope_all = "Все доски"
+filter_all = "Все"
+filter_unread = "Непрочитанные"
+# The panel body when «Непрочитанные» leaves nothing.
+empty_unread = "Непрочитанного нет"
+# What happened to a card itself. Neutral noun phrases, like the timeline's
+# event verbs; n = how many cards one row stands for, when a run of them is
+# folded into one.
+card_create = "новая карточка"
+card_move = "карточка перемещена"
+card_delete = "карточка удалена"
+card_create_n = 'новые карточки: {{.n}}'
+card_move_n = 'карточки перемещены: {{.n}}'
+card_delete_n = 'карточки удалены: {{.n}}'
+# Where: list = the list a card was made in or deleted from; from/to = a move's.
+in_list = 'в «{{.list}}»'
+from_list = 'из «{{.list}}»'
+move_lists = '«{{.from}}» → «{{.to}}»'
 
 [passphrase]
 # Board-passphrase messages (crypto.ts). The two validation returns are shown

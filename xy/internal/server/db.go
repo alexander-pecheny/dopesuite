@@ -912,6 +912,27 @@ create table if not exists font_families(
 );
 create index if not exists idx_font_families_board on font_families(board_id);
 `)},
+	// v37 records what happens to a Card itself — created, moved to another
+	// List, deleted — for the bell. These are structural facts the server already
+	// holds in plaintext (ids), so the server writes them and they carry no
+	// payload; that is why they are not timeline_events, whose payload is an
+	// Envelope only a client can seal. card_reads gains the watermark that
+	// reads them, beside the content and comment ones (unread.go).
+	{Version: 37, Name: "card_events", Up: schema.Exec(`
+create table if not exists card_events(
+  id integer primary key autoincrement,
+  board_id integer not null references boards(id) on delete cascade,
+  card_id integer not null references cards(id) on delete cascade,
+  type text not null check (type in ('create','move','delete')),
+  author_user_id integer references users(id),
+  created_at text not null,
+  from_list_id integer,
+  to_list_id integer
+);
+create index if not exists idx_card_events_board on card_events(board_id, id);
+create index if not exists idx_card_events_card on card_events(card_id);
+alter table card_reads add column activity_read_id integer not null default 0;
+`)},
 }
 
 // revTriggers number the changes to a board. Each one increments boards.rev

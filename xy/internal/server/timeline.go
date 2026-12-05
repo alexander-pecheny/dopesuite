@@ -132,3 +132,37 @@ func (s *server) readTimeline(ctx context.Context, where string, args ...any) ([
 	}
 	return out, rows.Err()
 }
+
+// cardEvent is one Card Event as written: what happened to the card itself,
+// for the bell. FromList and ToList are the Lists involved (0 for none).
+type cardEvent struct {
+	BoardID, CardID  int64
+	Type             string // create, move or delete
+	AuthorID         int64
+	FromList, ToList int64
+}
+
+func recordCardEvent(ctx context.Context, tx *sql.Tx, ev cardEvent) error {
+	var from, to any
+	if ev.FromList != 0 {
+		from = ev.FromList
+	}
+	if ev.ToList != 0 {
+		to = ev.ToList
+	}
+	_, err := tx.ExecContext(ctx, `
+insert into card_events(board_id, card_id, type, author_user_id, created_at, from_list_id, to_list_id)
+values(?, ?, ?, ?, ?, ?, ?)`, ev.BoardID, ev.CardID, ev.Type, ev.AuthorID, rfc3339(time.Now()), from, to)
+	return err
+}
+
+// recordCardDeletes writes a delete Card Event for each live card matching
+// where, before the caller tombstones them: a card's own delete and a List's,
+// which takes its cards with it.
+func recordCardDeletes(ctx context.Context, tx *sql.Tx, authorID int64, where string, args ...any) error {
+	_, err := tx.ExecContext(ctx, `
+insert into card_events(board_id, card_id, type, author_user_id, created_at, from_list_id)
+select board_id, id, 'delete', ?, ?, list_id from cards where deleted_at is null and (`+where+`)`,
+		append([]any{authorID, rfc3339(time.Now())}, args...)...)
+	return err
+}

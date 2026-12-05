@@ -173,9 +173,14 @@ internal/server/       package server — the whole HTTP server
                        the routes, the peek and join responses, the write transaction, the
                        Russian strings (inviteTexts), and a Scope that describes what a board is
   timeline.go          the Timeline's one writer (insertEvent: every kind's columns; appendEvent for the
-                       metadata trail) and one reader (timelineColumns + scanTimelineEvent, readTimeline)
-  unread.go            the unread rule as SQL fragments (the two buckets, the watermark, the Mention) that
-                       the board list, the snapshot, the activity feed and «Прочитать всё» compose
+                       metadata trail) and one reader (timelineColumns + scanTimelineEvent, readTimeline);
+                       also the Card Events' writers (recordCardEvent, recordCardDeletes)
+  unread.go            the unread rule as SQL fragments (the two buckets, the watermark, the Mention, and
+                       the Card Events' own watermark) that the board list, the snapshot, the activity
+                       feed and «Прочитать всё» compose
+  reads.go             read markers (POST /api/cards/{id}/read) and the 🔔: GET /api/activity?boards=…
+                       [&unread=1] merges Timeline events and Card Events over the boards the client can
+                       read, naming their cards and lists as ciphertext; POST /api/read-all {board_ids}
   access.go            a board's children as one table (child: cards, lists, list_groups, labels,
                        test_sessions); boardOf (path → 404), onBoard (body ref → 400 «с другой
                        доски»), requireChildAccess
@@ -384,8 +389,10 @@ web/ts/                strict-TS ES-module sources; built by `just build-web` in
                        «Видели» subtracts the tour's common testers; «Показать всех
                        тестеров» un-hides them dimmed for as long as the card is open
                        (cardlabels.test.js over fakeBoard)
-    bell.ts            the 🔔: the badge and the panel of recent other-authored activity,
-                       wording each event with timeline.eventVerb (one verbs map)
+    bell.ts            the 🔔: the badge and the panel of other-authored activity, wording each
+                       event with timeline.eventVerb (one verbs map) and each Card Event itself; two
+                       switches (this board / every board with a cached key; all / unread), kept in
+                       localStorage["xy.bell"]; a run of like Card Events folds into one row (foldRows)
     timeline.ts        the card's лента kernel: load/render, comments (drafts with images,
                        replies, выписки), edit diffs, the expanded feed, filters and view
                        prefs; nodes as a TimelineUI record

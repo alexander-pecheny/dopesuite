@@ -216,12 +216,15 @@ func (s *server) handlePatchList(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) handleDeleteList(w http.ResponseWriter, r *http.Request) {
-	_, listID, _, ok := s.requireChildAccess(w, r, childList)
+	uid, listID, _, ok := s.requireChildAccess(w, r, childList)
 	if !ok {
 		return
 	}
 	err := s.withWriteTx(r.Context(), "delete-list", func(ctx context.Context, tx *sql.Tx) error {
 		if err := tombstone(ctx, tx, "lists", "id = ?", listID); err != nil {
+			return err
+		}
+		if err := recordCardDeletes(ctx, tx, uid, "list_id = ?", listID); err != nil {
 			return err
 		}
 		return tombstone(ctx, tx, "cards", "list_id = ?", listID)
