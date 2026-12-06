@@ -505,11 +505,26 @@ func matchCount(groups map[groupKey][]file, order []groupKey, questions int) []f
 	return nil
 }
 
+// betterCopy says a should stand for the packet rather than b, its copy: the
+// one with more credits paragraphs; on a tie, the one nearer the archive's root
+// (a variant goes in a folder of its own: «online/экран.4s»), then the one
+// first in natural order. The order the archive lists its files in never
+// decides it.
+func betterCopy(a, b file) bool {
+	if pa, pb := len(a.paragraphs), len(b.paragraphs); pa != pb {
+		return pa > pb
+	}
+	if da, db := strings.Count(a.name, "/"), strings.Count(b.name, "/"); da != db {
+		return da < db
+	}
+	return naturalLess(a.name, b.name)
+}
+
 // dedupe drops a file that repeats another of its format — the same packet
 // twice in one archive («пакет.docx» and «пакет для ведущих.docx»): same
 // language, question count and tour headings (a translation keeps «Тур 1», so
-// the language tells it from a copy). The copy with more credits
-// paragraphs stays.
+// the language tells it from a copy). betterCopy picks the one
+// that stays.
 func dedupe(files []file) []file {
 	type sig struct {
 		format string
@@ -524,7 +539,7 @@ func dedupe(files []file) []file {
 		}
 		k := sig{f.format, fmt.Sprint(f.language, f.questions, labels)}
 		if i, ok := best[k]; ok {
-			if len(f.paragraphs) > len(out[i].paragraphs) {
+			if betterCopy(f, out[i]) {
 				out[i] = f
 			}
 			continue

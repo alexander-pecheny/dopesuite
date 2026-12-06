@@ -584,3 +584,16 @@ func TestArchiveMembers(t *testing.T) {
 		t.Fatalf("single document: %v %+v", err, one)
 	}
 }
+
+// Two copies of one packet that tie on credits: the one in the archive's root
+// stays, whichever the archive lists first.
+func TestDedupeTieIgnoresOrder(t *testing.T) {
+	root := file{name: "пакет.4s", format: "4s", questions: 12, tours: []Tour{{Label: "Тур 1"}}}
+	nested := file{name: "online/экран.4s", format: "4s", questions: 12, tours: []Tour{{Label: "Тур 1"}}}
+	for _, files := range [][]file{{root, nested}, {nested, root}} {
+		got := dedupe(files)
+		if len(got) != 1 || got[0].name != root.name {
+			t.Fatalf("dedupe(%s, %s) kept %v", files[0].name, files[1].name, got)
+		}
+	}
+}
