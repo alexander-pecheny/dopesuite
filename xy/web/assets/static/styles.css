@@ -1946,6 +1946,12 @@ body {
    takes the row's own height. */
 /* how many questions the board holds, beside its name in the crumb trail */
 .board-qcount { margin-left: var(--space-2); color: var(--muted); font-size: var(--text-sm); font-weight: var(--fw-regular); }
+/* On a phone the trail's text sat about 3px above the middle of the header's
+   buttons: the kit's crumb keeps room under the line for descenders, and
+   centring the taller box lifts the letters. */
+@media (max-width: 640px) {
+  .crumbs { padding-top: 6px; }
+}
 /* an import button right after the page's crumb; the crumb must not grow and push it to the far end */
 .crumb-current:has(+ .crumb-action) { flex-grow: 0; }
 .crumb-action { flex: 0 0 auto; align-self: center; font-size: var(--text-sm); }

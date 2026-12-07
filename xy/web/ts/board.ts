@@ -551,7 +551,30 @@ function renderBoardTitle(): void {
   titleNode.replaceChildren(state.name);
   if (n || themes) titleNode.append(el("span", { class: "board-qcount", text: countLabel(n, themes) }));
   importButton.hidden = false;
+  fitBoardTitle();
 }
+
+// fitBoardTitle drops the question count when the name and the count do not
+// both fit on a narrow header: every list head says its own count, and the
+// name is what the crumb is for. Only a name too long even alone fades.
+let titleFitQueued = false;
+function fitBoardTitle(): void {
+  if (titleFitQueued) return;
+  titleFitQueued = true;
+  requestAnimationFrame(() => {
+    titleFitQueued = false;
+    const count = titleNode.querySelector<HTMLElement>(".board-qcount");
+    if (!count) return;
+    // The crumb or the whole trail can be what cuts it off.
+    const trail = titleNode.parentElement;
+    const cut = (): boolean => titleNode.scrollWidth > titleNode.clientWidth + 1 ||
+      (!!trail && titleNode.getBoundingClientRect().right > trail.getBoundingClientRect().right + 1);
+    count.hidden = false;
+    count.hidden = cut();
+    titleNode.classList.toggle("is-clipped", cut());
+  });
+}
+window.addEventListener("resize", fitBoardTitle);
 
 // The Search Index is written by whoever holds the key (ADR-0008), and on this
 // page that is every render: the state it reads is already plaintext, so this
