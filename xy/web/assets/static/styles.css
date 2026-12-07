@@ -484,40 +484,25 @@
   background: var(--kanban-col);
 }
 .klist.dragging { opacity: 0.5; }
-.klist-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); padding: var(--space-1) var(--space-2); }
-/* Every list head is the same height, so the first cards line up across the
-   board: room for two lines of title at its largest size or three at its
-   smallest, then one line of count, kept even when the list has no count. The
-   title wraps (breaking inside a word only when a word alone is wider than the
-   column), board.ts sets one that does not fit smaller, down to
-   --klist-title-min, and one too long even then ends in an ellipsis. */
+/* Two lines: the name across the whole column, then the count with the
+   list's buttons. The name never wraps; board.ts sets one that does not fit
+   smaller, down to --klist-title-min, then cuts its middle. Its line keeps
+   the height of the largest size, so every head is one height and the first
+   cards line up across the board. */
 .klist {
   --klist-title-max: var(--text-md);
   --klist-title-min: var(--text-xs);
-  --klist-title-lh: 1.2;
-  --klist-title-h: max(2 * var(--klist-title-max) * var(--klist-title-lh), 3 * var(--klist-title-min) * var(--klist-title-lh));
 }
-.klist-headmain {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-width: 0;
-  height: calc(var(--klist-title-h) + var(--text-xs) * 1.5);
-}
+.klist-head { display: flex; flex-direction: column; padding: var(--space-1) var(--space-2) 0; }
 .klist-title {
-  flex: none;
-  height: var(--klist-title-h);
+  min-width: 0;
   overflow: hidden;
+  white-space: nowrap;
   font-size: var(--klist-title-max);
   font-weight: var(--fw-semibold);
-  line-height: var(--klist-title-lh);
-  overflow-wrap: anywhere;
+  line-height: calc(var(--klist-title-max) * 1.3);
 }
-.klist-title-clamped {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-}
+.klist-headmain { flex: 1 1 auto; min-width: 0; }
 .klist-count { font-size: var(--text-xs); line-height: 1.5; color: var(--muted); white-space: nowrap; }
 .kadd {
   border: none;

@@ -51,6 +51,7 @@ import { createChangePass } from "./changepass.js";
 import { createPassCheck, passCheckStore } from "./passcheck.js";
 import { sendPassphrase } from "./passphrasetg.js";
 import { createNameOverflow } from "./nameoverflow.js";
+import { middleTrim } from "./middletrim.js";
 import { createTransfer } from "./transfer.js";
 import { type AnnounceCity, newKey, parseSession, type SessionMeta, serializeSession, sessionLabel, sessionNumbers, type Tester, testerNames, type TitleMode, whoSaw } from "./sessions.js";
 import { type CardSeen, parseCardSeen, seenBy, type SeenPlaying, sessionRef, serializeCardSeen } from "./seen.js";
@@ -629,10 +630,10 @@ function render(): void {
   fitListTitles();
 }
 
-// A list title has a fixed-height box (styles.css), so the first cards line
-// up across the board. fitListTitles sets a title the box cannot hold smaller,
-// a half pixel at a time, down to the floor; one still too long there ends in
-// an ellipsis, and its tooltip has the whole name.
+// A list title is one full-width line. fitListTitles sets one that does not
+// fit smaller, a half pixel at a time, down to the floor, and one too long
+// even there loses its middle (middletrim.ts), so its start and its end both
+// show; the tooltip has the whole name.
 const TITLE_FIT_STEP_PX = 0.5;
 let fitQueued = false;
 function fitListTitles(): void {
@@ -641,31 +642,22 @@ function fitListTitles(): void {
   requestAnimationFrame(() => {
     fitQueued = false;
     for (const t of kanban.querySelectorAll<HTMLElement>(".klist-title")) {
+      const full = t.dataset.full || "";
+      t.textContent = full;
       t.style.fontSize = "";
-      t.classList.remove("klist-title-clamped");
+      const over = (): boolean => t.scrollWidth > t.clientWidth;
       const floor = parseFloat(getComputedStyle(t).getPropertyValue("--klist-title-min")) || 0;
       let size = parseFloat(getComputedStyle(t).fontSize);
-      while (t.scrollHeight > t.clientHeight && size - TITLE_FIT_STEP_PX >= floor) {
+      while (over() && size - TITLE_FIT_STEP_PX >= floor) {
         size -= TITLE_FIT_STEP_PX;
         t.style.fontSize = size + "px";
       }
-      if (t.scrollHeight > t.clientHeight + 1) t.classList.add("klist-title-clamped");
+      if (over()) t.textContent = middleTrim(full, (c) => { t.textContent = c; return !over(); });
     }
   });
 }
 window.addEventListener("resize", fitListTitles);
 void document.fonts?.ready.then(fitListTitles);
-
-// breakable lets a line break after an underscore, a dot or a hyphen, where a
-// file-name title has its word boundaries.
-function breakable(text: string): Array<string | HTMLElement> {
-  const out: Array<string | HTMLElement> = [];
-  for (const part of text.split(/(?<=[_.\-])/)) {
-    if (out.length) out.push(el("wbr"));
-    out.push(part);
-  }
-  return out;
-}
 
 function renderList(list: BoardList, precomputedNumbers?: Array<string | null>): HTMLElement {
   const col = el("div", { class: "klist", draggable: "true", dataset: { listId: list.id } });
@@ -700,8 +692,9 @@ function renderList(list: BoardList, precomputedNumbers?: Array<string | null>):
   const previewBtn = el("button", { class: "kadd", title: S.board.preview.title(), "aria-label": S.board.preview.title(), hidden: isAppeals(list) }, icon("eye"));
   previewBtn.addEventListener("click", () => { void previewList(list); });
   const cards = cardsOf(list.id);
-  const headMain = el("div", { class: "klist-headmain" },
-    el("span", { class: "klist-title", title: list.title || "" }, ...breakable(list.title || S.board.list.untitled())));
+  const name = list.title || S.board.list.untitled();
+  const title = el("div", { class: "klist-title", title: name, dataset: { full: name }, text: name });
+  const headMain = el("div", { class: "klist-headmain" });
   // The numbers belong to the questions, not to the view: they are computed over
   // the WHOLE list and carried across, so a filtered tour reads 1, 4, 7.
   const allNumbers = precomputedNumbers || chgk4s.numberQuestionCards(cards);
@@ -731,7 +724,10 @@ function renderList(list: BoardList, precomputedNumbers?: Array<string | null>):
     all.addEventListener("change", () => mass.toggleAll(ids));
     headKids.push(el("label", { class: "klist-check" }, all));
   }
-  col.append(el("div", { class: "klist-head" }, ...headKids, headMain, addCardBtn, previewBtn, menuWrap));
+  // Two lines: the name across the whole column, then the count with the
+  // list's buttons.
+  col.append(el("div", { class: "klist-head" }, title,
+    el("div", { class: "u-row u-align-center u-gap-sm" }, ...headKids, headMain, addCardBtn, previewBtn, menuWrap)));
   if (list.groupId != null) {
     const g = groupById(list.groupId);
     col.append(el("div", { class: "klist-group-tag u-clip-fade", title: S.board.list.groupTitle() }, ...iconed("link", (g && g.name) || S.board.list.groupFallback())));
