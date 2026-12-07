@@ -15,7 +15,7 @@ name = "Редактор картинок"
 move = "Выделение и перемещение (V)"
 text = "Текст (T)"
 rect = "Чёрный прямоугольник (R)"
-picture = "Картинка. Её можно и вставить из буфера, и перетащить на холст"
+picture = "Картинка: вставьте из буфера или перетащите на холст"
 # Runs the card editor's typography pass over every text box: quotes,
 # dashes, stress marks, non-breaking spaces and hyphens.
 typo = "Типографить"
@@ -25,7 +25,7 @@ snap = "Привязка к сетке"
 # Zooms so the Кадр fills the view (Shift+1).
 fit = "Показать кадр целиком (Shift+1)"
 # Lays the browser's bake over the editor with a difference blend.
-compare = "Сравнить с зафиксированными строками: всё, что совпадает с экраном, станет чёрным"
+compare = "Сравнить с зафиксированными строками: совпадающий текст станет чёрным"
 pdf = "PDF"
 png = "PNG"
 # On the board: write the picture back to the card, and leave the editor.
@@ -44,7 +44,7 @@ up = "Выше"
 down = "Ниже"
 remove = "Удалить"
 # The navigation help at the foot of the left panel.
-help = "Колесо: прокрутка. Ctrl или щипок: масштаб. Пробел и перетаскивание: сдвиг. Двойной щелчок по тексту: правка. Shift или Cmd со щелчком: выделить несколько. Alt и перетаскивание: копия. Запекается только то, что внутри кадра."
+help = "Колесо: прокрутка. Ctrl или щипок: масштаб. Пробел и перетаскивание: сдвиг. Двойной щелчок по тексту: правка. Shift или Cmd со щелчком: выделить несколько. Alt и перетаскивание: копия. В картинку попадает только то, что внутри кадра."
 
 [props]
 # The right panel's heading when nothing but the Кадр is selected.
@@ -104,12 +104,12 @@ picked = 'Выделено: {{.n}}'
 
 [status]
 # Shown while typst renders.
-working = "typst верстает…"
+working = "Вёрстка…"
 # Shown while the picture is being baked and uploaded, and once it is.
 saving = "Сохранение…"
 saved = "Сохранено"
 # While an uploaded font is read and stored.
-font_uploading = "Загружаю шрифт…"
+font_uploading = "Загрузка шрифта…"
 # Saving refused: a box is set in a font that could not be loaded.
 font_missing = 'Шрифта «{{.name}}» нет на доске: выберите для этого текста другой шрифт или загрузите этот заново'
 # Shown when an export is ready; the parameter is the number of frozen lines.

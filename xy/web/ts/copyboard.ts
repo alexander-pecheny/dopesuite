@@ -77,7 +77,6 @@ export function createCopyBoardPanel(board: Board, shell: PanelShell): BoardPane
         nameInput,
         el("div", { class: "u-row u-gap-sm u-align-center" }, passInput, dice),
         copied,
-        el("p", { class: "hint", text: S.board.copy.passHint() }),
         danger,
         saved,
         copyNote,

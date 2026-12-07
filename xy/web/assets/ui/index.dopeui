@@ -37,7 +37,6 @@ page title=@chrome.page.index_title kind="full" scripts="dist/index.js"
           textfield id="boardPass" placeholder=@chrome.home.pass_placeholder autocomplete="new-password" required grow
           iconbtn id="genPassBtn" icon="dices" label=@chrome.home.pass_generate
         muted id="createPassCopied" hidden @chrome.home.pass_copied
-        hint @chrome.home.pass_hint
         hint kind="danger" id="createPassDanger" @chrome.home.pass_warning
         checkbox id="createPassSaved" @chrome.home.pass_saved
         hint id="createPassCopyNote" hidden @chrome.passphrase.copy_note

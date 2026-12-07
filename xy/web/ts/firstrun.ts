@@ -33,10 +33,8 @@ function build(zone: string, author: string): { overlay: HTMLElement; read: () =
     el("p", { class: "hint", text: S.profile.firstrun.subtitle() }),
     el("label", { class: "fld-label", for: "firstRunTz", text: S.profile.firstrun.tzLabel() }),
     tzInput,
-    el("p", { class: "hint", text: S.profile.firstrun.tzHint() }),
     el("label", { class: "fld-label", for: "firstRunAuthor", text: S.profile.firstrun.authorLabel() }),
     authorInput,
-    el("p", { class: "hint", text: S.profile.firstrun.authorHint() }),
   );
   // The zone box is the first thing a new account is asked for, so it gets the
   // same picker as everywhere else rather than expecting an IANA id typed blind.

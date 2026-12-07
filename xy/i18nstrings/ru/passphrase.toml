@@ -12,7 +12,7 @@ leave = "Покинуть доску"
 # The «Сменить пароль доски» ☰ panel (changepass.ts): menu label, its tooltip,
 # and the guard shown when the form is submitted offline.
 label = "Сменить пароль доски"
-title = "Задать доске новый пароль — старый спрашивать не нужно"
+title = "Задать доске новый пароль. Старый вводить не нужно"
 offline = "Смена пароля доски доступна только онлайн."
 
 [check]

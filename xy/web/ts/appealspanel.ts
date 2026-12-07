@@ -113,9 +113,9 @@ export function createAppealsPanels(board: Board, shell: PanelShell): AppealsPan
     // appeals keeps the way it was filled.
     const filled = list != null && held(list).length > 0;
     modeSel.disabled = filled;
-    nodes.push(field(S.appeals.settings.mode(), modeSel, filled ? S.appeals.settings.modeLocked() : S.appeals.settings.modeHint()));
+    nodes.push(field(S.appeals.settings.mode(), modeSel, filled ? S.appeals.settings.modeLocked() : undefined));
     const tInp = el("input", { class: "input", type: "text", inputmode: "numeric", value: meta.tournamentId ? String(meta.tournamentId) : "", ...NOT_A_LOGIN }) as HTMLInputElement;
-    const tField = field(S.appeals.settings.tournament(), tInp, S.appeals.settings.tournamentHint());
+    const tField = field(S.appeals.settings.tournament(), tInp);
     nodes.push(tField);
     const choices = packetChoices();
     const pSel = el("select", { class: "input" },
@@ -125,11 +125,11 @@ export function createAppealsPanels(board: Board, shell: PanelShell): AppealsPan
     const linkedGroup = meta.packetListId != null ? groupOf(meta.packetListId) : null;
     const pick = choices.find((c) => c.id === meta.packetListId || (linkedGroup != null && groupOf(c.id) === linkedGroup));
     pSel.value = pick ? String(pick.id) : "";
-    nodes.push(field(S.appeals.settings.packet(), pSel, S.appeals.settings.packetHint()));
+    nodes.push(field(S.appeals.settings.packet(), pSel));
     // The token is a text field drawn as dots: a password field is what makes
     // a password manager offer the user's own login here.
     const tokInp = el("input", { class: "input input-secret", type: "text", spellcheck: "false", value: board.state.ratingToken, placeholder: "rt_…", ...NOT_A_LOGIN }) as HTMLInputElement;
-    const tokField = field(S.appeals.settings.token(), tokInp, S.appeals.settings.tokenHint());
+    const tokField = field(S.appeals.settings.token(), tokInp);
     nodes.push(tokField);
     const msg = el("p", { class: "hint hint-danger", hidden: true });
     const save = el("button", { class: "btn btn-primary", type: "submit" }) as HTMLButtonElement;

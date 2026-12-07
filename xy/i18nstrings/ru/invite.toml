@@ -74,19 +74,19 @@ title = "Приглашение"
 # One heading and one line per state of the link: what it offers, or why it
 # does not work. The board name is the wrapper above.
 active_approval_heading = 'Заявка в {{.board}}'
-active_approval_note = "Владелец доски рассмотрит заявку — доступ появится после одобрения."
+active_approval_note = "Доступ появится, когда владелец доски одобрит заявку."
 active_heading = 'Приглашение в {{.board}}'
-active_note = "Пароль доски придётся узнать у того, кто вас позвал: по ссылке он не передаётся."
+active_note = "Ссылка не передаёт пароль доски. Узнайте его у того, кто вас пригласил."
 member_heading = 'Вы уже в {{.board}}'
 pending_heading = "Заявка отправлена"
-pending_note = "Ждём, пока владелец доски её рассмотрит."
+pending_note = "Владелец доски ещё не рассмотрел заявку."
 declined_heading = "Заявка отклонена"
-declined_note = "По этой ссылке войти больше нельзя — попросите новую."
+declined_note = "По этой ссылке войти больше нельзя. Попросите новую."
 revoked_heading = "Ссылка отозвана"
 ask_new = "Попросите у владельца доски новую."
 expired_heading = "Срок ссылки истёк"
 exhausted_heading = "Ссылка исчерпана"
-exhausted_note = "По ней уже прошли все, кого она пускала."
+exhausted_note = "Ссылкой уже воспользовались столько раз, сколько было можно."
 spent_heading = "По этой ссылке вы уже проходили"
 broken_heading = "Ссылка не работает"
 # Shown when the code names no invite at all.

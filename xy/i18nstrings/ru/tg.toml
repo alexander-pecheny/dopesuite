@@ -7,8 +7,8 @@
 # Nothing to post to.
 missing_fields = "Нужны токен бота и канал."
 # The first line, before the bot has said anything.
-connecting = "Подключаемся к боту…"
+connecting = "Подключение к боту…"
 # Resolution is over and the questions start going out.
-posting = 'Публикуем в {{.channel}}, обсуждение {{.chat}}…'
+posting = "Публикация в {{.channel}}, обсуждение в {{.chat}}…"
 # A failure that was not written for the reader.
-failed = "Не удалось опубликовать в телеграм."
+failed = "Не удалось опубликовать в телеграм. Проверьте токен бота и его права: бот должен быть администратором и в канале, и в группе."

@@ -27,7 +27,6 @@ submit = "Link"
 cancel = "That is not me, I will choose another username"
 
 [password]
-hint = "Logging in with a password."
 submit = "Log in"
 
 [message]
@@ -37,4 +36,4 @@ copied = "copied"
 code_expired = "The code has expired. Start again."
 timed_out = "The wait ran out. Reload the page."
 username_taken = "That username is taken, choose another."
-failed = "Something went wrong, try again."
+failed = "Could not log in. Try again."

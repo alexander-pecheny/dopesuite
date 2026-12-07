@@ -34,7 +34,7 @@ invite = "Приглашение"
 
 [testmode]
 # Tooltip of the row's ▶ button that turns test mode on for this session.
-start_title = "Тест-режим: минута на открытом вопросе или комментарий отмечают его этим тестом. Только на этом устройстве; час без действий выключает"
+start_title = "Тест-режим: вопрос отмечается этим тестом, если он открыт минуту или к нему оставлен комментарий. Работает только на этом устройстве и выключается после часа без действий"
 # Tooltip of the same button once the session is the active test (it turns to ⏹).
 stop_title = "Завершить тест-режим"
 
@@ -52,7 +52,7 @@ date_placeholder = "дд.мм.гггг"
 # Placeholder of the time field, which takes 19:00-style input.
 time_placeholder = "чч:мм"
 # Placeholder of the alias field.
-alias_placeholder = "короткое имя теста — напр. «Иван Иванов и др.»"
+alias_placeholder = "Например, «Иван Иванов и др.»"
 
 [cities]
 # Label above the invite cities editor of the test editor.

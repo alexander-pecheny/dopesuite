@@ -80,7 +80,6 @@ export function createImportPanel(board: Board, renderPreviewCard: PreviewRender
       if (!native) return;
     }
     fileField.hidden = native != null;
-    byId("importPickHint").hidden = native != null;
     fileField.required = native == null;
     importPickModal.open();
     if (native) filesChanged();

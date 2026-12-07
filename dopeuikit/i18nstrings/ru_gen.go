@@ -45,7 +45,7 @@ var RU = Strings{
 			QrHint: func() string {
 				return "Или наведите на QR-код обычную камеру телефона. Сканер внутри Телеграма такой код не прочитает."
 			},
-			Waiting: func() string { return "Жду подтверждения от бота…" },
+			Waiting: func() string { return "Ожидание подтверждения от бота…" },
 		},
 		Field: LoginFieldStrings{
 			Password: func() string { return "Пароль" },
@@ -61,7 +61,7 @@ var RU = Strings{
 		Message: LoginMessageStrings{
 			CodeExpired:     func() string { return "Код истёк. Начните вход заново." },
 			Copied:          func() string { return "скопировано" },
-			Failed:          func() string { return "Что-то пошло не так, попробуйте снова." },
+			Failed:          func() string { return "Не удалось войти. Попробуйте ещё раз." },
 			TgMisconfigured: func() string { return "Телеграм-логин настроен неверно." },
 			TgUnreachable:   func() string { return "Бот для телеграм-логина недоступен." },
 			TimedOut:        func() string { return "Время ожидания вышло. Обновите страницу." },
@@ -73,7 +73,6 @@ var RU = Strings{
 			Telegram: func() string { return "Войти через телеграм" },
 		},
 		Password: LoginPasswordStrings{
-			Hint:   func() string { return "Вход по паролю." },
 			Submit: func() string { return "Войти" },
 		},
 		Title: func() string { return "Вход" },

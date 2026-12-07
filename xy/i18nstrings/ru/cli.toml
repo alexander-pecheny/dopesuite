@@ -35,7 +35,7 @@ summary = "сохранить адрес xy и API-токен (создать т
 # Its --help header.
 usage = "Сохранить адрес xy и API-токен. Токен создаётся в браузере: /profile/tokens."
 # --url flag description.
-url_flag = "адрес instance, например https://xy.pecheny.me"
+url_flag = "адрес сервера xy, например https://xy.pecheny.me"
 # --token flag description.
 token_flag = "токен (иначе XY_TOKEN или запрос в терминале)"
 # Error when neither --url nor XY_URL nor the stored state carries an address.
@@ -118,7 +118,7 @@ need_id_title = "нужен id списка и --title"
 # Success line of `list rename`.
 renamed = "список {{.id}} переименован\n"
 # `list rm` --help header.
-rm_usage = "xy-cli list rm <id> --board B\nУдаление — надгробие на 14 дней (ADR-0002)."
+rm_usage = "xy-cli list rm <id> --board B\nУдалённое можно восстановить в течение 14 дней (ADR-0002)."
 # Success line of `list rm`, with the list's title.
 removed = "список {{.id}} «{{.title}}» удалён\n"
 
@@ -144,7 +144,7 @@ set_kind_flag = 'тип карточки: {{.kinds}}'
 # Error when --expect does not match: the card changed since it was read.
 changed = 'карточка {{.id}} изменилась с момента чтения (сейчас {{.now}}, ожидалось {{.expected}})'
 # Error when `card set` is given empty content: a card is never silently erased.
-set_empty = "пустой 4s: карточка не стирается молча — дайте текст на stdin, --text или --file"
+set_empty = "пустой 4s; чтобы не стереть карточку, передайте текст через stdin, --text или --file"
 # Success line when a `card set` changed nothing.
 unchanged = "карточка {{.id}} уже такая — ничего не записано\n"
 # Success line of `card set`, with the new desc hash.
@@ -172,7 +172,7 @@ mv_list_flag = "id списка назначения (по умолчанию т
 # Success line of `card mv`: the card now sits in this list.
 moved = "карточка {{.id}} в списке {{.list}}\n"
 # `card rm` --help header.
-rm_usage = "xy-cli card rm <id> --board B\nУдаление — надгробие на 14 дней (ADR-0002)."
+rm_usage = "xy-cli card rm <id> --board B\nУдалённое можно восстановить в течение 14 дней (ADR-0002)."
 # Success line of `card rm`.
 removed = "карточка {{.id}} удалена\n"
 # rankFor error: the --after neighbour is not on this list.

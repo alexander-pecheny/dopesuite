@@ -51,7 +51,7 @@ unread_mention_title = "Вас упомянули"
 # Empty grid: the name search matched no board.
 empty_named = "Досок с таким названием нет."
 # Empty grid: the account has no boards at all.
-empty_all = "Пока нет досок. Нажмите + чтобы создать."
+empty_all = "Досок пока нет. Чтобы создать доску, нажмите +."
 # Offline guard on the create-board form.
 create_offline = "Создание доски доступно только онлайн."
 # Topbar heading and the current-page crumb of / (index.dopeui).
@@ -70,12 +70,11 @@ more = "Показать ещё"
 # can recover from.
 create_title = "Новая доска"
 name_placeholder = "Название доски"
-pass_placeholder = "Пароль доски (для шифрования)"
+pass_placeholder = "Пароль доски"
 pass_generate = "Сгенерировать пароль"
-pass_copied = "Пароль уже скопирован"
-pass_hint = "Пароль нужен для E2E-шифрования."
-pass_warning = "Сохраните этот пароль прямо сейчас — восстановить его будет невозможно."
-pass_saved = "Я сохранил(а) пароль в надёжное место и обещаю его не терять"
+pass_copied = "Пароль скопирован"
+pass_warning = "Сохраните пароль. Восстановить его нельзя, а без него доску не открыть на другом устройстве."
+pass_saved = "Я сохранил(а) пароль"
 create_submit = "Создать"
 
 [search]
@@ -92,23 +91,23 @@ note_partial = '{{.what}}: {{.total}}, показаны {{.shown}}.'
 # The count line when every hit is on screen.
 note_all = '{{.what}}: {{.total}}.'
 # The count line when this device has no downloaded boards to search through.
-note_no_boards = "Ни одна доска не скачана на это устройство — «Прогрев поиска» в меню ☰ сделает их искомыми."
+note_no_boards = "На этом устройстве нет скачанных досок. Чтобы искать по ним, выберите в меню ☰ «Скачать доски для поиска»."
 
 [prewarm]
 # "Прогрев поиска" (index.ts): downloading every board the device holds a key
 # for, so search works offline and over boards never opened.
 # The site-wide burger menu item, and its tooltip.
-menu_label = "Прогрев поиска"
+menu_label = "Скачать доски для поиска"
 menu_title = "Скачать все доски, от которых есть ключ, чтобы искать по ним и офлайн"
 # Offline guard.
-offline = "Прогрев доступен только онлайн."
+offline = "Скачивание досок доступно только онлайн."
 # Progress line while boards download; done/total count boards.
-progress = 'Прогрев: {{.done}} из {{.total}}…'
+progress = "Скачано досок: {{.done}} из {{.total}}…"
 # Completion line; done/total count boards.
-done = 'Прогрев закончен: досок скачано {{.done}} из {{.total}}.'
+done = "Скачано досок: {{.done}} из {{.total}}."
 # Appended to done when some boards stayed locked; the leading space is part
 # of the concatenation.
-locked_note = " Остальные заперты — их пароль на этом устройстве не сохранён."
+locked_note = " Для остальных на этом устройстве нет пароля."
 
 [bell]
 # The 🔔 notifications panel on the board page (bell.ts). Row verbs for
@@ -159,7 +158,7 @@ too_short = 'Пароль доски должен быть не короче {{.
 too_few_words = 'Пароль доски должен содержать минимум {{.n}} слова (через пробел, «-» или «_»).'
 # Thrown on both unlock failures (key unwrap and verify token).
 wrong = "Неверный пароль доски"
-# Shown instead of the warning and the «обещаю» checkbox on every form that
+# Shown instead of the warning and the saved-password checkbox on every form that
 # sets a passphrase, when the bot will send it to the user (passphrasetg.ts).
 copy_note = "Бот пришлёт пароль вам в телеграм. Сохраните это сообщение."
 
@@ -170,13 +169,13 @@ copy_note = "Бот пришлёт пароль вам в телеграм. Со
 title = "API-токены"
 # The blurb above the mint form, in three runs around the (code "chgksuite").
 intro_before = "Токен даёт доступ к доскам через Trello-совместимый API (например, для"
-intro_after = "). Действует месяц. Данные приходят зашифрованными —"
-intro_tail = "расшифровываются локально паролем доски."
+intro_after = "). Действует месяц. Данные приходят зашифрованными,"
+intro_tail = "их расшифровывает пароль доски на вашем устройстве."
 # The mint form: the name field and its button.
 label_placeholder = "Название (например, «chgksuite на ноутбуке»)"
 create = "Создать токен"
 # The freshly minted token, shown once.
-new_hint = "Скопируйте токен сейчас — позже он не будет показан:"
+new_hint = "Скопируйте токен. Больше он не будет показан:"
 # The list below: its heading, and what it says when empty.
 list_title = "Активные и прошлые токены"
 list_empty = "Токенов пока нет."
@@ -207,7 +206,7 @@ copy = "Скопировать"
 menu_label = "Типографить всю доску"
 menu_title = "Кавычки-ёлочки, тире, неразрывные пробелы и раскодированные ссылки — во всех карточках и всех версиях"
 # Alert when the pass would change nothing.
-nothing_to_do = "Нечего типографить — вся доска уже в порядке."
+nothing_to_do = "Все карточки уже оттипографлены."
 # First-run confirm; n = cards the pass would rewrite, total = cards on the
 # board.
 confirm = 'Типографить {{.n}} из {{.total}}? В остальных карточках менять нечего.'
@@ -224,7 +223,7 @@ button_title = "Цвет метки"
 [store]
 # IndexedDB open (store.ts): the error when another tab holds the old
 # database version during an upgrade.
-upgrade_blocked = "Другая вкладка xy держит старую версию хранилища — закройте её и обновите страницу."
+upgrade_blocked = "В другой вкладке открыта старая версия xy. Закройте её и обновите страницу."
 
 [telegram]
 # telegram.dopeui / telegram.ts: an account with no Telegram is sent here from
@@ -234,7 +233,7 @@ why = "Бот xy присылает в телеграм пароли ваших 
 link_hint = "Пройдите по ссылке:"
 bot_hint_lead = "Если ссылка не открывается, напишите боту "
 bot_hint_mid = " и пришлите код "
-waiting = "Жду подтверждения от бота…"
+waiting = "Ожидание подтверждения от бота…"
 # The code expired or the wait timed out; the button mints a new one.
 expired = "Код устарел. Получите новый."
 retry = "Получить новый код"

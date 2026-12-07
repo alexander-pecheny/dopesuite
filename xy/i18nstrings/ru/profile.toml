@@ -35,7 +35,7 @@ unknown = "—"
 
 [username]
 # The one-time "set your login" section, hidden once a login exists.
-hint = "Задайте логин (один раз)."
+hint = "Задайте логин. Изменить его потом нельзя."
 # Placeholder of the login field.
 placeholder = "Логин"
 
@@ -62,24 +62,18 @@ saved = "Пароль сохранён."
 [sizes]
 # Board-sizes dialog (sizesOverlay): workspace width, list width, card text
 # height and card font; the opener button reuses name.
-name = "Настройка ширины / высоты"
+name = "Размеры"
 # Label of the workspace-width slider.
-board_w = "Ширина рабочей области"
-# Hint under that slider.
-board_w_hint = "Доска центрируется на экране и не становится шире этого значения."
+board_w = "Наибольшая ширина доски"
 # Checkbox under that slider: whether a board whose lists do not fit the width
 # takes the whole screen instead.
 board_grow = "Если списки не помещаются, занимать весь экран"
 # Label of the list-width slider.
 list_w = "Ширина списка"
 # Label of the card-text-height slider.
-card_h = "Текст карточки"
-# Hint under that slider.
-card_h_hint = "Сколько строк вопроса показывать на карточке. На максимуме — весь текст."
+card_h = "Строк вопроса на карточке"
 # Label of the card-font slider.
-font = "Шрифт карточки"
-# Hint under that slider.
-font_hint = "Размер шрифта текста на карточке — мельче шрифт, больше вопросов на экране."
+font = "Размер шрифта на карточке"
 # Ghost button restoring the defaults.
 reset = "Сбросить по умолчанию"
 # Button closing the dialog.
@@ -116,14 +110,12 @@ placeholder = "Имя автора"
 author_placeholder = "Иванов Иван"
 # aria-label of the dialog, its heading, and the line under it.
 label = "Настройки"
-title = "Пара настроек"
-subtitle = "Их можно поменять потом в профиле."
+title = "Настройки"
+subtitle = "Их можно изменить в профиле."
 # The timezone field: its label and the hint under it.
-tz_label = "Часовой пояс"
-tz_hint = "В нём записывается время тестов. Подставлен пояс этого устройства."
+tz_label = "Часовой пояс тестов"
 # The default-author field: its label and the hint under it.
-author_label = "Автор по умолчанию"
-author_hint = "Подставляется в поле «Автор» новых вопросов."
+author_label = "Автор новых вопросов"
 # The two buttons. The later one still stamps onboarded_at.
 save = "Сохранить"
 later = "Потом"

@@ -94,7 +94,6 @@ export type Strings = {
       groupOption: (name: string) => string;
       label: () => string;
       mode: () => string;
-      modeHint: () => string;
       modeLocked: () => string;
       modeManual: () => string;
       modeSite: () => string;
@@ -102,15 +101,12 @@ export type Strings = {
       needTitle: () => string;
       needTournament: () => string;
       packet: () => string;
-      packetHint: () => string;
       packetNone: () => string;
       save: () => string;
       title: () => string;
       titleFor: (list: string) => string;
       token: () => string;
-      tokenHint: () => string;
       tournament: () => string;
-      tournamentHint: () => string;
     };
     site: {
       overridden: (id: string) => string;
@@ -338,7 +334,6 @@ export type Strings = {
       offline: () => string;
       passCopied: () => string;
       passDanger: () => string;
-      passHint: () => string;
       passSaved: () => string;
       submit: () => string;
       title: () => string;
@@ -356,7 +351,7 @@ export type Strings = {
       label: () => string;
       listConfirm: (title: string, tail: string) => string;
       listLabel: () => string;
-      listTail: (n: string) => string;
+      listTail: (n: number) => string;
       listUntitled: () => string;
       mismatch: () => string;
       offline: () => string;
@@ -422,11 +417,9 @@ export type Strings = {
       screenReplaceAll: () => string;
       template: () => string;
       title: () => string;
-      variantsHint: () => string;
     };
     exportHandouts: {
       teams: () => string;
-      teamsHint: () => string;
       title: () => string;
     };
     exportOpts: {
@@ -591,7 +584,6 @@ export type Strings = {
       title: () => string;
     };
     importpick: {
-      hint: () => string;
       splitLabel: () => string;
       splitTitle: () => string;
       submit: () => string;
@@ -635,13 +627,11 @@ export type Strings = {
       orderAnswerFirst: () => string;
       orderCommentFirst: () => string;
       orderGroupHint: (name: string) => string;
-      orderHint: () => string;
       orderLabel: () => string;
       settings: () => string;
       settingsTitle: () => string;
       typeBrain: () => string;
       typeChgk: () => string;
-      typeHint: () => string;
       typeLabel: () => string;
       typeSi: () => string;
       typeTroika: () => string;
@@ -826,9 +816,7 @@ export type Strings = {
       lead: () => string;
       menuTitle: () => string;
       offline: () => string;
-      rangeHint: () => string;
       rangeLabel: () => string;
-      ratingHint: () => string;
       ratingLabel: () => string;
       reading: () => string;
       run: () => string;
@@ -849,7 +837,6 @@ export type Strings = {
       stop: () => string;
     };
     tgexport: {
-      adminHint: () => string;
       channelLabel: () => string;
       channelPlaceholder: () => string;
       done: () => string;
@@ -1143,7 +1130,6 @@ export type Strings = {
       newBoard: () => string;
       passCopied: () => string;
       passGenerate: () => string;
-      passHint: () => string;
       passPlaceholder: () => string;
       passSaved: () => string;
       passWarning: () => string;
@@ -1598,7 +1584,6 @@ export type Strings = {
       namePlaceholder: () => string;
       passCopied: () => string;
       passDanger: () => string;
-      passHint: () => string;
       passPlaceholder: () => string;
       passSaved: () => string;
       submit: () => string;
@@ -1852,7 +1837,6 @@ export type Strings = {
       name: () => string;
     };
     firstrun: {
-      authorHint: () => string;
       authorLabel: () => string;
       authorPlaceholder: () => string;
       label: () => string;
@@ -1860,7 +1844,6 @@ export type Strings = {
       save: () => string;
       subtitle: () => string;
       title: () => string;
-      tzHint: () => string;
       tzLabel: () => string;
     };
     font: {
@@ -1888,15 +1871,12 @@ export type Strings = {
     sizes: {
       boardGrow: () => string;
       boardW: () => string;
-      boardWHint: () => string;
       boardWMax: () => string;
       cardH: () => string;
-      cardHHint: () => string;
       cardHMax: () => string;
       cardLines: (n: number) => string;
       close: () => string;
       font: () => string;
-      fontHint: () => string;
       listW: () => string;
       name: () => string;
       px: (n: string) => string;

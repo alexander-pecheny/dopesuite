@@ -31,7 +31,7 @@ handout = "Раздаточный материал"
 source = "Источник"
 # The muted last field: handout-generator markup, bound to the draft's meta,
 # not to the 4s.
-hndt = "Доп. разметка для генерации раздаток"
+hndt = "Разметка раздаток (.hndt)"
 # The head of a СИ theme card, above its ladder of questions.
 theme_name = "Тема"
 theme_author = "Автор темы"
@@ -91,11 +91,11 @@ caption_title = "Подпись поля в экспорте"
 # Fallback name of a version tab its author has not named.
 fallback_name = 'Версия {{.n}}'
 # Tooltip of the ↑ action on the selected version tab.
-promote_title = "Сделать первой — первая версия и есть та, которую видно на доске"
+promote_title = "Сделать первой. На доске видна первая версия"
 promote_aria = "Сделать первой"
 # Tooltip of the ✎ action, which opens the rename prompt below; a version
 # name is visible only here, never in an export.
-rename_title = "Назвать версию — название видно только здесь, ни в один экспорт оно не попадёт"
+rename_title = "Назвать версию. Название не попадает в экспорт"
 rename_aria = "Назвать версию"
 rename_prompt = "Название версии:"
 # Tooltip of the 🗑 action on the selected version tab.
@@ -108,9 +108,9 @@ remove_aria = "Удалить версию"
 # CONTENT — the № values themselves never move, so an imported 10/30/50 theme
 # survives a nudge.
 head = '№ {{.points}}'
-up_title = "Поднять выше — вопросы поменяются местами и стоимостью"
+up_title = "Поднять выше. Вопросы поменяются местами и стоимостью"
 up_aria = "Поднять вопрос"
-down_title = "Опустить ниже — вопросы поменяются местами и стоимостью"
+down_title = "Опустить ниже. Вопросы поменяются местами и стоимостью"
 down_aria = "Опустить вопрос"
 remove_title = "Удалить этот вопрос из темы"
 remove_aria = "Удалить вопрос"
@@ -196,8 +196,8 @@ failed = 'Не удалось создать карточку: {{.error}}'
 
 [dirty]
 # The unsaved-changes dialog's messages when its Сохранить could not land.
-save_failed = "Не удалось сохранить — карточка осталась открытой."
-comment_failed = "Не удалось отправить комментарий — карточка осталась открытой."
+save_failed = "Не удалось сохранить. Карточка осталась открытой."
+comment_failed = "Не удалось отправить комментарий. Карточка осталась открытой."
 
 [delete]
 # confirm() before deleting the open card.
@@ -263,8 +263,8 @@ remove_aria = '{{.name}} не видел этот вопрос'
 # A tester of one of the card's tests who missed this question: shown struck
 # out, with a button that takes the absence back.
 absent_title = "Был на тесте, но пропустил этот вопрос"
-restore_title = "Всё-таки видел"
-restore_aria = '{{.name}} всё-таки видел этот вопрос'
+restore_title = "Видел этот вопрос"
+restore_aria = "{{.name}} видел этот вопрос"
 # The field that adds people who saw the question outside any test.
 add_placeholder = "Имя…"
 add_hint = "Enter добавляет. Можно вставить список, по одному имени в строке."

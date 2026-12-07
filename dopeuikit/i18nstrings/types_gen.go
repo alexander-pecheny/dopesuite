@@ -100,7 +100,6 @@ type LoginMethodStrings struct {
 }
 
 type LoginPasswordStrings struct {
-	Hint   func() string
 	Submit func() string
 }
 
@@ -202,8 +201,6 @@ func (s Strings) Lookup(id string) (string, bool) {
 		return s.Login.Method.Password(), true
 	case "login.method.telegram":
 		return s.Login.Method.Telegram(), true
-	case "login.password.hint":
-		return s.Login.Password.Hint(), true
 	case "login.password.submit":
 		return s.Login.Password.Submit(), true
 	case "login.title":
@@ -245,7 +242,7 @@ func (s Strings) Lookup(id string) (string, bool) {
 // Defines reports whether the Catalog holds the id at all, templated or not.
 func (Strings) Defines(id string) bool {
 	switch id {
-	case "admin.create.empty", "admin.create.skipped_lead", "admin.create.submit", "admin.create.usernames_label", "admin.created.copy_label", "admin.created.hint", "admin.created.password", "admin.created.username", "admin.errors.title", "chrome.crumbs.label", "chrome.sync.error", "chrome.sync.saved", "chrome.sync.saving", "login.code.bot_hint_lead", "login.code.bot_hint_mid", "login.code.link_hint", "login.code.qr_hint", "login.code.waiting", "login.field.password", "login.field.username", "login.link.cancel", "login.link.hint", "login.link.submit", "login.message.code_expired", "login.message.copied", "login.message.failed", "login.message.tg_misconfigured", "login.message.tg_unreachable", "login.message.timed_out", "login.message.username_taken", "login.method.hint", "login.method.password", "login.method.telegram", "login.password.hint", "login.password.submit", "login.title", "login.username.hint", "login.username.submit", "menu.account.login", "menu.account.profile", "menu.appearance.contrast", "menu.appearance.contrast_high", "menu.appearance.contrast_regular", "menu.appearance.done", "menu.appearance.theme", "menu.appearance.theme_dark", "menu.appearance.theme_light", "menu.appearance.theme_system", "menu.appearance.title", "menu.jump", "menu.trigger":
+	case "admin.create.empty", "admin.create.skipped_lead", "admin.create.submit", "admin.create.usernames_label", "admin.created.copy_label", "admin.created.hint", "admin.created.password", "admin.created.username", "admin.errors.title", "chrome.crumbs.label", "chrome.sync.error", "chrome.sync.saved", "chrome.sync.saving", "login.code.bot_hint_lead", "login.code.bot_hint_mid", "login.code.link_hint", "login.code.qr_hint", "login.code.waiting", "login.field.password", "login.field.username", "login.link.cancel", "login.link.hint", "login.link.submit", "login.message.code_expired", "login.message.copied", "login.message.failed", "login.message.tg_misconfigured", "login.message.tg_unreachable", "login.message.timed_out", "login.message.username_taken", "login.method.hint", "login.method.password", "login.method.telegram", "login.password.submit", "login.title", "login.username.hint", "login.username.submit", "menu.account.login", "menu.account.profile", "menu.appearance.contrast", "menu.appearance.contrast_high", "menu.appearance.contrast_regular", "menu.appearance.done", "menu.appearance.theme", "menu.appearance.theme_dark", "menu.appearance.theme_light", "menu.appearance.theme_system", "menu.appearance.title", "menu.jump", "menu.trigger":
 		return true
 	}
 	return false

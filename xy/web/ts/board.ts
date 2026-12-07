@@ -843,9 +843,9 @@ function openListSettings(list: BoardList): void {
   byId<HTMLSelectElement>("listTypeSelect").value = listType(list);
   byId<HTMLSelectElement>("listOrderSelect").value = tourCommentFirst(state, list) ? "comment" : "answer";
   const group = list.groupId != null ? groupById(list.groupId) : undefined;
-  byId("listOrderHint").textContent = group
-    ? `${S.board.list.orderHint()} ${S.board.list.orderGroupHint(group.name)}`
-    : S.board.list.orderHint();
+  const orderHint = byId("listOrderHint");
+  orderHint.hidden = !group;
+  orderHint.textContent = group ? S.board.list.orderGroupHint(group.name) : "";
   listSettingsModal.open({ onClose: () => { settingsFor = null; } });
 }
 
@@ -877,7 +877,7 @@ byId("listSettingsForm").addEventListener("submit", async (e) => {
 // offline-capable via the sync outbox.
 async function deleteList(list: BoardList): Promise<void> {
   const n = cardsOf(list.id).length;
-  const tail = n ? S.board.delete.listTail(String(n)) : "";
+  const tail = n ? S.board.delete.listTail(n) : "";
   if (!confirm(S.board.delete.listConfirm(list.title || S.board.delete.listUntitled(), tail))) return;
   setStatus("saving");
   try {

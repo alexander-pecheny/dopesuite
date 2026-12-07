@@ -63,7 +63,7 @@ var RU = Strings{
 				return "Здесь решённые апелляции, у которых на сайте другой статус или другой текст вердикта. Снимите галочку с тех, что отправлять пока не нужно."
 			},
 			Label:   func() string { return "Выгрузить вердикты" },
-			Loading: func() string { return "Сверяю вердикты с сайтом…" },
+			Loading: func() string { return "Сверка вердиктов с сайтом…" },
 			NeedToken: func() string {
 				return "Чтобы выгрузить вердикты, задайте токен турнирного сайта в настройках апелляций. Если у вашего токена нет прав на запись, скачайте вердикты в .xlsx и загрузите этот файл на турнирном сайте."
 			},
@@ -71,7 +71,7 @@ var RU = Strings{
 				return "Все решённые апелляции уже на сайте в том же виде."
 			},
 			Send:    func(n string) string { return fmt.Sprintf("Отправить (%s)", n) },
-			Sending: func(n string) string { return fmt.Sprintf("Отправляю вердикты: %s…", n) },
+			Sending: func(n string) string { return fmt.Sprintf("Отправка вердиктов: %s…", n) },
 			SiteNow: func(status string) string { return fmt.Sprintf("Сейчас на сайте: %s", status) },
 			Title:   func() string { return "Выгрузка вердиктов" },
 		},
@@ -108,7 +108,7 @@ var RU = Strings{
 			},
 			Label: func() string { return "Обновить апелляции" },
 			Loading: func(id string) string {
-				return fmt.Sprintf("Загружаю апелляции турнира %s…", id)
+				return fmt.Sprintf("Загрузка апелляций турнира %s…", id)
 			},
 			NoControversials: func(reason string) string {
 				return fmt.Sprintf("Спорные ответы не загрузились: %s", reason)
@@ -125,9 +125,6 @@ var RU = Strings{
 			GroupOption:  func(name string) string { return fmt.Sprintf("%s (группа)", name) },
 			Label:        func() string { return "Настройки апелляций…" },
 			Mode:         func() string { return "Откуда апелляции" },
-			ModeHint: func() string {
-				return "Выберите «Вводятся вручную», если апелляции турнира подаются не через турнирный сайт. Тогда каждую апелляцию добавляют кнопкой «+» у списка."
-			},
 			ModeLocked: func() string {
 				return "В списке уже есть апелляции, поэтому способ заполнения поменять нельзя."
 			},
@@ -136,20 +133,17 @@ var RU = Strings{
 			NeedPacket:     func() string { return "Выберите пакет." },
 			NeedTitle:      func() string { return "Укажите название списка." },
 			NeedTournament: func() string { return "Укажите номер турнира." },
-			Packet:         func() string { return "Пакет" },
-			PacketHint: func() string {
-				return "Список или группа списков с вопросами турнира. Карточки апелляций показывают вопрос из пакета по номеру."
+			Packet:         func() string { return "Пакет (список с вопросами турнира)" },
+			PacketNone:     func() string { return "— выберите список —" },
+			Save:           func() string { return "Сохранить" },
+			Title:          func() string { return "Название списка" },
+			TitleFor:       func(list string) string { return fmt.Sprintf("Апелляции: %s", list) },
+			Token: func() string {
+				return "Токен турнирного сайта (со страницы пользователя)"
 			},
-			PacketNone: func() string { return "— выберите список —" },
-			Save:       func() string { return "Сохранить" },
-			Title:      func() string { return "Название списка" },
-			TitleFor:   func(list string) string { return fmt.Sprintf("Апелляции: %s", list) },
-			Token:      func() string { return "Токен турнирного сайта" },
-			TokenHint: func() string {
-				return "Личный токен со страницы пользователя на турнирном сайте (rating.chgk.info), одинаковый для всей доски. Без него апелляции видны только после публикации результатов, и вердикты нельзя выгрузить. Токен хранится в доске зашифрованным."
+			Tournament: func() string {
+				return "Номер или ссылка на турнир на турнирном сайте"
 			},
-			Tournament:     func() string { return "Турнир на турнирном сайте" },
-			TournamentHint: func() string { return "Номер турнира или ссылка на его страницу." },
 		},
 		Site: AppealsSiteStrings{
 			Overridden: func(id string) string {
@@ -285,7 +279,7 @@ var RU = Strings{
 		},
 		Token: AuthTokenStrings{
 			Forbidden: func() string {
-				return "сюда API-токен не пускают — нужен вход в браузере"
+				return "API-токен здесь не подходит, войдите через браузер"
 			},
 		},
 		Username: AuthUsernameStrings{
@@ -298,7 +292,7 @@ var RU = Strings{
 	Board: BoardStrings{
 		Accent: BoardAccentStrings{
 			Hint: func() string {
-				return "Проверьте ударения — снимите галочку там, где заглавная буква не означает ударение."
+				return "Снимите галочку там, где заглавная буква не означает ударение."
 			},
 			Run:   func() string { return "Типографить" },
 			Title: func() string { return "Ударения" },
@@ -333,12 +327,10 @@ var RU = Strings{
 		Card: BoardCardStrings{
 			AddVersionLabel: func() string { return "Добавить версию вопроса" },
 			AddVersionTitle: func() string {
-				return "Добавить версию — копию текущей формулировки, которую можно переписать"
+				return "Добавить версию: копию текущей формулировки"
 			},
-			AliasLabel: func() string { return "Алиас" },
-			AliasPlaceholder: func() string {
-				return "короткое имя карточки — показывается в списке вместо текста"
-			},
+			AliasLabel:          func() string { return "Алиас" },
+			AliasPlaceholder:    func() string { return "Короткое имя для списка" },
 			AttachmentsLabel:    func() string { return "Вложения" },
 			CommentsTitle:       func(n string) string { return fmt.Sprintf("Комментариев: %s", n) },
 			Compress:            func() string { return " сжать (WebP)" },
@@ -391,17 +383,15 @@ var RU = Strings{
 			VersionsTitle: func(n string) string { return fmt.Sprintf("Версий: %s", n) },
 		},
 		Changepass: BoardChangepassStrings{
-			Copied: func() string { return "Пароль уже скопирован" },
+			Copied: func() string { return "Пароль скопирован" },
 			Danger: func() string {
-				return "Сохраните этот пароль прямо сейчас — восстановить его будет невозможно."
+				return "Сохраните пароль. Восстановить его нельзя, а без него доску не открыть на другом устройстве."
 			},
 			Generate:    func() string { return "Сгенерировать пароль" },
 			Placeholder: func() string { return "Новый пароль доски" },
-			Saved: func() string {
-				return "Я сохранил(а) пароль в надёжное место и обещаю его не терять"
-			},
-			Submit: func() string { return "Сменить" },
-			Title:  func() string { return "Сменить пароль доски" },
+			Saved:       func() string { return "Я сохранил(а) пароль" },
+			Submit:      func() string { return "Сменить" },
+			Title:       func() string { return "Сменить пароль доски" },
 		},
 		Copy: BoardCopyStrings{
 			Done:         func() string { return "Доска клонирована." },
@@ -415,15 +405,12 @@ var RU = Strings{
 			Offline: func() string {
 				return "Клонирование доски доступно только онлайн."
 			},
-			PassCopied: func() string { return "Пароль уже скопирован" },
+			PassCopied: func() string { return "Пароль скопирован" },
 			PassDanger: func() string {
-				return "Сохраните этот пароль прямо сейчас — восстановить его будет невозможно."
+				return "Сохраните пароль. Восстановить его нельзя, а без него доску не открыть на другом устройстве."
 			},
-			PassHint: func() string { return "Пароль нужен для E2E-шифрования новой доски." },
-			PassSaved: func() string {
-				return "Я сохранил(а) пароль в надёжное место и обещаю его не терять"
-			},
-			Submit: func() string { return "Клонировать" },
+			PassSaved: func() string { return "Я сохранил(а) пароль" },
+			Submit:    func() string { return "Клонировать" },
 			Title: func() string {
 				return "Создать копию доски со всеми списками и карточками"
 			},
@@ -448,8 +435,10 @@ var RU = Strings{
 			ListConfirm: func(title string, tail string) string {
 				return fmt.Sprintf("Удалить список «%s»%s? Это действие необратимо.", title, tail)
 			},
-			ListLabel:    func() string { return "Удалить список" },
-			ListTail:     func(n string) string { return fmt.Sprintf(" и %s карточк(и) в нём", n) },
+			ListLabel: func() string { return "Удалить список" },
+			ListTail: func(n int) string {
+				return fmt.Sprintf(" и %d %s в нём", n, core.Plural("ru", n, "карточку", "карточки", "карточек"))
+			},
 			ListUntitled: func() string { return "без названия" },
 			Mismatch:     func() string { return "Название не совпало — удаление отменено." },
 			Offline:      func() string { return "Удаление доски доступно только онлайн." },
@@ -457,7 +446,7 @@ var RU = Strings{
 				return "Удалить доску со всеми списками и карточками"
 			},
 			TypeName: func(name string) string {
-				return fmt.Sprintf("Чтобы подтвердить, введите название доски — «%s»:", name)
+				return fmt.Sprintf("Чтобы подтвердить удаление, введите название доски «%s»:", name)
 			},
 			Warn: func() string {
 				return "Доска со всеми списками, карточками и вложениями будет скрыта сразу и безвозвратно удалена через 14 дней."
@@ -486,7 +475,7 @@ var RU = Strings{
 			},
 			DocxSpoilersLabel: func() string { return ".docx со спойлерами" },
 			DocxSpoilersTitle: func() string {
-				return "Экранный текст, ответы за точками — для письменного тура"
+				return "Экранный текст, ответы под точками. Для письменного тура"
 			},
 			Fmt4sTitle: func() string {
 				return "Исходник chgksuite; изображения кладутся рядом в архив"
@@ -535,15 +524,9 @@ var RU = Strings{
 			ScreenReplaceAll:         func() string { return "Для экрана" },
 			Template:                 func() string { return "Свой шаблон .docx" },
 			Title:                    func() string { return "Настройки .docx" },
-			VariantsHint: func() string {
-				return "Эти два пункта задают только обычный .docx. Варианты для экрана и со спойлерами берут отсюда остальные настройки."
-			},
 		},
 		ExportHandouts: BoardExportHandoutsStrings{
-			Teams: func() string { return "Команд" },
-			TeamsHint: func() string {
-				return "Если указать, в архив добавится PDF для печати: каждая раздатка столько раз, сколько нужно командам. Страница — из настроек раздаток тура."
-			},
+			Teams: func() string { return "Команд (для печати раздаток)" },
 			Title: func() string { return "Печать раздаток" },
 		},
 		ExportOpts: BoardExportOptsStrings{
@@ -585,10 +568,10 @@ var RU = Strings{
 		},
 		Filter: BoardFilterStrings{
 			AllPhrase:  func() string { return "Со всеми метками" },
-			AllTitle:   func() string { return "Карточка несёт все выбранные метки" },
+			AllTitle:   func() string { return "У карточки есть все выбранные метки" },
 			AllWord:    func() string { return "все" },
 			AnyPhrase:  func() string { return "С любой из меток" },
-			AnyTitle:   func() string { return "Карточка несёт хотя бы одну из выбранных" },
+			AnyTitle:   func() string { return "У карточки есть хотя бы одна из выбранных" },
 			AnyWord:    func() string { return "любая" },
 			BarNodrag:  func() string { return "перетаскивание внутри списка выключено" },
 			BarWhat:    func(phrase string, names string) string { return fmt.Sprintf("%s: %s", phrase, names) },
@@ -596,22 +579,20 @@ var RU = Strings{
 			Lead:       func() string { return "Показывать карточки, у которых" },
 			MenuActive: func(n string) string { return fmt.Sprintf("Фильтр по меткам · %s", n) },
 			MenuTitle: func() string {
-				return "Показать только карточки с выбранными метками — вид, который ничего не меняет на доске"
+				return "Показать только карточки с выбранными метками"
 			},
 			NoLabels:   func() string { return "На доске нет меток." },
 			NonePhrase: func() string { return "Без меток" },
-			NoneTitle:  func() string { return "Карточка не несёт ни одной из выбранных" },
+			NoneTitle:  func() string { return "У карточки нет ни одной из выбранных" },
 			NoneWord:   func() string { return "ни одной" },
 			Reset:      func() string { return "Сбросить" },
 			ScopedNote: func() string {
-				return "Метка засчитывается и тогда, когда она проставлена на тесте — такие метки на карточке не видны."
+				return "Учитываются и метки тестов, которых не видно на карточке."
 			},
 			Title: func() string { return "Фильтр по меткам" },
 		},
 		Fonts: BoardFontsStrings{
-			Checking: func() string {
-				return "Проверяю, какие картинки набраны этим шрифтом…"
-			},
+			Checking:      func() string { return "Проверка картинок с этим шрифтом…" },
 			ConfirmDelete: func(name string) string { return fmt.Sprintf("Удалить шрифт «%s»?", name) },
 			Delete:        func() string { return "Удалить" },
 			Empty:         func() string { return "Пока только встроенный Noto Sans." },
@@ -642,14 +623,12 @@ var RU = Strings{
 			AutoResize: func() string {
 				return "Уменьшать картинку, если так поместится ещё один ряд"
 			},
-			BottomSpace: func() string { return "Пустое место внизу, рядов" },
-			Boxwidth:    func() string { return "Ширина ячейки, мм" },
-			Font:        func() string { return "Шрифт" },
-			FontSize:    func() string { return "Размер, пт" },
-			Height:      func() string { return "Высота, мм" },
-			Lead: func() string {
-				return "Действует на все раздатки тура: просмотр, PDF, split-fit и печать. Пустое поле — значение по умолчанию."
-			},
+			BottomSpace:   func() string { return "Пустое место внизу, рядов" },
+			Boxwidth:      func() string { return "Ширина ячейки, мм" },
+			Font:          func() string { return "Шрифт" },
+			FontSize:      func() string { return "Размер, пт" },
+			Height:        func() string { return "Высота, мм" },
+			Lead:          func() string { return "Настройки действуют на все раздатки тура." },
 			MarginBottom:  func() string { return "Снизу, мм" },
 			MarginLeft:    func() string { return "Слева, мм" },
 			MarginRight:   func() string { return "Справа, мм" },
@@ -692,7 +671,7 @@ var RU = Strings{
 				return "Если пусто, одна строка. Split-fit подбирает число строк сам."
 			},
 			FieldsEmpty: func() string {
-				return "Раздаток нет. Добавить их можно в формате .hndt."
+				return "Раздаток нет. Добавьте их на вкладке «Формат .hndt»."
 			},
 			GenerateFailed: func(reason string) string {
 				return fmt.Sprintf("Не удалось сгенерировать: %s", reason)
@@ -708,11 +687,11 @@ var RU = Strings{
 			PackFailed: func(error string) string {
 				return fmt.Sprintf("Не получилось подготовить печать: %s", error)
 			},
-			PackTeams: func() string { return "Сколько команд играет?" },
+			PackTeams: func() string { return "Число команд" },
 			PackTitle: func() string {
 				return "Split-fit, затем столько копий каждой раздатки, сколько нужно командам: один PDF для цветного принтера и один для обычного"
 			},
-			Packing: func() string { return "Готовлю печать…" },
+			Packing: func() string { return "Подготовка печати…" },
 			Page:    func() string { return "Страница…" },
 			PageTitle: func() string {
 				return "Размер страницы, поля и шрифт раздаток этого тура"
@@ -727,7 +706,7 @@ var RU = Strings{
 			RotateLeft:      func() string { return "против часовой" },
 			RotateRight:     func() string { return "по часовой" },
 			SourceEmpty:     func() string { return "Пустой источник." },
-			SplitfitDone:    func() string { return "Готово — zip со всеми PDF скачан." },
+			SplitfitDone:    func() string { return "Zip со всеми PDF скачан." },
 			SplitfitFailed:  func(reason string) string { return fmt.Sprintf("Split-fit не удался: %s", reason) },
 			SplitfitOffline: func() string { return "Split-fit доступен только онлайн." },
 			SplitfitTitle: func() string {
@@ -744,12 +723,9 @@ var RU = Strings{
 			Title:     func() string { return "Вёрстка раздаток" },
 		},
 		Importpick: BoardImportpickStrings{
-			Hint: func() string {
-				return "Пакет вопросов (.4s, .docx, .zip) или архив xy (.zip). Что именно, разберёмся сами. Картинки к .4s выберите вместе с ним."
-			},
 			SplitLabel: func() string { return " разбить по турам" },
 			SplitTitle: func() string {
-				return "Каждый тур станет отдельным списком; списки будут связаны в группу со сквозной нумерацией и общим экспортом"
+				return "Каждый тур станет отдельным списком в одной группе"
 			},
 			Submit: func() string { return "Импортировать" },
 			Title:  func() string { return "Импорт" },
@@ -783,7 +759,7 @@ var RU = Strings{
 			TargetNamed: func(name string) string { return fmt.Sprintf("доску «%s»", name) },
 			TargetThis:  func() string { return "эту доску" },
 			Title: func() string {
-				return "Выйти из доски — у остальных участников она останется"
+				return "Выйти из доски. У остальных участников она останется"
 			},
 		},
 		List: BoardListStrings{
@@ -800,7 +776,7 @@ var RU = Strings{
 			Create:         func() string { return "Создать список" },
 			GroupFallback:  func() string { return "связанные списки" },
 			GroupTitle: func() string {
-				return "Список входит в группу — сквозная нумерация и общий экспорт"
+				return "Список входит в группу со сквозной нумерацией и общим экспортом"
 			},
 			MenuTitle:         func() string { return "Меню списка" },
 			OrderAnswerFirst:  func() string { return "Ответ, затем комментарий" },
@@ -808,21 +784,15 @@ var RU = Strings{
 			OrderGroupHint: func(name string) string {
 				return fmt.Sprintf("Порядок общий для всей группы «%s».", name)
 			},
-			OrderHint: func() string {
-				return "Порядок действует в просмотре, в редакторе карточки и во всех экспортах."
-			},
 			OrderLabel:    func() string { return "Порядок полей" },
 			Settings:      func() string { return "Настройки списка…" },
 			SettingsTitle: func() string { return "Настройки списка" },
 			TypeBrain:     func() string { return "Вопросы брейна" },
 			TypeChgk:      func() string { return "Вопросы ОД" },
-			TypeHint: func() string {
-				return "Тип решает, какую карточку создаёт кнопка «Добавить карточку». На уже созданные карточки не влияет."
-			},
-			TypeLabel:  func() string { return "Что в списке" },
-			TypeSi:     func() string { return "Темы СИ" },
-			TypeTroika: func() string { return "Темы тройки" },
-			Untitled:   func() string { return "(без названия)" },
+			TypeLabel:     func() string { return "Что в списке" },
+			TypeSi:        func() string { return "Темы СИ" },
+			TypeTroika:    func() string { return "Темы тройки" },
+			Untitled:      func() string { return "(без названия)" },
 		},
 		Listsmanage: BoardListsmanageStrings{
 			Drag:          func() string { return "Перетащить" },
@@ -832,12 +802,12 @@ var RU = Strings{
 			LinkOffline: func() string {
 				return "Связывание списков доступно только онлайн."
 			},
-			LinkPrompt: func() string { return "Название списка списков:" },
+			LinkPrompt: func() string { return "Название группы:" },
 			LinkTitle: func() string {
 				return "Выберите подряд идущие списки и свяжите их в группу"
 			},
 			MenuTitle: func() string {
-				return "Переупорядочить списки и связать их в группы (списки списков)"
+				return "Изменить порядок списков и связать их в группы"
 			},
 			MoveLabel: func() string { return "Переместить выбранные" },
 			MoveTitle: func() string {
@@ -873,7 +843,7 @@ var RU = Strings{
 			DeleteTitle: func() string { return "Удалить отмеченные карточки" },
 			Done:        func(cards string) string { return fmt.Sprintf("Готово: %s.", cards) },
 			DoneFailed: func(ok string, failed string) string {
-				return fmt.Sprintf("Готово: %s. Не удалось: %s — они остались отмеченными.", ok, failed)
+				return fmt.Sprintf("Готово: %s. Не удалось: %s, они остались отмеченными.", ok, failed)
 			},
 			ExitLabel:     func() string { return "Выйти из режима отметок" },
 			Hint:          func() string { return "Отметьте карточки" },
@@ -934,7 +904,7 @@ var RU = Strings{
 			CreateInvite: func() string { return "+ Создать ссылку" },
 			Invites:      func() string { return "Ссылки-приглашения" },
 			LoadFailed: func() string {
-				return "Не удалось загрузить участников — нужно подключение к сети."
+				return "Не удалось загрузить участников. Нужно подключение к сети."
 			},
 			MenuPending: func(n string) string { return fmt.Sprintf("Участники доски · %s", n) },
 			MenuTitle: func() string {
@@ -959,7 +929,7 @@ var RU = Strings{
 			},
 			CloneTitle: func(title string) string { return fmt.Sprintf("%s (копия)", title) },
 			Grouped: func() string {
-				return "Список входит в группу — измените порядок через «Управление списками»."
+				return "Список входит в группу. Порядок меняется в «Управлении списками»."
 			},
 			Loading:   func() string { return "загрузка…" },
 			MenuLabel: func() string { return "Переместить список…" },
@@ -977,7 +947,7 @@ var RU = Strings{
 			Name:    func() string { return "Доска" },
 			Offline: func() string { return "Доска недоступна офлайн" },
 			OfflineHint: func() string {
-				return "Нет сохранённой копии — откройте доску при подключении"
+				return "Нет сохранённой копии. Откройте доску, когда будет подключение."
 			},
 			Title: func() string { return "Доска · xy" },
 		},
@@ -988,18 +958,16 @@ var RU = Strings{
 			Backup: func() string { return "Сохранить бэкап" },
 			Forgot: func() string { return "Не помню пароль, поменять" },
 			HintLead: func() string {
-				return "Раз в месяц xy спрашивает пароль доски: на этом устройстве она открывается"
+				return "Раз в месяц xy спрашивает пароль доски, чтобы вы его не забыли."
 			},
 			HintMid: func() string {
-				return "без него, и забытый пароль обнаружится только тогда, когда будет поздно."
+				return "На этом устройстве доска открывается и без пароля."
 			},
-			SavedHint: func() string {
-				return "Пароль сохранён. А ещё сейчас хорошее время, чтобы сохранить бэкап."
-			},
+			SavedHint: func() string { return "Пароль сохранён." },
 			SentHint: func() string {
 				return "Пароль сохранён. Копия есть у вас в телеграме, в чате с ботом xy."
 			},
-			Submit: func() string { return "ОК" },
+			Submit: func() string { return "Проверить" },
 			Title:  func() string { return "Помните пароль доски?" },
 		},
 		Paste: BoardPasteStrings{
@@ -1075,18 +1043,16 @@ var RU = Strings{
 				return "Копия тура со строкой «Взятия» в комментарии к каждому вопросу"
 			},
 			Offline: func() string { return "Взятия добавляются только онлайн." },
-			RangeHint: func() string {
-				return "Номера вопросов этого тура в таблице результатов. Если в ней только этот тур, номера начинаются с 1."
+			RangeLabel: func() string {
+				return "Номера вопросов тура в таблице результатов"
 			},
-			RangeLabel: func() string { return "Вопросы в результатах" },
-			RatingHint: func() string {
-				return "У синхрона, который играли и асинхронно, два номера через запятую."
+			RatingLabel: func() string { return "Номер турнира на турнирном сайте" },
+			Reading:     func() string { return "Чтение результатов…" },
+			Run:         func() string { return "Создать копию" },
+			ThresholdLabel: func() string {
+				return "Перечислять ответившие команды, если их не больше"
 			},
-			RatingLabel:    func() string { return "Номер турнира на турнирном сайте" },
-			Reading:        func() string { return "Читаю результаты…" },
-			Run:            func() string { return "Создать копию" },
-			ThresholdLabel: func() string { return "Называть команды, если взяли не больше" },
-			Title:          func() string { return "Добавить взятия" },
+			Title: func() string { return "Добавить взятия" },
 		},
 		Testerlist: BoardTesterlistStrings{
 			Empty: func() string { return "Вопросы этого тура никто не тестировал." },
@@ -1101,25 +1067,22 @@ var RU = Strings{
 		},
 		Testmode: BoardTestmodeStrings{
 			Badge: func(name string) string {
-				return fmt.Sprintf("Тест-режим: «%s». Завершить — по клику", name)
+				return fmt.Sprintf("Тест-режим: «%s». Нажмите, чтобы завершить.", name)
 			},
 			Stop: func() string { return "Завершить тест-режим" },
 		},
 		Tgexport: BoardTgexportStrings{
-			AdminHint: func() string {
-				return "Бот должен быть администратором и в канале, и в группе."
-			},
 			ChannelLabel:       func() string { return "Канал" },
 			ChannelPlaceholder: func() string { return "@channel, ссылка или id" },
 			Done:               func() string { return "Опубликовано." },
 			Hint: func() string {
-				return "Бот публикует вопросы в канал, а обсуждение — в связанную группу. Токен уходит на сервер xy: публикует он."
+				return "Бот публикует вопросы в канал, а обсуждение в связанную группу. Публикует сервер xy, поэтому токен бота передаётся на сервер."
 			},
 			Interrupted: func() string {
 				return "Связь оборвалась. Часть вопросов могла уйти — проверьте канал."
 			},
 			Run:              func() string { return "Опубликовать" },
-			Running:          func() string { return "Публикуем…" },
+			Running:          func() string { return "Публикация…" },
 			Title:            func() string { return "Публикация в телеграм" },
 			TokenLabel:       func() string { return "Токен бота" },
 			TokenPlaceholder: func() string { return "123456:AA…" },
@@ -1131,7 +1094,7 @@ var RU = Strings{
 		},
 		Timer: BoardTimerStrings{
 			CustomLabel:       func() string { return "Свои длительности, через +" },
-			CustomPlaceholder: func() string { return "напр. 40+20" },
+			CustomPlaceholder: func() string { return "40+20" },
 			Label:             func() string { return "Таймер" },
 			ModeLabel:         func() string { return "Режим таймера" },
 			Pause:             func() string { return "Пауза" },
@@ -1171,21 +1134,19 @@ var RU = Strings{
 	Bot: BotStrings{
 		Login: BotLoginStrings{
 			Hint: func(url string) string {
-				return fmt.Sprintf("Пришлите код со страницы входа. Если его нет — откройте %s/login и нажмите «Войти через телеграм».", url)
+				return fmt.Sprintf("Пришлите код со страницы входа. Если кода нет, откройте %s/login и нажмите «Войти через телеграм».", url)
 			},
 		},
 		Register: BotRegisterStrings{
-			Done: func() string {
-				return "Готово! Вернись на сайт — вход подтверждён."
-			},
+			Done: func() string { return "Вход подтверждён. Вернитесь на сайт." },
 			Expired: func() string {
-				return "Код не найден или истёк. Начни вход на сайте заново."
+				return "Код не найден или истёк. Начните вход на сайте заново."
 			},
 		},
 		Texts: BotTextsStrings{
-			Down: func() string { return "Сервер недоступен, попробуй позже." },
+			Down: func() string { return "Сервер недоступен. Попробуйте позже." },
 			Help: func() string {
-				return "Не понял. Пришли код регистрации с сайта или /login."
+				return "Пришлите код со страницы входа или команду /login."
 			},
 		},
 	},
@@ -1226,10 +1187,10 @@ var RU = Strings{
 		},
 		Dirty: CardDirtyStrings{
 			CommentFailed: func() string {
-				return "Не удалось отправить комментарий — карточка осталась открытой."
+				return "Не удалось отправить комментарий. Карточка осталась открытой."
 			},
 			SaveFailed: func() string {
-				return "Не удалось сохранить — карточка осталась открытой."
+				return "Не удалось сохранить. Карточка осталась открытой."
 			},
 		},
 		Error: CardErrorStrings{
@@ -1251,7 +1212,7 @@ var RU = Strings{
 			Copy:             func() string { return "Скопировать" },
 			CopyTitle:        func() string { return "Скопировать текст поля" },
 			Handout:          func() string { return "Раздаточный материал" },
-			Hndt:             func() string { return "Доп. разметка для генерации раздаток" },
+			Hndt:             func() string { return "Разметка раздаток (.hndt)" },
 			MoveRowTitle: func() string {
 				return "Перетащите, чтобы поменять порядок. Или Alt и стрелка вверх или вниз"
 			},
@@ -1340,12 +1301,10 @@ var RU = Strings{
 			LabelExceptCommon: func() string {
 				return "Видели вопрос, кроме общих тестеров списка: "
 			},
-			RemoveAria:  func(name string) string { return fmt.Sprintf("%s не видел этот вопрос", name) },
-			RemoveTitle: func() string { return "Не видел этот вопрос" },
-			RestoreAria: func(name string) string {
-				return fmt.Sprintf("%s всё-таки видел этот вопрос", name)
-			},
-			RestoreTitle: func() string { return "Всё-таки видел" },
+			RemoveAria:   func(name string) string { return fmt.Sprintf("%s не видел этот вопрос", name) },
+			RemoveTitle:  func() string { return "Не видел этот вопрос" },
+			RestoreAria:  func(name string) string { return fmt.Sprintf("%s видел этот вопрос", name) },
+			RestoreTitle: func() string { return "Видел этот вопрос" },
 			ShowAll:      func() string { return "Показать всех тестеров" },
 		},
 		Slot: CardSlotStrings{
@@ -1358,7 +1317,7 @@ var RU = Strings{
 			CopyWhole:    func() string { return "Тема целиком" },
 			DownAria:     func() string { return "Опустить вопрос" },
 			DownTitle: func() string {
-				return "Опустить ниже — вопросы поменяются местами и стоимостью"
+				return "Опустить ниже. Вопросы поменяются местами и стоимостью"
 			},
 			Head:          func(points string) string { return fmt.Sprintf("№ %s", points) },
 			Progress:      func(filled string, total string) string { return fmt.Sprintf("%s/%s", filled, total) },
@@ -1367,7 +1326,7 @@ var RU = Strings{
 			RemoveTitle:   func() string { return "Удалить этот вопрос из темы" },
 			UpAria:        func() string { return "Поднять вопрос" },
 			UpTitle: func() string {
-				return "Поднять выше — вопросы поменяются местами и стоимостью"
+				return "Поднять выше. Вопросы поменяются местами и стоимостью"
 			},
 		},
 		To4s: CardTo4sStrings{
@@ -1380,14 +1339,14 @@ var RU = Strings{
 			FallbackName: func(n string) string { return fmt.Sprintf("Версия %s", n) },
 			PromoteAria:  func() string { return "Сделать первой" },
 			PromoteTitle: func() string {
-				return "Сделать первой — первая версия и есть та, которую видно на доске"
+				return "Сделать первой. На доске видна первая версия"
 			},
 			RemoveAria:   func() string { return "Удалить версию" },
 			RemoveTitle:  func() string { return "Удалить эту версию целиком" },
 			RenameAria:   func() string { return "Назвать версию" },
 			RenamePrompt: func() string { return "Название версии:" },
 			RenameTitle: func() string {
-				return "Назвать версию — название видно только здесь, ни в один экспорт оно не попадёт"
+				return "Назвать версию. Название не попадает в экспорт"
 			},
 		},
 		View: CardViewStrings{
@@ -1442,25 +1401,24 @@ var RU = Strings{
 			ButtonTitle: func() string { return "Цвет метки" },
 		},
 		Home: ChromeHomeStrings{
-			CreateOffline:   func() string { return "Создание доски доступно только онлайн." },
-			CreateSubmit:    func() string { return "Создать" },
-			CreateTitle:     func() string { return "Новая доска" },
-			Creator:         func(name string) string { return fmt.Sprintf("Создатель: %s", name) },
-			EmptyAll:        func() string { return "Пока нет досок. Нажмите + чтобы создать." },
+			CreateOffline: func() string { return "Создание доски доступно только онлайн." },
+			CreateSubmit:  func() string { return "Создать" },
+			CreateTitle:   func() string { return "Новая доска" },
+			Creator:       func(name string) string { return fmt.Sprintf("Создатель: %s", name) },
+			EmptyAll: func() string {
+				return "Досок пока нет. Чтобы создать доску, нажмите +."
+			},
 			EmptyNamed:      func() string { return "Досок с таким названием нет." },
 			ImportLabel:     func() string { return "Импорт из Trello или другой доски xy" },
 			More:            func() string { return "Показать ещё" },
 			NamePlaceholder: func() string { return "Название доски" },
 			NewBoard:        func() string { return "Новая доска" },
-			PassCopied:      func() string { return "Пароль уже скопирован" },
+			PassCopied:      func() string { return "Пароль скопирован" },
 			PassGenerate:    func() string { return "Сгенерировать пароль" },
-			PassHint:        func() string { return "Пароль нужен для E2E-шифрования." },
-			PassPlaceholder: func() string { return "Пароль доски (для шифрования)" },
-			PassSaved: func() string {
-				return "Я сохранил(а) пароль в надёжное место и обещаю его не терять"
-			},
+			PassPlaceholder: func() string { return "Пароль доски" },
+			PassSaved:       func() string { return "Я сохранил(а) пароль" },
 			PassWarning: func() string {
-				return "Сохраните этот пароль прямо сейчас — восстановить его будет невозможно."
+				return "Сохраните пароль. Восстановить его нельзя, а без него доску не открыть на другом устройстве."
 			},
 			SearchLabel:        func() string { return "Поиск" },
 			SearchPlaceholder:  func() string { return "Поиск по доскам, вопросам и комментариям" },
@@ -1488,25 +1446,25 @@ var RU = Strings{
 		},
 		Prewarm: ChromePrewarmStrings{
 			Done: func(done string, total string) string {
-				return fmt.Sprintf("Прогрев закончен: досок скачано %s из %s.", done, total)
+				return fmt.Sprintf("Скачано досок: %s из %s.", done, total)
 			},
 			LockedNote: func() string {
-				return " Остальные заперты — их пароль на этом устройстве не сохранён."
+				return " Для остальных на этом устройстве нет пароля."
 			},
-			MenuLabel: func() string { return "Прогрев поиска" },
+			MenuLabel: func() string { return "Скачать доски для поиска" },
 			MenuTitle: func() string {
 				return "Скачать все доски, от которых есть ключ, чтобы искать по ним и офлайн"
 			},
-			Offline: func() string { return "Прогрев доступен только онлайн." },
+			Offline: func() string { return "Скачивание досок доступно только онлайн." },
 			Progress: func(done string, total string) string {
-				return fmt.Sprintf("Прогрев: %s из %s…", done, total)
+				return fmt.Sprintf("Скачано досок: %s из %s…", done, total)
 			},
 		},
 		Search: ChromeSearchStrings{
 			Comments: func() string { return "Комментарии" },
 			NoteAll:  func(what string, total string) string { return fmt.Sprintf("%s: %s.", what, total) },
 			NoteNoBoards: func() string {
-				return "Ни одна доска не скачана на это устройство — «Прогрев поиска» в меню ☰ сделает их искомыми."
+				return "На этом устройстве нет скачанных досок. Чтобы искать по ним, выберите в меню ☰ «Скачать доски для поиска»."
 			},
 			NoteNone: func(what string) string { return fmt.Sprintf("%s: ничего не найдено.", what) },
 			NotePartial: func(what string, total string, shown string) string {
@@ -1516,7 +1474,7 @@ var RU = Strings{
 		},
 		Store: ChromeStoreStrings{
 			UpgradeBlocked: func() string {
-				return "Другая вкладка xy держит старую версию хранилища — закройте её и обновите страницу."
+				return "В другой вкладке открыта старая версия xy. Закройте её и обновите страницу."
 			},
 		},
 		Sync: ChromeSyncStrings{
@@ -1539,7 +1497,7 @@ var RU = Strings{
 			LinkHint: func() string { return "Пройдите по ссылке:" },
 			Retry:    func() string { return "Получить новый код" },
 			Title:    func() string { return "Привяжите телеграм" },
-			Waiting:  func() string { return "Жду подтверждения от бота…" },
+			Waiting:  func() string { return "Ожидание подтверждения от бота…" },
 			Why: func() string {
 				return "Бот xy присылает в телеграм пароли ваших досок. Если вы забудете пароль, копия останется в чате с ботом. Чтобы продолжить, привяжите телеграм к своему аккаунту."
 			},
@@ -1549,12 +1507,14 @@ var RU = Strings{
 			Copy:   func() string { return "Скопировать" },
 			Create: func() string { return "Создать токен" },
 			IntroAfter: func() string {
-				return "). Действует месяц. Данные приходят зашифрованными —"
+				return "). Действует месяц. Данные приходят зашифрованными,"
 			},
 			IntroBefore: func() string {
 				return "Токен даёт доступ к доскам через Trello-совместимый API (например, для"
 			},
-			IntroTail:        func() string { return "расшифровываются локально паролем доски." },
+			IntroTail: func() string {
+				return "их расшифровывает пароль доски на вашем устройстве."
+			},
 			LabelPlaceholder: func() string { return "Название (например, «chgksuite на ноутбуке»)" },
 			LabelUnnamed:     func() string { return "(без названия)" },
 			ListEmpty:        func() string { return "Токенов пока нет." },
@@ -1565,7 +1525,7 @@ var RU = Strings{
 			MetaUnused: func() string { return " · не использовался" },
 			MetaUsed:   func(used string) string { return fmt.Sprintf(" · использован %s", used) },
 			NewHint: func() string {
-				return "Скопируйте токен сейчас — позже он не будет показан:"
+				return "Скопируйте токен. Больше он не будет показан:"
 			},
 			Revoke: func() string { return "Отозвать" },
 			RevokeConfirm: func() string {
@@ -1588,9 +1548,7 @@ var RU = Strings{
 			MenuTitle: func() string {
 				return "Кавычки-ёлочки, тире, неразрывные пробелы и раскодированные ссылки — во всех карточках и всех версиях"
 			},
-			NothingToDo: func() string {
-				return "Нечего типографить — вся доска уже в порядке."
-			},
+			NothingToDo: func() string { return "Все карточки уже оттипографлены." },
 		},
 	},
 	Cli: CliStrings{
@@ -1665,10 +1623,10 @@ var RU = Strings{
 			},
 			Removed: func(id string) string { return fmt.Sprintf("карточка %s удалена\n", id) },
 			RmUsage: func() string {
-				return "xy-cli card rm <id> --board B\nУдаление — надгробие на 14 дней (ADR-0002)."
+				return "xy-cli card rm <id> --board B\nУдалённое можно восстановить в течение 14 дней (ADR-0002)."
 			},
 			SetEmpty: func() string {
-				return "пустой 4s: карточка не стирается молча — дайте текст на stdin, --text или --file"
+				return "пустой 4s; чтобы не стереть карточку, передайте текст через stdin, --text или --file"
 			},
 			SetKindFlag: func(kinds string) string { return fmt.Sprintf("тип карточки: %s", kinds) },
 			SetTextFlag: func() string { return "новый 4s (иначе stdin)" },
@@ -1772,7 +1730,7 @@ var RU = Strings{
 			RenameUsage:     func() string { return "xy-cli list rename <id> --board B --title «Новое»" },
 			Renamed:         func(id string) string { return fmt.Sprintf("список %s переименован\n", id) },
 			RmUsage: func() string {
-				return "xy-cli list rm <id> --board B\nУдаление — надгробие на 14 дней (ADR-0002)."
+				return "xy-cli list rm <id> --board B\nУдалённое можно восстановить в течение 14 дней (ADR-0002)."
 			},
 			Summary: func() string { return "list add|rename|rm — списки" },
 		},
@@ -1798,7 +1756,7 @@ var RU = Strings{
 			},
 			TokenFlag:   func() string { return "токен (иначе XY_TOKEN или запрос в терминале)" },
 			TokenPrompt: func() string { return "Токен из /profile/tokens: " },
-			UrlFlag:     func() string { return "адрес instance, например https://xy.pecheny.me" },
+			UrlFlag:     func() string { return "адрес сервера xy, например https://xy.pecheny.me" },
 			Usage: func() string {
 				return "Сохранить адрес xy и API-токен. Токен создаётся в браузере: /profile/tokens."
 			},
@@ -1958,7 +1916,7 @@ var RU = Strings{
 		Bars: GalleryBarsStrings{
 			FilterHint:  func() string { return "перетаскивание внутри списка выключено" },
 			FilterReset: func() string { return "Сбросить" },
-			FilterWhat:  func() string { return "Со всеми метками: взяли" },
+			FilterWhat:  func() string { return "Со всеми метками: ответили" },
 			MassDelete:  func() string { return "Удалить" },
 			MassDone:    func() string { return "Готово" },
 			MassMove:    func() string { return "Переместить" },
@@ -2003,7 +1961,7 @@ var RU = Strings{
 			BadgePositive:  func() string { return "действует" },
 			Name:           func() string { return "аня" },
 			Note: func() string {
-				return "Значок говорит, чем строка ЯВЛЯЕТСЯ, и никогда не нажимается; тон суммы говорит, куда указывает число; карточка — коробка, в которой они лежат."
+				return "Значок показывает, что это за строка, и никогда не нажимается. Тон суммы показывает, куда указывает число. Карточка служит коробкой, в которой они лежат."
 			},
 			ThumbAlt: func() string { return "чек" },
 			Title:    func() string { return "Значки, суммы, карточки" },
@@ -2024,12 +1982,12 @@ var RU = Strings{
 		},
 		Labels: GalleryLabelsStrings{
 			Long:     func() string { return "длинная метка на две строки" },
-			NotTaken: func() string { return "не взяли" },
+			NotTaken: func() string { return "не ответили" },
 			Note: func() string {
 				return "Один чип на всё: карточка, «Массовое действие», «Фильтр по меткам»."
 			},
 			Rewrite: func() string { return "надо переписать" },
-			Taken:   func() string { return "взяли" },
+			Taken:   func() string { return "ответили" },
 			Title:   func() string { return "Метки" },
 		},
 		Layout: GalleryLayoutStrings{
@@ -2075,7 +2033,7 @@ var RU = Strings{
 			},
 			Heading: func() string { return "Заголовок раздела" },
 			Hint: func() string {
-				return "Пояснение под контролом: приглушённое, того же кегля."
+				return "Приглушённая строка того же кегля, например статус «Сохранено.»"
 			},
 			Note: func() string {
 				return ".hint несёт margin:0 — отступы даёт контейнер, не ребёнок."
@@ -2093,13 +2051,13 @@ var RU = Strings{
 			},
 			FailedNone: func() string { return "Доска не изменилась." },
 			FailedUnit: func(title string, reason string) string {
-				return fmt.Sprintf("«%s» не загрузился (%s) и откачен. ", title, reason)
+				return fmt.Sprintf("«%s» не загрузился (%s), его изменения отменены. ", title, reason)
 			},
 			Lead: func(board string, date string) string {
 				return fmt.Sprintf("Доска «%s», выгружена %s. ", board, date)
 			},
 			LeadTail: func() string {
-				return "Отмеченные списки добавятся к этой доске в конец; метки и тесты подхватятся к уже существующим здесь. Ничего на доске не изменится и не перезапишется."
+				return "Отмеченные списки добавятся в конец доски. Если метка с таким же названием и цветом или такой же тест на доске уже есть, второй не появится. Списки и карточки, которые уже есть на доске, не изменятся."
 			},
 			NonePicked: func() string { return "Отметьте хотя бы один список." },
 			Offline:    func() string { return "Импорт архива доступен только онлайн." },
@@ -2122,25 +2080,20 @@ var RU = Strings{
 		},
 		Archive: ImportArchiveStrings{
 			Hint: func() string {
-				return "Архив со страницы доски (☰ «Экспорт (.zip)…»). Переносится всё, что было отмечено: списки, карточки, метки, тесты, комментарии, история правок и вложения. Здесь из него получается новая доска — чтобы добавить списки к уже существующей, откройте её и возьмите там ☰ «Импорт»."
+				return "Архив, выгруженный через ☰ «Выгрузить архив (.zip)…», станет новой доской. Чтобы добавить списки в существующую доску, откройте её и нажмите «Импорт из файла…»."
 			},
 		},
 		Board: ImportBoardStrings{
-			Cancel:  func() string { return "Отмена" },
-			GenPass: func() string { return "Сгенерировать пароль" },
-			NamePlaceholder: func() string {
-				return "Название доски (по умолчанию — из архива или из Trello)"
-			},
-			PassCopied: func() string { return "Пароль уже скопирован" },
+			Cancel:          func() string { return "Отмена" },
+			GenPass:         func() string { return "Сгенерировать пароль" },
+			NamePlaceholder: func() string { return "Название доски" },
+			PassCopied:      func() string { return "Пароль скопирован" },
 			PassDanger: func() string {
-				return "Сохраните этот пароль прямо сейчас — восстановить его будет невозможно."
+				return "Сохраните пароль. Восстановить его нельзя, а без него доску не открыть на другом устройстве."
 			},
-			PassHint:        func() string { return "Пароль нужен для E2E-шифрования." },
-			PassPlaceholder: func() string { return "Пароль доски (для шифрования)" },
-			PassSaved: func() string {
-				return "Я сохранил(а) пароль в надёжное место и обещаю его не терять"
-			},
-			Submit: func() string { return "Импортировать" },
+			PassPlaceholder: func() string { return "Пароль доски" },
+			PassSaved:       func() string { return "Я сохранил(а) пароль" },
+			Submit:          func() string { return "Импортировать" },
 		},
 		Bundle: ImportBundleStrings{
 			AttachmentFields: func() string { return "attachments: нет path/filename" },
@@ -2149,7 +2102,7 @@ var RU = Strings{
 			},
 			BadId:      func(what string) string { return fmt.Sprintf("%s: плохой или повторный id", what) },
 			CardFields: func() string { return "cards: нет description/rank" },
-			Creating:   func() string { return "Создаю доску…" },
+			Creating:   func() string { return "Создание доски…" },
 			DanglingRef: func(what string, id string) string {
 				return fmt.Sprintf("%s: ссылка на несуществующий id %s", what, id)
 			},
@@ -2162,7 +2115,7 @@ var RU = Strings{
 			ListFields:        func() string { return "lists: нет title/rank" },
 			MissingAttachment: func(path string) string { return fmt.Sprintf("в архиве нет файла %s", path) },
 			NoBoardJson: func(file string) string {
-				return fmt.Sprintf("в архиве нет %s — это не экспорт доски xy", file)
+				return fmt.Sprintf("это не архив доски xy: в нём нет %s", file)
 			},
 			NoBoardName: func() string { return "нет названия доски" },
 			NotArray:    func(key string) string { return fmt.Sprintf("%s — не массив", key) },
@@ -2171,9 +2124,9 @@ var RU = Strings{
 			Quota: func(need string, left string) string {
 				return fmt.Sprintf("архив (~%s МБ) не помещается в остаток хранилища (%s МБ)", need, left)
 			},
-			Reading: func() string { return "Читаю архив…" },
+			Reading: func() string { return "Чтение архива…" },
 			Rollback: func() string {
-				return "Импорт прерван, удаляю недосозданную доску…"
+				return "Импорт прерван. Незаконченная доска удаляется…"
 			},
 			Summary: func(cards string, lists string, tests string, events string, attachments string) string {
 				return fmt.Sprintf("Готово: %s карточек, %s списков/групп, %s тестов, %s событий, %s вложений.", cards, lists, tests, events, attachments)
@@ -2185,30 +2138,30 @@ var RU = Strings{
 			AttachFailed: func(name string, status string) string {
 				return fmt.Sprintf("вложение «%s»: %s", name, status)
 			},
-			Collecting: func() string { return "Собираю данные доски…" },
-			Decrypting: func(n string) string { return fmt.Sprintf("Расшифровываю историю… (%s)", n) },
-			Downloaded: func() string { return "Готово — архив скачан." },
+			Collecting: func() string { return "Сбор данных доски…" },
+			Decrypting: func(n string) string { return fmt.Sprintf("Расшифровка истории… (%s)", n) },
+			Downloaded: func() string { return "Архив скачан." },
 			Downloading: func(done string, total string) string {
-				return fmt.Sprintf("Скачиваю вложения… (%s/%s)", done, total)
+				return fmt.Sprintf("Скачивание вложений… (%s/%s)", done, total)
 			},
 			Failed: func(error string) string { return fmt.Sprintf("Не получилось: %s", error) },
 			HintBody: func() string {
-				return "В архив попадут отмеченные списки со всем, до чего они дотягиваются: карточки, их метки, тесты, на которых их играли, комментарии, историю правок и вложения. Импортировать его можно на другом сервере xy — целиком в новую доску (страница «Импорт») или списками в существующую (☰ «Импорт»)."
+				return "В архив попадут отмеченные списки с карточками, метками, тестами, комментариями, историей правок и вложениями. Архив можно импортировать на другом сервере xy: в новую доску на странице «Импорт» или в существующую доску кнопкой «Импорт из файла…»."
 			},
 			Label: func() string { return "Выгрузить архив (.zip)…" },
 			MenuTitle: func() string {
-				return "Выгрузить доску или отдельные списки одним архивом — для переноса на другой сервер xy"
+				return "Выгрузить доску или её списки в архив для переноса на другой сервер xy"
 			},
 			ModalTitle:   func() string { return "Выгрузить архив (.zip)" },
 			NonePicked:   func() string { return "Отметьте хотя бы один список." },
-			NotEncrypted: func() string { return "Этот файл НЕ зашифрован." },
+			NotEncrypted: func() string { return "Архив не зашифрован." },
 			SelectAll:    func() string { return "Выбрать все" },
 			Submit:       func() string { return "Экспортировать" },
-			Zipping:      func() string { return "Собираю архив…" },
+			Zipping:      func() string { return "Сборка архива…" },
 		},
 		Pack: ImportPackStrings{
 			Aborted: func(done string, error string) string {
-				return fmt.Sprintf("Импорт прерван после %s карточек: %s\n\nЧастично импортированный список остался на доске — удалите его перед повторным импортом.", done, error)
+				return fmt.Sprintf("Импорт прерван после %s карточек: %s\n\nЧасть списка осталась на доске. Удалите её перед повторным импортом.", done, error)
 			},
 			BlockCount: func(blocks string, questions string) string {
 				return fmt.Sprintf("%s блоков, %s вопросов", blocks, questions)
@@ -2233,7 +2186,7 @@ var RU = Strings{
 			},
 			NoQuestions: func() string { return "В файле не найдено вопросов." },
 			NoToursNote: func() string {
-				return "\nТуры («## …») в файле не найдены — создан один список."
+				return "\nТуров («## …») в файле нет, поэтому создан один список."
 			},
 			Offline: func() string { return "Импорт доступен только онлайн." },
 			OnePackage: func() string {
@@ -2252,12 +2205,12 @@ var RU = Strings{
 			Preamble:    func() string { return "Преамбула" },
 			PromptGroup: func() string { return "Название группы списков:" },
 			PromptList:  func() string { return "Название нового списка:" },
-			ReadingFile: func() string { return "Читаю файл…" },
+			ReadingFile: func() string { return "Чтение файла…" },
 			SniffedArchive: func(name string, date string) string {
 				return fmt.Sprintf("Архив xy — доска «%s», выгружена %s. Списки из неё добавятся к этой доске.", name, date)
 			},
 			SniffedPackage: func() string {
-				return "Пакет вопросов — станет новым списком на этой доске."
+				return "Пакет вопросов. Он станет новым списком на этой доске."
 			},
 			TourFallback: func(n string) string { return fmt.Sprintf("Тур %s", n) },
 			VerifyTitle:  func(name string) string { return fmt.Sprintf("Проверка импорта: %s", name) },
@@ -2274,22 +2227,22 @@ var RU = Strings{
 		Run: ImportRunStrings{
 			Aborted: func(error string) string { return fmt.Sprintf("Импорт прерван: %s", error) },
 			History: func(n string) string {
-				return fmt.Sprintf("Загружаю историю из Trello… (%s событий)", n)
+				return fmt.Sprintf("Загрузка истории из Trello… (%s событий)", n)
 			},
-			Importing: func() string { return "загружаю из Trello…" },
+			Importing: func() string { return "загрузка из Trello…" },
 			LoadFailed: func(error string) string {
 				return fmt.Sprintf("Не удалось загрузить доску из Trello: %s", error)
 			},
-			Loading:     func() string { return "Загружаю доску из Trello…" },
+			Loading:     func() string { return "Загрузка доски из Trello…" },
 			NeedArchive: func() string { return "Выберите файл архива (.zip)." },
 			NeedSource: func() string {
-				return "Подключите Trello и выберите доску — или выберите JSON-файл ниже."
+				return "Подключите Trello и выберите доску или загрузите JSON-файл."
 			},
 			NotTrelloExport: func() string {
 				return "Это не похоже на экспорт доски Trello (нет массива lists)."
 			},
 			ReportFailed: func(name string, error string) string {
-				return fmt.Sprintf("«%s» — НЕ ИМПОРТИРОВАНА: %s", name, error)
+				return fmt.Sprintf("«%s»: не импортирована. %s", name, error)
 			},
 			ReportSummary: func(done string, total string) string {
 				return fmt.Sprintf("Импортировано досок: %s из %s.\n\n", done, total)
@@ -2305,7 +2258,7 @@ var RU = Strings{
 		},
 		Trello: ImportTrelloStrings{
 			AllHint: func() string {
-				return "«Все доски» перенесёт каждую открытую доску Trello в отдельную доску xy — все под одним паролем; названия берутся из Trello."
+				return "Каждая открытая доска Trello станет отдельной доской xy. Пароль у всех один, названия из Trello."
 			},
 			AttachmentFallback: func() string { return "файл" },
 			BoardLabel:         func() string { return "Доска в Trello" },
@@ -2316,7 +2269,7 @@ var RU = Strings{
 			},
 			IntroMid: func() string { return ", становятся тест-списками." },
 			JsonHint: func() string {
-				return "Без подключения сгодится сохранённый JSON-экспорт: меню доски Trello → «Печать, экспорт и общий доступ» → «Экспортировать как JSON». Из файла берутся до 1000 последних комментариев; вложения так не переносятся."
+				return "Вместо подключения можно загрузить JSON-экспорт доски: меню доски Trello → «Печать, экспорт и общий доступ» → «Экспортировать как JSON». Из файла переносятся до 1000 последних комментариев, вложения не переносятся."
 			},
 			LabelFallback:       func(color string) string { return fmt.Sprintf("метка (%s)", color) },
 			LabelNoColor:        func() string { return "без цвета" },
@@ -2358,11 +2311,11 @@ var RU = Strings{
 		Page: InvitePageStrings{
 			ActiveApprovalHeading: func(board string) string { return fmt.Sprintf("Заявка в %s", board) },
 			ActiveApprovalNote: func() string {
-				return "Владелец доски рассмотрит заявку — доступ появится после одобрения."
+				return "Доступ появится, когда владелец доски одобрит заявку."
 			},
 			ActiveHeading: func(board string) string { return fmt.Sprintf("Приглашение в %s", board) },
 			ActiveNote: func() string {
-				return "Пароль доски придётся узнать у того, кто вас позвал: по ссылке он не передаётся."
+				return "Ссылка не передаёт пароль доски. Узнайте его у того, кто вас пригласил."
 			},
 			AskNew:          func() string { return "Попросите у владельца доски новую." },
 			BoardFallback:   func() string { return "доску" },
@@ -2370,21 +2323,23 @@ var RU = Strings{
 			BrokenHeading:   func() string { return "Ссылка не работает" },
 			DeclinedHeading: func() string { return "Заявка отклонена" },
 			DeclinedNote: func() string {
-				return "По этой ссылке войти больше нельзя — попросите новую."
+				return "По этой ссылке войти больше нельзя. Попросите новую."
 			},
 			ExhaustedHeading: func() string { return "Ссылка исчерпана" },
-			ExhaustedNote:    func() string { return "По ней уже прошли все, кого она пускала." },
-			ExpiredHeading:   func() string { return "Срок ссылки истёк" },
-			Join:             func() string { return "Присоединиться" },
-			MemberHeading:    func(board string) string { return fmt.Sprintf("Вы уже в %s", board) },
-			NotFound:         func() string { return "Ссылка не найдена" },
-			OpenBoard:        func() string { return "Открыть доску" },
-			PendingHeading:   func() string { return "Заявка отправлена" },
-			PendingNote:      func() string { return "Ждём, пока владелец доски её рассмотрит." },
-			Request:          func() string { return "Подать заявку" },
-			RevokedHeading:   func() string { return "Ссылка отозвана" },
-			SpentHeading:     func() string { return "По этой ссылке вы уже проходили" },
-			Title:            func() string { return "Приглашение" },
+			ExhaustedNote: func() string {
+				return "Ссылкой уже воспользовались столько раз, сколько было можно."
+			},
+			ExpiredHeading: func() string { return "Срок ссылки истёк" },
+			Join:           func() string { return "Присоединиться" },
+			MemberHeading:  func(board string) string { return fmt.Sprintf("Вы уже в %s", board) },
+			NotFound:       func() string { return "Ссылка не найдена" },
+			OpenBoard:      func() string { return "Открыть доску" },
+			PendingHeading: func() string { return "Заявка отправлена" },
+			PendingNote:    func() string { return "Владелец доски ещё не рассмотрел заявку." },
+			Request:        func() string { return "Подать заявку" },
+			RevokedHeading: func() string { return "Ссылка отозвана" },
+			SpentHeading:   func() string { return "По этой ссылке вы уже проходили" },
+			Title:          func() string { return "Приглашение" },
 		},
 		Request: InviteRequestStrings{
 			Approve: func() string { return "Принять" },
@@ -2424,7 +2379,7 @@ var RU = Strings{
 			BoardNamed:   func(board string) string { return fmt.Sprintf("в доску «%s»", board) },
 			BoardUnnamed: func() string { return "в доску" },
 			Text: func(requester string, where string, link string) string {
-				return fmt.Sprintf("%s просится %s по ссылке-приглашению: %s", requester, where, link)
+				return fmt.Sprintf("%s подал(а) заявку %s по ссылке-приглашению: %s", requester, where, link)
 			},
 		},
 		Mention: NotifyMentionStrings{
@@ -2447,7 +2402,7 @@ var RU = Strings{
 			Label:   func() string { return "Сменить пароль доски" },
 			Offline: func() string { return "Смена пароля доски доступна только онлайн." },
 			Title: func() string {
-				return "Задать доске новый пароль — старый спрашивать не нужно"
+				return "Задать доске новый пароль. Старый вводить не нужно"
 			},
 		},
 		Check: PassphraseCheckStrings{
@@ -2481,20 +2436,14 @@ var RU = Strings{
 			Name:     func() string { return "Лента" },
 		},
 		Firstrun: ProfileFirstrunStrings{
-			AuthorHint: func() string {
-				return "Подставляется в поле «Автор» новых вопросов."
-			},
-			AuthorLabel:       func() string { return "Автор по умолчанию" },
+			AuthorLabel:       func() string { return "Автор новых вопросов" },
 			AuthorPlaceholder: func() string { return "Иванов Иван" },
 			Label:             func() string { return "Настройки" },
 			Later:             func() string { return "Потом" },
 			Save:              func() string { return "Сохранить" },
-			Subtitle:          func() string { return "Их можно поменять потом в профиле." },
-			Title:             func() string { return "Пара настроек" },
-			TzHint: func() string {
-				return "В нём записывается время тестов. Подставлен пояс этого устройства."
-			},
-			TzLabel: func() string { return "Часовой пояс" },
+			Subtitle:          func() string { return "Их можно изменить в профиле." },
+			Title:             func() string { return "Настройки" },
+			TzLabel:           func() string { return "Часовой пояс тестов" },
 		},
 		Font: ProfileFontStrings{
 			Inter:     func() string { return "Inter Fix RA" },
@@ -2522,26 +2471,17 @@ var RU = Strings{
 			BoardGrow: func() string {
 				return "Если списки не помещаются, занимать весь экран"
 			},
-			BoardW: func() string { return "Ширина рабочей области" },
-			BoardWHint: func() string {
-				return "Доска центрируется на экране и не становится шире этого значения."
-			},
+			BoardW:    func() string { return "Наибольшая ширина доски" },
 			BoardWMax: func() string { return "вся ширина" },
-			CardH:     func() string { return "Текст карточки" },
-			CardHHint: func() string {
-				return "Сколько строк вопроса показывать на карточке. На максимуме — весь текст."
-			},
-			CardHMax: func() string { return "весь текст" },
+			CardH:     func() string { return "Строк вопроса на карточке" },
+			CardHMax:  func() string { return "весь текст" },
 			CardLines: func(n int) string {
 				return fmt.Sprintf("%d %s", n, core.Plural("ru", n, "строка", "строки", "строк"))
 			},
 			Close: func() string { return "Готово" },
-			Font:  func() string { return "Шрифт карточки" },
-			FontHint: func() string {
-				return "Размер шрифта текста на карточке — мельче шрифт, больше вопросов на экране."
-			},
+			Font:  func() string { return "Размер шрифта на карточке" },
 			ListW: func() string { return "Ширина списка" },
-			Name:  func() string { return "Настройка ширины / высоты" },
+			Name:  func() string { return "Размеры" },
 			Px:    func(n string) string { return fmt.Sprintf("%s px", n) },
 			Reset: func() string { return "Сбросить по умолчанию" },
 		},
@@ -2564,7 +2504,7 @@ var RU = Strings{
 			TzLabel:           func() string { return "Часовой пояс" },
 		},
 		Username: ProfileUsernameStrings{
-			Hint:        func() string { return "Задайте логин (один раз)." },
+			Hint:        func() string { return "Задайте логин. Изменить его потом нельзя." },
 			Placeholder: func() string { return "Логин" },
 		},
 		Whoami: ProfileWhoamiStrings{
@@ -2587,7 +2527,7 @@ var RU = Strings{
 			Deleted:          func() string { return "доска удалена" },
 			KeymetaOwnerOnly: func() string { return "только владелец может менять пароль доски" },
 			LeaveOwnerOnly: func() string {
-				return "владелец не может покинуть доску — её можно только удалить"
+				return "владелец не может покинуть доску, он может только удалить её"
 			},
 			NoAccess: func() string { return "нет доступа к доске" },
 			NotFound: func() string { return "доска не найдена" },
@@ -2682,7 +2622,7 @@ var RU = Strings{
 		},
 		Rating: ServerRatingStrings{
 			Busy: func() string {
-				return "Турнир сейчас меняет кто-то другой, повторите через минуту"
+				return "Турнир сейчас редактирует кто-то другой. Повторите через минуту."
 			},
 			Failed: func(status string) string {
 				return fmt.Sprintf("Турнирный сайт ответил ошибкой %s", status)
@@ -2709,13 +2649,13 @@ var RU = Strings{
 			Expired:   func() string { return "срок ссылки истёк" },
 			Revoked:   func() string { return "ссылка отозвана" },
 			Spent: func() string {
-				return "по этой ссылке вы уже проходили — попросите новую"
+				return "по этой ссылке вы уже проходили, попросите новую"
 			},
 		},
 		Stats: ServerStatsStrings{
 			BadFile: func() string { return "файл с результатами не открывается" },
 			BadIds: func() string {
-				return "номер турнира — это число, а у синхрона с асинхроном два числа через запятую"
+				return "номер турнира должен быть числом; для синхрона с асинхроном укажите два номера через запятую"
 			},
 			BadThreshold: func() string { return "число команд должно быть от 0 до 99" },
 			FetchFailed: func(reason string) string {
@@ -2748,15 +2688,13 @@ var RU = Strings{
 			Send:        func() string { return "Отправить" },
 		},
 		Form: SessionsFormStrings{
-			Alias: func() string { return "Алиас" },
-			AliasPlaceholder: func() string {
-				return "короткое имя теста — напр. «Иван Иванов и др.»"
-			},
-			Date:            func() string { return "Дата" },
-			DatePlaceholder: func() string { return "дд.мм.гггг" },
-			Time:            func() string { return "Время (необязательно)" },
-			TimePlaceholder: func() string { return "чч:мм" },
-			Timezone:        func() string { return "Часовой пояс" },
+			Alias:            func() string { return "Алиас" },
+			AliasPlaceholder: func() string { return "Например, «Иван Иванов и др.»" },
+			Date:             func() string { return "Дата" },
+			DatePlaceholder:  func() string { return "дд.мм.гггг" },
+			Time:             func() string { return "Время (необязательно)" },
+			TimePlaceholder:  func() string { return "чч:мм" },
+			Timezone:         func() string { return "Часовой пояс" },
 		},
 		List: SessionsListStrings{
 			Empty:  func() string { return "Тестов пока нет." },
@@ -2814,18 +2752,20 @@ var RU = Strings{
 		},
 		Testmode: SessionsTestmodeStrings{
 			StartTitle: func() string {
-				return "Тест-режим: минута на открытом вопросе или комментарий отмечают его этим тестом. Только на этом устройстве; час без действий выключает"
+				return "Тест-режим: вопрос отмечается этим тестом, если он открыт минуту или к нему оставлен комментарий. Работает только на этом устройстве и выключается после часа без действий"
 			},
 			StopTitle: func() string { return "Завершить тест-режим" },
 		},
 	},
 	Tg: TgStrings{
 		Export: TgExportStrings{
-			Connecting:    func() string { return "Подключаемся к боту…" },
-			Failed:        func() string { return "Не удалось опубликовать в телеграм." },
+			Connecting: func() string { return "Подключение к боту…" },
+			Failed: func() string {
+				return "Не удалось опубликовать в телеграм. Проверьте токен бота и его права: бот должен быть администратором и в канале, и в группе."
+			},
 			MissingFields: func() string { return "Нужны токен бота и канал." },
 			Posting: func(channel string, chat string) string {
-				return fmt.Sprintf("Публикуем в %s, обсуждение %s…", channel, chat)
+				return fmt.Sprintf("Публикация в %s, обсуждение в %s…", channel, chat)
 			},
 		},
 	},
@@ -2928,7 +2868,7 @@ var RU = Strings{
 			Down:  func() string { return "Ниже" },
 			Frame: func() string { return "Кадр" },
 			Help: func() string {
-				return "Колесо: прокрутка. Ctrl или щипок: масштаб. Пробел и перетаскивание: сдвиг. Двойной щелчок по тексту: правка. Shift или Cmd со щелчком: выделить несколько. Alt и перетаскивание: копия. Запекается только то, что внутри кадра."
+				return "Колесо: прокрутка. Ctrl или щипок: масштаб. Пробел и перетаскивание: сдвиг. Двойной щелчок по тексту: правка. Shift или Cmd со щелчком: выделить несколько. Alt и перетаскивание: копия. В картинку попадает только то, что внутри кадра."
 			},
 			Picture: func() string { return "Картинка" },
 			Rect:    func() string { return "Прямоугольник" },
@@ -2979,23 +2919,23 @@ var RU = Strings{
 			FontMissing: func(name string) string {
 				return fmt.Sprintf("Шрифта «%s» нет на доске: выберите для этого текста другой шрифт или загрузите этот заново", name)
 			},
-			FontUploading: func() string { return "Загружаю шрифт…" },
+			FontUploading: func() string { return "Загрузка шрифта…" },
 			FrozenLines:   func(n string) string { return fmt.Sprintf("Строк зафиксировано: %s", n) },
 			Saved:         func() string { return "Сохранено" },
 			Saving:        func() string { return "Сохранение…" },
-			Working:       func() string { return "typst верстает…" },
+			Working:       func() string { return "Вёрстка…" },
 		},
 		Tools: XyimageToolsStrings{
 			Close: func() string { return "Закрыть" },
 			Compare: func() string {
-				return "Сравнить с зафиксированными строками: всё, что совпадает с экраном, станет чёрным"
+				return "Сравнить с зафиксированными строками: совпадающий текст станет чёрным"
 			},
 			Fit:  func() string { return "Показать кадр целиком (Shift+1)" },
 			Grid: func() string { return "Сетка" },
 			Move: func() string { return "Выделение и перемещение (V)" },
 			Pdf:  func() string { return "PDF" },
 			Picture: func() string {
-				return "Картинка. Её можно и вставить из буфера, и перетащить на холст"
+				return "Картинка: вставьте из буфера или перетащите на холст"
 			},
 			Png:  func() string { return "PNG" },
 			Rect: func() string { return "Чёрный прямоугольник (R)" },

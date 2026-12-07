@@ -282,7 +282,6 @@ page title=@board.page.title kind="board" scripts="dist/board.js dist/timer.js"
             option value="replace_all" @board.export_docx.screen_replace_all
             option value="add_versions" @board.export_docx.screen_add_versions
             option value="add_versions_columns" @board.export_docx.screen_add_versions_columns
-          hint @board.export_docx.variants_hint
           label @board.export_opts.layout
           col gap="xs"
             checkbox id="exportDocxNoParagraph" @board.export_docx.noparagraph
@@ -312,7 +311,6 @@ page title=@board.page.title kind="board" scripts="dist/board.js dist/timer.js"
         col gap="sm"
           field label=@board.export_handouts.teams
             numfield id="exportHandoutsTeams" min="1" max="9999" narrow
-          hint @board.export_handouts.teams_hint
       row gap="sm" align="center" wrap
         button submit id="exportRun" @board.export.run
         button kind="ghost" id="exportCancel" @board.actions.cancel
@@ -324,12 +322,10 @@ page title=@board.page.title kind="board" scripts="dist/board.js dist/timer.js"
       hint @board.stats.lead
       label for="statsRatingIds" @board.stats.rating_label
       textfield id="statsRatingIds" placeholder="12345" autocomplete="off" spellcheck="false"
-      hint @board.stats.rating_hint
       label for="statsFile" @board.stats.file_label
       filefield id="statsFile" accept=".csv,.xlsx"
       label for="statsRange" @board.stats.range_label
       textfield id="statsRange" placeholder="1-12" autocomplete="off" spellcheck="false"
-      hint @board.stats.range_hint
       label for="statsThreshold" @board.stats.threshold_label
       numfield id="statsThreshold" min="0" max="99" placeholder="2" narrow
       row gap="sm" align="center" wrap
@@ -346,7 +342,6 @@ page title=@board.page.title kind="board" scripts="dist/board.js dist/timer.js"
       password id="tgExportToken" placeholder=@board.tgexport.token_placeholder autocomplete="off" required
       label for="tgExportChannel" @board.tgexport.channel_label
       textfield id="tgExportChannel" placeholder=@board.tgexport.channel_placeholder autocomplete="off" spellcheck="false" required
-      hint @board.tgexport.admin_hint
       row gap="sm" align="center" wrap
         button submit id="tgExportRun" @board.tgexport.run
         button kind="ghost" id="tgExportCancel" @board.actions.cancel
@@ -392,7 +387,6 @@ page title=@board.page.title kind="board" scripts="dist/board.js dist/timer.js"
   -- continuous numbering and combined export
   modal id="importPickOverlay" label=@board.importpick.title title=@board.importpick.title
     form id="importPickForm" dir="col"
-      hint id="importPickHint" @board.importpick.hint
       filefield id="importFile" accept=".4s,.si4s,.tr4s,.br4s,.zip,.docx,.txt,image/*" multiple required
       hint id="importPickWhat"
       selectfield id="importGame" title=@board.list.type_label
@@ -511,12 +505,11 @@ page title=@board.page.title kind="board" scripts="dist/board.js dist/timer.js"
           option value="si" @board.list.type_si
           option value="troika" @board.list.type_troika
           option value="brain" @board.list.type_brain
-      hint @board.list.type_hint
       field label=@board.list.order_label
         selectfield id="listOrderSelect"
           option value="answer" @board.list.order_answer_first
           option value="comment" @board.list.order_comment_first
-      hint id="listOrderHint" @board.list.order_hint
+      hint id="listOrderHint" hidden
       message id="listSettingsMessage"
       row gap="sm" wrap
         button submit @board.actions.save

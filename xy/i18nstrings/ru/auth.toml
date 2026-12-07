@@ -10,7 +10,7 @@ title = "Вход · xy"
 [token]
 # requireCookieUser: an API token may not reach the cookie-only endpoints
 # (password, username, admin) even as its owner.
-forbidden = "сюда API-токен не пускают — нужен вход в браузере"
+forbidden = "API-токен здесь не подходит, войдите через браузер"
 
 [tg]
 # handleTgClaim — claiming a Telegram login code from the site.

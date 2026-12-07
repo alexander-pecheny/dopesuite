@@ -32,7 +32,6 @@ page title="{{title}}" kind="sheet" classicscripts="login.js"
     message id="linkMessage"
 
   section id="step-password" hidden
-    hint @login.password.hint
     form id="passwordForm" dir="col" autocomplete="on"
       textfield id="pwUsername" name="username" placeholder=@login.field.username autocomplete="username" spellcheck="false" autocapitalize="none" required grow
       password id="pwPassword" name="password" placeholder=@login.field.password autocomplete="current-password" required

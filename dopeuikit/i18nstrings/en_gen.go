@@ -61,7 +61,7 @@ var EN = Strings{
 		Message: LoginMessageStrings{
 			CodeExpired:     func() string { return "The code has expired. Start again." },
 			Copied:          func() string { return "copied" },
-			Failed:          func() string { return "Something went wrong, try again." },
+			Failed:          func() string { return "Could not log in. Try again." },
 			TgMisconfigured: func() string { return "Telegram login is set up wrongly." },
 			TgUnreachable:   func() string { return "The Telegram login bot is unreachable." },
 			TimedOut:        func() string { return "The wait ran out. Reload the page." },
@@ -73,7 +73,6 @@ var EN = Strings{
 			Telegram: func() string { return "Log in with Telegram" },
 		},
 		Password: LoginPasswordStrings{
-			Hint:   func() string { return "Logging in with a password." },
 			Submit: func() string { return "Log in" },
 		},
 		Title: func() string { return "Log in" },

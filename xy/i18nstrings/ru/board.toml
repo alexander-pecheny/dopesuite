@@ -15,7 +15,7 @@ home = "Все доски"
 # Crumb text when the board cannot be shown without the network (board.ts).
 offline = "Доска недоступна офлайн"
 # Tooltip of the sync-status dot in that state.
-offline_hint = "Нет сохранённой копии — откройте доску при подключении"
+offline_hint = "Нет сохранённой копии. Откройте доску, когда будет подключение."
 
 [bell]
 # Label of the topbar events button.
@@ -35,7 +35,7 @@ preset_duplet = "Дуплет (30 + 30)"
 preset_blitz = "Блиц (20 + 20 + 20)"
 preset_custom = "Свой…"
 # The custom-durations field, shown only under that preset.
-custom_placeholder = "напр. 40+20"
+custom_placeholder = "40+20"
 custom_label = "Свои длительности, через +"
 # What the display says under the clock: the answer window, the end, and
 # which segment of a multi-part question is running.
@@ -68,14 +68,14 @@ exit_hint = "Содержимое доски без пароля не восст
 title = "Помните пароль доски?"
 # Two-node hint naming the check's purpose (the kit joins the nodes with a
 # space; the split keeps each node byte-identical).
-hint_lead = "Раз в месяц xy спрашивает пароль доски: на этом устройстве она открывается"
-hint_mid = "без него, и забытый пароль обнаружится только тогда, когда будет поздно."
+hint_lead = "Раз в месяц xy спрашивает пароль доски, чтобы вы его не забыли."
+hint_mid = "На этом устройстве доска открывается и без пароля."
 # Submit button of the check form.
-submit = "ОК"
+submit = "Проверить"
 # Ghost button handing over to the passphrase change.
 forgot = "Не помню пароль, поменять"
 # Hint of step 2, after the passphrase checked out.
-saved_hint = "Пароль сохранён. А ещё сейчас хорошее время, чтобы сохранить бэкап."
+saved_hint = "Пароль сохранён."
 # Hint of step 2 when the owner's Telegram holds the current passphrase
 # (sent just now or earlier, passphrasetg.ts). Replaces saved_hint and the
 # backup button.
@@ -91,11 +91,11 @@ placeholder = "Новый пароль доски"
 # Label of the dice icon button that generates a passphrase.
 generate = "Сгенерировать пароль"
 # Muted line shown once the generated passphrase has been copied.
-copied = "Пароль уже скопирован"
+copied = "Пароль скопирован"
 # Danger hint under the field.
-danger = "Сохраните этот пароль прямо сейчас — восстановить его будет невозможно."
+danger = "Сохраните пароль. Восстановить его нельзя, а без него доску не открыть на другом устройстве."
 # Checkbox where the reader confirms the passphrase is stored safely.
-saved = "Я сохранил(а) пароль в надёжное место и обещаю его не терять"
+saved = "Я сохранил(а) пароль"
 # Submit button (disabled until the checkbox is ticked).
 submit = "Сменить"
 
@@ -118,7 +118,7 @@ link_label = "Ссылка на карточку"
 # Header-row copy button: tooltip.
 copy_title = "Скопировать вопрос или раздатку"
 # Header-row add-version button: tooltip and aria-label.
-add_version_title = "Добавить версию — копию текущей формулировки, которую можно переписать"
+add_version_title = "Добавить версию: копию текущей формулировки"
 add_version_label = "Добавить версию вопроса"
 # The view switch tabs.
 tab_preview = "Просмотр"
@@ -148,7 +148,7 @@ new_label_placeholder = "Новая метка"
 new_label_title = "Создать и добавить метку"
 # Alias section.
 alias_label = "Алиас"
-alias_placeholder = "короткое имя карточки — показывается в списке вместо текста"
+alias_placeholder = "Короткое имя для списка"
 # Excerpts row: the view button (the count is a runtime mount).
 excerpts_view = "Смотреть"
 # Attachments section.
@@ -262,7 +262,7 @@ fmt4s_title = "Исходник chgksuite; изображения кладутс
 docx_screen_title = "Экранный текст: без пометок ведущему [в скобках] и ударений"
 docx_screen_label = ".docx для экрана"
 # The written-testing copy: tooltip and label.
-docx_spoilers_title = "Экранный текст, ответы за точками — для письменного тура"
+docx_spoilers_title = "Экранный текст, ответы под точками. Для письменного тура"
 docx_spoilers_label = ".docx со спойлерами"
 # Mobile-PDF checkbox: tooltip and visible label.
 pdf_mobile_title = "Вёрстка под узкий экран"
@@ -311,9 +311,6 @@ screen_off = "Для ведущего"
 screen_replace_all = "Для экрана"
 screen_add_versions = "Для ведущего и для экрана, друг за другом"
 screen_add_versions_columns = "Для ведущего и для экрана, в две колонки"
-# The two settings above shape the plain .docx only: the screen and spoiler
-# copies are defined by them.
-variants_hint = "Эти два пункта задают только обычный .docx. Варианты для экрана и со спойлерами берут отсюда остальные настройки."
 noparagraph = "Текст вопроса в одной строке с «Вопрос N.»"
 only_question_number = "«N.» вместо «Вопрос N.»"
 same_source_size = "Источник и автор того же размера, что и текст"
@@ -331,7 +328,7 @@ config = "Свой pptx_config.toml"
 # The handout page setup dialog (handoutpage.ts): chgksuite's handout flags
 # for one tour.
 title = "Страница раздаток"
-lead = "Действует на все раздатки тура: просмотр, PDF, split-fit и печать. Пустое поле — значение по умолчанию."
+lead = "Настройки действуют на все раздатки тура."
 paper = "Формат"
 paper_custom = "Свой размер"
 width = "Ширина, мм"
@@ -360,13 +357,11 @@ menu_title = "Копия тура со строкой «Взятия» в ком
 title = "Добавить взятия"
 lead = "Получится копия тура, в которой к комментарию каждого вопроса добавлена строка «Взятия: N/M». Сам тур не изменится."
 rating_label = "Номер турнира на турнирном сайте"
-rating_hint = "У синхрона, который играли и асинхронно, два номера через запятую."
 file_label = "Или файл с результатами (.csv, .xlsx)"
-range_label = "Вопросы в результатах"
-range_hint = "Номера вопросов этого тура в таблице результатов. Если в ней только этот тур, номера начинаются с 1."
-threshold_label = "Называть команды, если взяли не больше"
+range_label = "Номера вопросов тура в таблице результатов"
+threshold_label = "Перечислять ответившие команды, если их не больше"
 run = "Создать копию"
-reading = "Читаю результаты…"
+reading = "Чтение результатов…"
 done = "Копия создана."
 offline = "Взятия добавляются только онлайн."
 # The copy's list (and group) title.
@@ -376,8 +371,7 @@ copy_title = '{{.title}} (взятия)'
 # The handouts section of the export dialog: the print run, which needs the
 # number of teams.
 title = "Печать раздаток"
-teams = "Команд"
-teams_hint = "Если указать, в архив добавится PDF для печати: каждая раздатка столько раз, сколько нужно командам. Страница — из настроек раздаток тура."
+teams = "Команд (для печати раздаток)"
 
 [tgexport]
 # The dialog that opens when the export is «телеграм-канал»: where to post,
@@ -385,18 +379,15 @@ teams_hint = "Если указать, в архив добавится PDF дл
 title = "Публикация в телеграм"
 # The lead paragraph. The token reaches the server because the posting is
 # done there; say so rather than let a reader assume otherwise.
-hint = "Бот публикует вопросы в канал, а обсуждение — в связанную группу. Токен уходит на сервер xy: публикует он."
+hint = "Бот публикует вопросы в канал, а обсуждение в связанную группу. Публикует сервер xy, поэтому токен бота передаётся на сервер."
 # The two fields.
 token_label = "Токен бота"
 token_placeholder = "123456:AA…"
 channel_label = "Канал"
 channel_placeholder = "@channel, ссылка или id"
-# The bot has to be an administrator in both, which is the commonest thing
-# to have missed.
-admin_hint = "Бот должен быть администратором и в канале, и в группе."
 # The submit button, and what it says while the export runs.
 run = "Опубликовать"
-running = "Публикуем…"
+running = "Публикация…"
 # The last line, once the package is out.
 done = "Опубликовано."
 # The connection dropped mid-publication; some questions may already be out.
@@ -441,17 +432,15 @@ menu_title = "Заменить один и тот же текст во всех 
 # Title of the stress-review dialog.
 title = "Ударения"
 # Hint above the picks.
-hint = "Проверьте ударения — снимите галочку там, где заглавная буква не означает ударение."
+hint = "Снимите галочку там, где заглавная буква не означает ударение."
 # Run button.
 run = "Типографить"
 
 [importpick]
 # Title of the in-board package-import picker.
 title = "Импорт"
-# Hint above the file field.
-hint = "Пакет вопросов (.4s, .docx, .zip) или архив xy (.zip). Что именно, разберёмся сами. Картинки к .4s выберите вместе с ним."
 # Split-by-tours checkbox: tooltip and visible label (leading space).
-split_title = "Каждый тур станет отдельным списком; списки будут связаны в группу со сквозной нумерацией и общим экспортом"
+split_title = "Каждый тур станет отдельным списком в одной группе"
 split_label = " разбить по турам"
 # Submit button (the picker and the verify overlay share it).
 submit = "Импортировать"
@@ -471,9 +460,9 @@ page = "Страница…"
 page_title = "Размер страницы, поля и шрифт раздаток этого тура"
 # The print run: the button that makes the PDFs, and its question.
 pack = "Для печати…"
-pack_teams = "Сколько команд играет?"
+pack_teams = "Число команд"
 pack_title = "Split-fit, затем столько копий каждой раздатки, сколько нужно командам: один PDF для цветного принтера и один для обычного"
-packing = "Готовлю печать…"
+packing = "Подготовка печати…"
 pack_done = "Готово."
 pack_failed = 'Не получилось подготовить печать: {{.error}}'
 menu_group = "Вёрстка раздаток (вся группа)"
@@ -526,7 +515,7 @@ preamble_add = "+ Общие настройки"
 preamble_add_title = "Настройки по умолчанию для всех раздаток тура"
 preamble_remove = "Убрать общие настройки"
 # The form when the .hndt has no handouts in it.
-fields_empty = "Раздаток нет. Добавить их можно в формате .hndt."
+fields_empty = "Раздаток нет. Добавьте их на вкладке «Формат .hndt»."
 # Split-fit button tooltip.
 splitfit_title = "Подобрать раскладку (split-fit) и скачать zip со всеми PDF"
 # Download button once the PDF is ready.
@@ -539,7 +528,7 @@ source_empty = "Пустой источник."
 # The two long steps and their endings.
 generate_failed = 'Не удалось сгенерировать: {{.reason}}'
 splitfitting = "Split-fit… (подбор раскладки может занять время)"
-splitfit_done = "Готово — zip со всеми PDF скачан."
+splitfit_done = "Zip со всеми PDF скачан."
 splitfit_failed = 'Split-fit не удался: {{.reason}}'
 
 [movelist]
@@ -553,7 +542,7 @@ to_end = "в конец"
 position = 'позиция {{.n}}'
 # A grouped list stays consecutive with its group, so reordering it on the
 # same board goes through the lists manager, which moves the group whole.
-grouped = "Список входит в группу — измените порядок через «Управление списками»."
+grouped = "Список входит в группу. Порядок меняется в «Управлении списками»."
 # A cross-board move needs the server.
 offline = "Перенос между досками доступен только онлайн."
 # The long step, and its ending.
@@ -572,17 +561,17 @@ clone_failed = 'Не удалось клонировать список: {{.reas
 title = "Фильтр по меткам"
 menu_active = 'Фильтр по меткам · {{.n}}'
 # ☰ row tooltip.
-menu_title = "Показать только карточки с выбранными метками — вид, который ничего не меняет на доске"
+menu_title = "Показать только карточки с выбранными метками"
 # The three match modes: the segment button, its tooltip, and how the bar
 # names the mode once it is on.
 all_word = "все"
-all_title = "Карточка несёт все выбранные метки"
+all_title = "У карточки есть все выбранные метки"
 all_phrase = "Со всеми метками"
 any_word = "любая"
-any_title = "Карточка несёт хотя бы одну из выбранных"
+any_title = "У карточки есть хотя бы одна из выбранных"
 any_phrase = "С любой из меток"
 none_word = "ни одной"
-none_title = "Карточка не несёт ни одной из выбранных"
+none_title = "У карточки нет ни одной из выбранных"
 none_phrase = "Без меток"
 # Shown when the board has no labels to filter by.
 no_labels = "На доске нет меток."
@@ -590,7 +579,7 @@ no_labels = "На доске нет меток."
 lead = "Показывать карточки, у которых"
 # A card's dots are its unscoped labels only, so a card can match on a verdict
 # from a test sitting. Better said out loud than discovered.
-scoped_note = "Метка засчитывается и тогда, когда она проставлена на тесте — такие метки на карточке не видны."
+scoped_note = "Учитываются и метки тестов, которых не видно на карточке."
 # The bar above the board while a filter is on: what it filters by, the
 # warning that reordering is off under it, and the two buttons.
 bar_what = '{{.phrase}}: {{.names}}'
@@ -612,7 +601,7 @@ selected_count = 'Выбрано: {{.count}}'
 # The finished run, when every card went through, and when some did not: a
 # bulk write is not a transaction, so the failures are said out loud.
 done = 'Готово: {{.cards}}.'
-done_failed = 'Готово: {{.ok}}. Не удалось: {{.failed}} — они остались отмеченными.'
+done_failed = "Готово: {{.ok}}. Не удалось: {{.failed}}, они остались отмеченными."
 # The seven actions the bar offers: menu label, tooltip, and the dialog's
 # primary button ("Удалить 7 карточек", not "OK").
 move_label = "Переместить"
@@ -712,7 +701,7 @@ link_label = "Связать списки"
 move_title = "Переместить выбранные на указанную позицию"
 move_label = "Переместить выбранные"
 # ☰ row tooltip.
-menu_title = "Переупорядочить списки и связать их в группы (списки списков)"
+menu_title = "Изменить порядок списков и связать их в группы"
 # The per-row position field and the button beside it.
 pos_placeholder = "№"
 pos_title = "Переместить на эту позицию"
@@ -729,7 +718,7 @@ group_fallback = "Связанные списки"
 rename_group = "Переименовать группу"
 unlink_group = "Разъединить группу"
 # The three prompts and the confirm these actions ask.
-link_prompt = "Название списка списков:"
+link_prompt = "Название группы:"
 rename_prompt = "Новое название группы:"
 unlink_confirm = "Разъединить группу? Списки останутся, но нумерация снова станет раздельной."
 # Each one needs the server, so each says so when offline.
@@ -756,7 +745,7 @@ title = "Тест-сессия"
 # Menu item that stops the live test session.
 stop = "Завершить тест-режим"
 # Badge tooltip while a test session is live.
-badge = 'Тест-режим: «{{.name}}». Завершить — по клику'
+badge = "Тест-режим: «{{.name}}». Нажмите, чтобы завершить."
 
 [panel]
 # Placeholder title of the generic panel dialog (panels.ts sets the real one).
@@ -787,7 +776,7 @@ remove_title = "Убрать из доски"
 remove_confirm = 'Убрать {{.name}} из доски?'
 remove_fallback = "участника"
 # Roster load failure (offline).
-load_failed = "Не удалось загрузить участников — нужно подключение к сети."
+load_failed = "Не удалось загрузить участников. Нужно подключение к сети."
 
 [thread]
 # Title of the thread viewer.
@@ -836,7 +825,7 @@ offline = "Удаление доски доступно только онлай�
 # The warning that heads both confirms.
 warn = "Доска со всеми списками, карточками и вложениями будет скрыта сразу и безвозвратно удалена через 14 дней."
 # Second line of the typed-name confirm (after the warning and a blank line).
-type_name = 'Чтобы подтвердить, введите название доски — «{{.name}}»:'
+type_name = "Чтобы подтвердить удаление, введите название доски «{{.name}}»:"
 # Tail of the no-name confirm (after the warning and a space).
 continue_q = "Продолжить?"
 # Alert when the typed name did not match.
@@ -848,7 +837,7 @@ list_label = "Удалить список"
 # Fallback name inside the list confirm.
 list_untitled = "без названия"
 # Card-count tail (before the question mark), empty when the list has none.
-list_tail = ' и {{.n}} карточк(и) в нём'
+list_tail = ' и {{.n}} {{plural .n "карточку" "карточки" "карточек"}} в нём'
 # The confirm itself; {{.title}} is the list name, {{.tail}} the tail above.
 list_confirm = 'Удалить список «{{.title}}»{{.tail}}? Это действие необратимо.'
 
@@ -867,16 +856,14 @@ name_label = "Название новой доски"
 name_required = "Введите название доски."
 # Offline guard.
 offline = "Клонирование доски доступно только онлайн."
-# Hint above the passphrase field.
-pass_hint = "Пароль нужен для E2E-шифрования новой доски."
 # Danger hint warning that the passphrase cannot be recovered.
-pass_danger = "Сохраните этот пароль прямо сейчас — восстановить его будет невозможно."
+pass_danger = "Сохраните пароль. Восстановить его нельзя, а без него доску не открыть на другом устройстве."
 # Checkbox where the reader confirms the passphrase is stored safely.
-pass_saved = "Я сохранил(а) пароль в надёжное место и обещаю его не терять"
+pass_saved = "Я сохранил(а) пароль"
 # Label of the dice icon button that generates and copies a passphrase.
 gen_pass = "Сгенерировать пароль"
 # Muted line shown once the generated passphrase has been copied.
-pass_copied = "Пароль уже скопирован"
+pass_copied = "Пароль скопирован"
 # Submit button.
 submit = "Клонировать"
 # Status line after the clone has succeeded.
@@ -888,7 +875,7 @@ failed = 'Не удалось клонировать: {{.error}}'
 # ☰ row: leave the board.
 label = "Покинуть доску"
 # ☰ row tooltip.
-title = "Выйти из доски — у остальных участников она останется"
+title = "Выйти из доски. У остальных участников она останется"
 offline = "Выход из доски доступен только онлайн."
 # Confirm; {{.target}} is one of the two objects below.
 confirm = 'Покинуть {{.target}}? У остальных участников она останется, а чтобы вернуться, понадобится новое приглашение.'
@@ -910,7 +897,7 @@ menu_title = "Меню списка"
 # Fallback title of an untitled list column.
 untitled = "(без названия)"
 # Tooltip of the 🔗 group tag under a grouped list's head.
-group_title = "Список входит в группу — сквозная нумерация и общий экспорт"
+group_title = "Список входит в группу со сквозной нумерацией и общим экспортом"
 # Fallback name of an untitled group.
 group_fallback = "связанные списки"
 # Placeholder of the add-list field and the ✓ submit button.
@@ -927,13 +914,11 @@ type_brain = "Вопросы брейна"
 # The ⋯ entry and the modal it opens: the list's type and its tour's field order.
 settings = "Настройки списка…"
 settings_title = "Настройки списка"
-type_hint = "Тип решает, какую карточку создаёт кнопка «Добавить карточку». На уже созданные карточки не влияет."
 # Where a question's comment goes. The order belongs to the tour, so a grouped
 # list shares it with its whole group.
 order_label = "Порядок полей"
 order_answer_first = "Ответ, затем комментарий"
 order_comment_first = "Комментарий, затем ответ"
-order_hint = "Порядок действует в просмотре, в редакторе карточки и во всех экспортах."
 order_group_hint = 'Порядок общий для всей группы «{{.name}}».'
 # ⋯ entry and the modal it opens: a new list placed next to this one, so a
 # board with many lists needs no scrolling to the add-list column and back.
@@ -1008,7 +993,7 @@ delete = "Удалить"
 # Marks a Family a newer upload of its name replaced; pictures not yet moved
 # onto the new one still use it.
 replaced = "заменён более новым"
-checking = "Проверяю, какие картинки набраны этим шрифтом…"
+checking = "Проверка картинок с этим шрифтом…"
 # Deleting is refused while a picture is set in the Family; the names follow.
 in_use = 'Шрифтом «{{.name}}» набраны картинки: {{.pictures}}. Сначала поменяйте в них шрифт.'
 confirm_delete = 'Удалить шрифт «{{.name}}»?'

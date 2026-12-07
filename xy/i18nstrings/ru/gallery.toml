@@ -29,8 +29,8 @@ title = "Текст"
 note = ".hint несёт margin:0 — отступы даёт контейнер, не ребёнок."
 # The demo section heading rendered as .gal-h2.
 heading = "Заголовок раздела"
-# The demo hint paragraph.
-hint = "Пояснение под контролом: приглушённое, того же кегля."
+# The demo muted line (.hint).
+hint = "Приглушённая строка того же кегля, например статус «Сохранено.»"
 # The demo danger hint paragraph.
 danger = "Предупреждение, которое нельзя прочесть как подсказку."
 # The demo empty state shown as .label-empty.
@@ -79,9 +79,9 @@ title = "Метки"
 # Note under that title.
 note = "Один чип на всё: карточка, «Массовое действие», «Фильтр по меткам»."
 # The demo chips: a selected green one, a purple one, a red one, a long one.
-taken = "взяли"
+taken = "ответили"
 rewrite = "надо переписать"
-not_taken = "не взяли"
+not_taken = "не ответили"
 long = "длинная метка на две строки"
 
 [list_rows]
@@ -107,7 +107,7 @@ mass_delete = "Удалить"
 # The mass-bar ghost button leaving mass mode.
 mass_done = "Готово"
 # The filter bar's summary of the demo "all labels" filter.
-filter_what = "Со всеми метками: взяли"
+filter_what = "Со всеми метками: ответили"
 # The filter bar's hint that dragging within the list is off.
 filter_hint = "перетаскивание внутри списка выключено"
 # The filter bar's reset button.
@@ -140,7 +140,7 @@ heading = "Заголовок тура"
 # built from: badge, amount, card, thumb.
 title = "Значки, суммы, карточки"
 # Note under that title.
-note = "Значок говорит, чем строка ЯВЛЯЕТСЯ, и никогда не нажимается; тон суммы говорит, куда указывает число; карточка — коробка, в которой они лежат."
+note = "Значок показывает, что это за строка, и никогда не нажимается. Тон суммы показывает, куда указывает число. Карточка служит коробкой, в которой они лежат."
 # The four badge tones in order: neutral, emphasis, positive, negative.
 badge_neutral = "владелец"
 badge_emphasis = "это вы"

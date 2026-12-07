@@ -4,17 +4,17 @@
 
 [texts]
 # Reply to anything that is not a registration code or /login (tgbot.Texts.Help).
-help = "Не понял. Пришли код регистрации с сайта или /login."
+help = "Пришлите код со страницы входа или команду /login."
 # Reply when the server behind the bot cannot take writes (tgbot.Texts.Down).
-down = "Сервер недоступен, попробуй позже."
+down = "Сервер недоступен. Попробуйте позже."
 
 [register]
 # A code that matches no pending site login: unknown, consumed or expired.
-expired = "Код не найден или истёк. Начни вход на сайте заново."
+expired = "Код не найден или истёк. Начните вход на сайте заново."
 # The code matched and the site login is confirmed.
-done = "Готово! Вернись на сайт — вход подтверждён."
+done = "Вход подтверждён. Вернитесь на сайт."
 
 [login]
 # Bare /start or /login: where to find the code (botRegistrar.Login); the
 # site's base URL rides in mid-sentence.
-hint = 'Пришлите код со страницы входа. Если его нет — откройте {{.url}}/login и нажмите «Войти через телеграм».'
+hint = "Пришлите код со страницы входа. Если кода нет, откройте {{.url}}/login и нажмите «Войти через телеграм»."

@@ -62,7 +62,6 @@ export type Strings = {
       telegram: () => string;
     };
     password: {
-      hint: () => string;
       submit: () => string;
     };
     title: () => string;

@@ -19,7 +19,7 @@ board_unnamed = "в доску"
 # Where fragment when the board has a name (boardDisplayName).
 board_named = 'в доску «{{.board}}»'
 # The owner's nudge sentence: who is asking, through where, with the board link.
-text = '{{.requester}} просится {{.where}} по ссылке-приглашению: {{.link}}'
+text = "{{.requester}} подал(а) заявку {{.where}} по ссылке-приглашению: {{.link}}"
 
 [passphrase]
 # The owner's copy of a board passphrase, sent when the passphrase is set

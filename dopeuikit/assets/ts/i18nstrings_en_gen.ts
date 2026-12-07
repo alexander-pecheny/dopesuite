@@ -50,7 +50,7 @@ export const EN: Strings = {
     message: {
       codeExpired: () => "The code has expired. Start again.",
       copied: () => "copied",
-      failed: () => "Something went wrong, try again.",
+      failed: () => "Could not log in. Try again.",
       tgMisconfigured: () => "Telegram login is set up wrongly.",
       tgUnreachable: () => "The Telegram login bot is unreachable.",
       timedOut: () => "The wait ran out. Reload the page.",
@@ -62,7 +62,6 @@ export const EN: Strings = {
       telegram: () => "Log in with Telegram",
     },
     password: {
-      hint: () => "Logging in with a password.",
       submit: () => "Log in",
     },
     title: () => "Log in",

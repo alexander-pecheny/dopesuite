@@ -21,7 +21,7 @@ trello = "Из Trello"
 
 [archive]
 # Hint under that subhead explaining what a board archive carries.
-hint = "Архив со страницы доски (☰ «Экспорт (.zip)…»). Переносится всё, что было отмечено: списки, карточки, метки, тесты, комментарии, история правок и вложения. Здесь из него получается новая доска — чтобы добавить списки к уже существующей, откройте её и возьмите там ☰ «Импорт»."
+hint = "Архив, выгруженный через ☰ «Выгрузить архив (.zip)…», станет новой доской. Чтобы добавить списки в существующую доску, откройте её и нажмите «Импорт из файла…»."
 
 [trello]
 # Hint introducing what a Trello import carries; the lead ends right before the
@@ -40,11 +40,11 @@ token_submit = "Подтвердить токен"
 # Label above the Trello board picker.
 board_label = "Доска в Trello"
 # Hint under the board picker explaining the "all boards" option.
-all_hint = "«Все доски» перенесёт каждую открытую доску Trello в отдельную доску xy — все под одним паролем; названия берутся из Trello."
+all_hint = "Каждая открытая доска Trello станет отдельной доской xy. Пароль у всех один, названия из Trello."
 # Ghost button resetting the stored Trello token.
 reset = "Подключить другой аккаунт"
 # Hint about the JSON-export fallback, above the JSON file field.
-json_hint = "Без подключения сгодится сохранённый JSON-экспорт: меню доски Trello → «Печать, экспорт и общий доступ» → «Экспортировать как JSON». Из файла берутся до 1000 последних комментариев; вложения так не переносятся."
+json_hint = "Вместо подключения можно загрузить JSON-экспорт доски: меню доски Trello → «Печать, экспорт и общий доступ» → «Экспортировать как JSON». Из файла переносятся до 1000 последних комментариев, вложения не переносятся."
 
 # Fallback list title for a Trello list with no name (import.ts).
 list_fallback = "(без названия)"
@@ -63,19 +63,17 @@ board_name_default = "Импорт из Trello"
 
 [board]
 # Placeholder of the board-name field on /import.
-name_placeholder = "Название доски (по умолчанию — из архива или из Trello)"
+name_placeholder = "Название доски"
 # Placeholder of the passphrase field on /import.
-pass_placeholder = "Пароль доски (для шифрования)"
+pass_placeholder = "Пароль доски"
 # Label of the dice icon button that generates and copies a passphrase.
 gen_pass = "Сгенерировать пароль"
 # Muted line shown once the generated passphrase has been copied.
-pass_copied = "Пароль уже скопирован"
-# Hint under the passphrase field.
-pass_hint = "Пароль нужен для E2E-шифрования."
+pass_copied = "Пароль скопирован"
 # Danger hint warning that the passphrase cannot be recovered.
-pass_danger = "Сохраните этот пароль прямо сейчас — восстановить его будет невозможно."
+pass_danger = "Сохраните пароль. Восстановить его нельзя, а без него доску не открыть на другом устройстве."
 # Checkbox where the reader confirms the passphrase is stored safely.
-pass_saved = "Я сохранил(а) пароль в надёжное место и обещаю его не терять"
+pass_saved = "Я сохранил(а) пароль"
 # Submit button of the import form.
 submit = "Импортировать"
 # Ghost cancel button back to /.
@@ -89,11 +87,11 @@ no_boards = "(нет открытых досок)"
 
 [run]
 # Progress line while Trello action pages are being fetched (import.ts).
-history = 'Загружаю историю из Trello… ({{.n}} событий)'
+history = "Загрузка истории из Trello… ({{.n}} событий)"
 # Progress line while the chosen board is pulled from Trello before its import.
-loading = "Загружаю доску из Trello…"
+loading = "Загрузка доски из Trello…"
 # Progress line shown per board inside the all-boards import loop.
-importing = "загружаю из Trello…"
+importing = "загрузка из Trello…"
 # Message above the error when an import dies mid-run.
 aborted = 'Импорт прерван: {{.error}}'
 # Message when pulling the chosen board from Trello failed.
@@ -101,7 +99,7 @@ load_failed = 'Не удалось загрузить доску из Trello: {{
 # Message when the chosen JSON file is not a Trello board export.
 not_trello_export = "Это не похоже на экспорт доски Trello (нет массива lists)."
 # Message when the form is submitted with no Trello board and no file chosen.
-need_source = "Подключите Trello и выберите доску — или выберите JSON-файл ниже."
+need_source = "Подключите Trello и выберите доску или загрузите JSON-файл."
 # Message when the archive source is submitted with no file chosen.
 need_archive = "Выберите файл архива (.zip)."
 # Message when the token field is submitted empty.
@@ -111,7 +109,7 @@ token_rejected = "Токен не подошёл. Проверьте и вста
 # Final line of the all-boards run, before the per-board report lines.
 report_summary = "Импортировано досок: {{.done}} из {{.total}}.\n\n"
 # One failing board's line of that report.
-report_failed = '«{{.name}}» — НЕ ИМПОРТИРОВАНА: {{.error}}'
+report_failed = "«{{.name}}»: не импортирована. {{.error}}"
 
 [pack]
 # Topbar button after the question count that opens the in-board import picker (importpack.ts).
@@ -119,11 +117,11 @@ label = "Импорт из файла…"
 # Tooltip of that button.
 menu_title = "Импортировать пакет вопросов (.4s, .docx, .txt) или архив xy (.zip)"
 # Picker line while the chosen file is being sniffed.
-reading_file = "Читаю файл…"
+reading_file = "Чтение файла…"
 # Picker line when the file is recognised as an xy board archive.
 sniffed_archive = 'Архив xy — доска «{{.name}}», выгружена {{.date}}. Списки из неё добавятся к этой доске.'
 # Picker line when the file is a question package, not an archive.
-sniffed_package = "Пакет вопросов — станет новым списком на этой доске."
+sniffed_package = "Пакет вопросов. Он станет новым списком на этой доске."
 # Offline guard shown when importing while the board is not syncing.
 offline = "Импорт доступен только онлайн."
 # Alert when the package could not be parsed.
@@ -149,7 +147,7 @@ done_grouped = 'Импортировано: {{.lists}} списков (по ту
 # Success alert after a single-list import.
 done_single = 'Импортировано: {{.cards}} карточек, {{.images}} изображений.'
 # Note appended when split-by-tours found no "## " sections in the file.
-no_tours_note = "\nТуры («## …») в файле не найдены — создан один список."
+no_tours_note = "\nТуров («## …») в файле нет, поэтому создан один список."
 # Note appended when the server refused some of the package's images.
 images_failed = "\n\nНе удалось загрузить изображения ({{.n}}): "
 # Appended when cards name images that were neither in the package nor given with it.
@@ -167,21 +165,21 @@ pick_failed = 'Не удалось открыть файл: {{.reason}}'
 # Picker line and alert when the selection holds no package, or more than one.
 one_package = "Выберите один пакет вопросов. Картинки к .4s можно выбрать вместе с ним."
 # Alert when the import died part-way; the partial list stays on the board.
-aborted = "Импорт прерван после {{.done}} карточек: {{.error}}\n\nЧастично импортированный список остался на доске — удалите его перед повторным импортом."
+aborted = "Импорт прерван после {{.done}} карточек: {{.error}}\n\nЧасть списка осталась на доске. Удалите её перед повторным импортом."
 
 [bundle]
 # Progress line while the archive file is being read (bundleimport.ts).
-reading = "Читаю архив…"
+reading = "Чтение архива…"
 # Error when the zip holds no board.json.
-no_board_json = 'в архиве нет {{.file}} — это не экспорт доски xy'
+no_board_json = "это не архив доски xy: в нём нет {{.file}}"
 # Error when an attachment listed in the bundle is missing from the zip.
 missing_attachment = 'в архиве нет файла {{.path}}'
 # Error when the archive does not fit the account's storage quota.
 quota = 'архив (~{{.need}} МБ) не помещается в остаток хранилища ({{.left}} МБ)'
 # Progress line while the target board is being created.
-creating = "Создаю доску…"
+creating = "Создание доски…"
 # Progress line while a failed import deletes the half-made board.
-rollback = "Импорт прерван, удаляю недосозданную доску…"
+rollback = "Импорт прерван. Незаконченная доска удаляется…"
 # Final summary line after applying the bundle.
 summary = 'Готово: {{.cards}} карточек, {{.lists}} списков/групп, {{.tests}} тестов, {{.events}} событий, {{.attachments}} вложений.'
 # Summary continuation listing the attachments that did not transfer.
@@ -215,7 +213,7 @@ title = 'Импорт — {{.file}}'
 # The blurb above the ticks: where the archive came from, and what appending
 # it does. Nothing already on the board changes.
 lead = 'Доска «{{.board}}», выгружена {{.date}}. '
-lead_tail = "Отмеченные списки добавятся к этой доске в конец; метки и тесты подхватятся к уже существующим здесь. Ничего на доске не изменится и не перезапишется."
+lead_tail = "Отмеченные списки добавятся в конец доски. Если метка с таким же названием и цветом или такой же тест на доске уже есть, второй не появится. Списки и карточки, которые уже есть на доске, не изменятся."
 # Warning beside a list whose title is already here.
 clash = "такой список уже есть на доске"
 # The two buttons.
@@ -228,7 +226,7 @@ none_picked = "Отметьте хотя бы один список."
 offline = "Импорт архива доступен только онлайн."
 # The List is the unit of atomicity: a failed one rolls itself back and the
 # ones before it stay.
-failed_unit = '«{{.title}}» не загрузился ({{.reason}}) и откачен. '
+failed_unit = "«{{.title}}» не загрузился ({{.reason}}), его изменения отменены. "
 failed_done = 'Загружено: {{.titles}}. Откройте файл снова и отметьте остальное.'
 failed_none = "Доска не изменилась."
 # Anything that failed before the first unit was written.
@@ -248,13 +246,13 @@ attach_failed = 'вложение «{{.name}}»: {{.status}}'
 # Board-menu item that opens the archive export panel (bundleexport.ts).
 label = "Выгрузить архив (.zip)…"
 # Tooltip of that menu item.
-menu_title = "Выгрузить доску или отдельные списки одним архивом — для переноса на другой сервер xy"
+menu_title = "Выгрузить доску или её списки в архив для переноса на другой сервер xy"
 # Title of the export panel modal.
 modal_title = "Выгрузить архив (.zip)"
 # Hint explaining what the archive carries and where it can be imported.
-hint_body = "В архив попадут отмеченные списки со всем, до чего они дотягиваются: карточки, их метки, тесты, на которых их играли, комментарии, историю правок и вложения. Импортировать его можно на другом сервере xy — целиком в новую доску (страница «Импорт») или списками в существующую (☰ «Импорт»)."
+hint_body = "В архив попадут отмеченные списки с карточками, метками, тестами, комментариями, историей правок и вложениями. Архив можно импортировать на другом сервере xy: в новую доску на странице «Импорт» или в существующую доску кнопкой «Импорт из файла…»."
 # Danger hint under that hint.
-not_encrypted = "Этот файл НЕ зашифрован."
+not_encrypted = "Архив не зашифрован."
 # Ghost button ticking every list.
 select_all = "Выбрать все"
 # Primary button starting the export.
@@ -262,15 +260,15 @@ submit = "Экспортировать"
 # Status line when submitting with no list ticked.
 none_picked = "Отметьте хотя бы один список."
 # Progress line while board data is being fetched.
-collecting = "Собираю данные доски…"
+collecting = "Сбор данных доски…"
 # Progress line while the timeline is being decrypted.
-decrypting = 'Расшифровываю историю… ({{.n}})'
+decrypting = "Расшифровка истории… ({{.n}})"
 # Progress line while attachment bytes are downloaded.
-downloading = 'Скачиваю вложения… ({{.done}}/{{.total}})'
+downloading = "Скачивание вложений… ({{.done}}/{{.total}})"
 # Progress line while the zip is assembled.
-zipping = "Собираю архив…"
+zipping = "Сборка архива…"
 # Status line after the download has started.
-downloaded = "Готово — архив скачан."
+downloaded = "Архив скачан."
 # Status line when the export failed.
 failed = 'Не получилось: {{.error}}'
 # Error when one attachment's download gets a bad HTTP status.
