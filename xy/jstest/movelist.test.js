@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fakeBoard, installDOM } from "./dom.js";
 
-const p = installDOM(["moveListOverlay", "moveListBoard", "moveListPos", "moveListMessage", "moveListCopyBtn", "moveListMoveBtn", "moveListClose"]);
+const p = installDOM(["moveListOverlay", "moveListBoard", "moveListPos", "moveListMessage", "moveListMoveBtn", "moveListClose"]);
 p.node("moveListOverlay").hidden = true;
 globalThis.fetch = async (url) => ({ ok: true, status: 200, json: async () => (String(url).endsWith("/api/boards") ? [{ id: 7, name: "Доска" }, { id: 8, name: "Другая" }] : []), text: async () => "" });
 const { createMoveListPanel } = await import("../web/assets/static/dist/movelist.js");
@@ -51,15 +51,9 @@ test("a move within the board is a re-rank through the outbox and closes the dia
   assert.equal(p.node("moveListOverlay").hidden, true);
 });
 
-test("«Копировать» copies to another board only: on this one that is «Клонировать список»", async () => {
+test("the dialog only moves: there is no copy button, and Move waits for the destination", async () => {
   p.node("moveListOverlay").hidden = true;
   panel.open({ list: board.state.lists[0], grouped: false, group: null, lists: [], cards: [], title: "Тур 1" });
   await settle();
-  assert.equal(p.node("moveListCopyBtn").disabled, true);
-  assert.equal(p.node("moveListMoveBtn").disabled, false);
-  p.node("moveListBoard").value = "8";
-  p.node("moveListBoard").fire("change");
-  await settle();
-  assert.equal(p.node("moveListCopyBtn").disabled, false);
   assert.equal(p.node("moveListMoveBtn").disabled, false);
 });

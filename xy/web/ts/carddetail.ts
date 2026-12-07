@@ -2,14 +2,15 @@
 // create(deps) factory: card creation (addCard), the preview/fields/text views
 // over a shared draft (carddraft.js), the field builders with their hand-drawn
 // suggest dropdowns, the edit-tools row (stress mark / typographer / →.4s),
-// direct links + deep links, open/close/back, read tracking, the move/copy
-// dialog over transfer.ts, copy-question-for-test, and the alias's own save
+// direct links + deep links, open/close/back, read tracking, the clone and
+// the move dialog over transfer.ts, copy-question-for-test, and the alias's own save
 // path. The board injects what it owns (live state, DK,
 // mutation verbs, render, the preview/attachments/read-marker seams and
 // questionNumberFor, which lives with the board's group-numbering logic); the
 // timeline module is injected as `timeline` — the orchestrator creates the
 // timeline first and wires its `card` seam back to this factory's API.
 import { overlayStack } from "./overlaystack.js";
+import { modal, type Modal } from "./modal.js";
 import { xyApp } from "./app.js";
 import { xyCrypto } from "./crypto.js";
 import { sealPayload } from "./eventpayload.js";
@@ -167,7 +168,7 @@ export interface CardDetailUI {
   commentsUnreadDot: HTMLElement;
   contentUnreadDot: HTMLElement;
   copy: HTMLElement;
-  copyBtn: HTMLElement;
+  clone: HTMLElement;
   copyMsg: HTMLElement;
   copy4s: HTMLElement;
   addSlot: HTMLButtonElement;
@@ -206,6 +207,7 @@ export interface CardDetailUI {
     btn: HTMLElement;
     list: HTMLSelectElement;
     message: HTMLElement;
+    open: HTMLElement;
     pos: HTMLSelectElement;
   };
   listPreview: {
@@ -255,7 +257,7 @@ export interface CardReturn {
   group?: boolean;
 }
 
-// moveCtx: the currently-selected destination board for move/copy — its DK,
+// moveCtx: the currently-selected destination board for a move — its DK,
 // lists (with titles) and cards-per-list (for computing the insertion rank).
 export interface MoveLabel { id: number; name: string; color: string }
 // A target board's sessions, decrypted, so a transferred test label can find the
@@ -1393,7 +1395,6 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     cardAliasEl.value = openAlias || "";
     cardDescEl.value = xyVersions.versionBody(card.desc, 0);
     cardMessageEl.textContent = "";
-    ui.move.message.textContent = "";
     cardKindEl.value = card.kind || KIND.question;
     cardKindEl.hidden = isPreamble() || isAppeal();
     const appeal = isAppeal() ? parseAppeal(card.desc) : null;
@@ -1445,7 +1446,7 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     // Before the load: a card opens on the reader's own timeline default, whatever
     // the previously open card was narrowed to.
     deps.timeline.resetFilter();
-    await Promise.all([deps.attachments.load(card.id), deps.timeline.load(card.id), populateMoveBoards()]);
+    await Promise.all([deps.attachments.load(card.id), deps.timeline.load(card.id)]);
     armReadTracking(card);
   }
 
@@ -1532,22 +1533,30 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     deps.readMarkers.renderNotifBadge();
   }
 
-  // ---- move / copy a card (same board → relocate/duplicate; other board →
-  // client-side re-encryption). Boards are chosen by (decrypted) name and
-  // the destination list + position are selectable. ----
+  // ---- clone a card (a copy right after it) and move it (same board → a
+  // re-parent and re-rank; other board → client-side re-encryption). The move
+  // dialog picks the board by its (decrypted) name, then the list and the
+  // position. ----
 
   let moveCtx: MoveCtx | null = null;
-  // A transfer under way. A cross-board one takes seconds, and every click
+  // A transfer under way. A cross-board move takes seconds, and every click
   // during them used to start another copy.
   let moving = false;
+  // The move dialog, made on first use: the kernel runs on pages and in tests
+  // that have no such node until a card is moved.
+  let moveModal: Modal | null = null;
 
   function setMoving(on: boolean): void {
     moving = on;
     (ui.move.btn as HTMLButtonElement).disabled = on;
-    (ui.copyBtn as HTMLButtonElement).disabled = on;
+    (ui.clone as HTMLButtonElement).disabled = on;
   }
 
-
+  async function openMoveDialog(): Promise<void> {
+    moveModal ??= modal("cardMove");
+    moveModal.open();
+    await populateMoveBoards();
+  }
 
   async function populateMoveBoards(): Promise<void> {
     const sel = moveBoardSel;
@@ -1556,7 +1565,6 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     sel.value = String(boardId);
     await onMoveBoardChange();
   }
-
 
   async function onMoveBoardChange(): Promise<void> {
     const listSel = moveListSel;
@@ -1588,43 +1596,54 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     posSel.value = "end";
   }
 
-
-
-
-
-
-
-  async function doMoveCopy(remove: boolean): Promise<void> {
+  async function doMove(): Promise<void> {
     const card = state().cards.find((c) => c.id === openCardId);
     if (moving || !card || !moveCtx) return;
-    const targetBid = moveCtx.boardId;
     const targetListId = Number(moveListSel.value);
     if (!targetListId) return;
     const msg = ui.move.message;
-    const listCards = moveCtx.cardsByList.get(targetListId) || [];
-    const sameBoard = targetBid === boardId;
-    const rank = rankForSlot(listCards, movePosSel.value, sameBoard && remove ? card.id : undefined);
-    // The only offline-capable case is an intra-board move (just a re-parent/re-rank).
-    // Copying — and anything touching another board — carries comments/attachments
-    // and re-encrypts, so it's online-only.
-    const intraBoardMove = sameBoard && remove;
-    if (!intraBoardMove && !xySync.requireOnline(S.card.move.offline(), msg)) return;
+    const sameBoard = moveCtx.boardId === boardId;
+    const rank = rankForSlot(moveCtx.cardsByList.get(targetListId) || [], movePosSel.value, sameBoard ? card.id : undefined);
+    // Within the board a move is a re-parent and a re-rank, and works offline.
+    // To another board it re-encrypts and carries comments and attachments.
+    if (!sameBoard && !xySync.requireOnline(S.card.move.offline(), msg)) return;
     msg.textContent = S.card.move.saving();
     setMoving(true);
     try {
-      await transfer.transferCard(card, targetListId, moveCtx, remove, rank, (line) => { msg.textContent = line; });
-      msg.textContent = remove ? S.card.move.moved() : S.card.move.copied();
-      if (!sameBoard && remove) dismissCard();
+      await transfer.transferCard(card, targetListId, moveCtx, true, rank, (line) => { msg.textContent = line; });
+      msg.textContent = S.card.move.moved();
+      moveModal?.close();
+      if (!sameBoard) dismissCard();
       deps.render();
-      if (intraBoardMove) { await populateMoveBoards(); } // refresh positions
+    } catch (err) { msg.textContent = errMsg(err); }
+    finally { setMoving(false); }
+  }
+
+  // cloneCard puts a copy of the open card right after it in its list, with its
+  // labels, tests, comments and attachments.
+  async function cloneCard(): Promise<void> {
+    const card = state().cards.find((c) => c.id === openCardId);
+    if (moving || !card) return;
+    const msg = cardMessageEl;
+    if (!xySync.requireOnline(S.card.move.cloneOffline(), msg)) return;
+    const after = deps.cardsOf(card.listId).find((c) => c.rank > card.rank);
+    let rank: string;
+    try { rank = keyBetween(card.rank, after ? after.rank : null); } catch { rank = keyBetween(card.rank, null); }
+    setMoving(true);
+    try {
+      const ctx = await transfer.loadMoveBoard(boardId);
+      await transfer.transferCard(card, card.listId, ctx, false, rank, (line) => { msg.textContent = line; });
+      msg.textContent = S.card.move.cloned();
+      deps.render();
     } catch (err) { msg.textContent = errMsg(err); }
     finally { setMoving(false); }
   }
 
   moveBoardSel.addEventListener("change", () => { void onMoveBoardChange(); });
   moveListSel.addEventListener("change", onMoveListChange);
-  ui.copyBtn.addEventListener("click", () => { void doMoveCopy(false); });
-  ui.move.btn.addEventListener("click", () => { void doMoveCopy(true); });
+  ui.move.btn.addEventListener("click", () => { void doMove(); });
+  ui.move.open.addEventListener("click", () => { void openMoveDialog(); });
+  ui.clone.addEventListener("click", () => { void cloneCard(); });
 
   // Change card kind after creation (edit mode only; create mode uses the same
   // selector but the value is applied on first save). Test cards never reach here

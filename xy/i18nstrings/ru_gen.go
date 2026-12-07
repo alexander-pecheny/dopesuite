@@ -331,7 +331,7 @@ var RU = Strings{
 			Title: func() string { return "События других участников" },
 		},
 		Card: BoardCardStrings{
-			AddVersionLabel: func() string { return "Добавить версию" },
+			AddVersionLabel: func() string { return "Добавить версию вопроса" },
 			AddVersionTitle: func() string {
 				return "Добавить версию — копию текущей формулировки, которую можно переписать"
 			},
@@ -363,7 +363,6 @@ var RU = Strings{
 			LinkLabel:           func() string { return "Ссылка на карточку" },
 			LinkTitle:           func() string { return "Скопировать прямую ссылку на карточку" },
 			MarkTest:            func() string { return "Отметить тестом…" },
-			MoveLabel:           func() string { return "Переместить / копировать" },
 			NewLabelPlaceholder: func() string { return "Новая метка" },
 			NewLabelTitle:       func() string { return "Создать и добавить метку" },
 			PlayingsLabel:       func() string { return "Тесты" },
@@ -959,7 +958,6 @@ var RU = Strings{
 				return "Клонирование списка доступно только онлайн."
 			},
 			CloneTitle: func(title string) string { return fmt.Sprintf("%s (копия)", title) },
-			Copied:     func() string { return "Скопировано." },
 			Grouped: func() string {
 				return "Список входит в группу — измените порядок через «Управление списками»."
 			},
@@ -967,7 +965,7 @@ var RU = Strings{
 			MenuLabel: func() string { return "Переместить список…" },
 			Moved:     func() string { return "Перемещено." },
 			Offline: func() string {
-				return "Копирование и перенос между досками доступны только онлайн."
+				return "Перенос между досками доступен только онлайн."
 			},
 			Position:     func(n string) string { return fmt.Sprintf("позиция %s", n) },
 			Reencrypting: func() string { return "Перешифровка…" },
@@ -1290,14 +1288,17 @@ var RU = Strings{
 			RemoveTitle: func() string { return "Снять метку" },
 		},
 		Move: CardMoveStrings{
-			Copied:  func() string { return "Скопировано." },
-			Loading: func() string { return "загрузка…" },
-			Moved:   func() string { return "Перемещено." },
-			NoLists: func() string { return "нет списков" },
+			CloneLabel:   func() string { return "Клонировать карточку" },
+			CloneOffline: func() string { return "Клонирование доступно только онлайн." },
+			Cloned:       func() string { return "Карточка клонирована." },
+			Loading:      func() string { return "загрузка…" },
+			Moved:        func() string { return "Перемещено." },
+			NoLists:      func() string { return "нет списков" },
 			Offline: func() string {
-				return "Копирование и перенос между досками доступны только онлайн."
+				return "Перенос между досками доступен только онлайн."
 			},
-			Position: func(n string) string { return fmt.Sprintf("позиция %s", n) },
+			OpenLabel: func() string { return "Переместить карточку" },
+			Position:  func(n string) string { return fmt.Sprintf("позиция %s", n) },
 			RemoveFailed: func(reason string) string {
 				return fmt.Sprintf("Карточка скопирована, но не удалена с этой доски: %s", reason)
 			},

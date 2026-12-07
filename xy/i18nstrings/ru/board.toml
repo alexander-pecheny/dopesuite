@@ -119,7 +119,7 @@ link_label = "Ссылка на карточку"
 copy_title = "Скопировать вопрос или раздатку"
 # Header-row add-version button: tooltip and aria-label.
 add_version_title = "Добавить версию — копию текущей формулировки, которую можно переписать"
-add_version_label = "Добавить версию"
+add_version_label = "Добавить версию вопроса"
 # The view switch tabs.
 tab_preview = "Просмотр"
 tab_fields = "Поля"
@@ -159,8 +159,6 @@ compress = " сжать (WebP)"
 upload = "Загрузить"
 # Opens the image editor on a blank frame; the picture is saved to the card.
 create_image = "Создать картинку"
-# Move/copy section: heading.
-move_label = "Переместить / копировать"
 # Handout badge on a kanban card: tooltip.
 handout_title = "Раздаточный материал"
 # Versions badge on a kanban card: tooltip.
@@ -545,7 +543,7 @@ splitfit_done = "Готово — zip со всеми PDF скачан."
 splitfit_failed = 'Split-fit не удался: {{.reason}}'
 
 [movelist]
-# Title of the move/copy-list dialog, and the ⋯ row that opens it.
+# Title of the move-list dialog, and the ⋯ row that opens it.
 title = "Переместить список"
 menu_label = "Переместить список…"
 # The position picker: while the destination board loads, the append slot,
@@ -556,12 +554,11 @@ position = 'позиция {{.n}}'
 # A grouped list stays consecutive with its group, so reordering it on the
 # same board goes through the lists manager, which moves the group whole.
 grouped = "Список входит в группу — измените порядок через «Управление списками»."
-# Copying a list, and any cross-board move, needs the server.
-offline = "Копирование и перенос между досками доступны только онлайн."
-# The long step, and the two endings.
+# A cross-board move needs the server.
+offline = "Перенос между досками доступен только онлайн."
+# The long step, and its ending.
 reencrypting = "Перешифровка…"
 moved = "Перемещено."
-copied = "Скопировано."
 # The ⋯ row that copies a list right after itself, the copy's title
 # ({{.title}} is the original's), and how a failed clone is reported.
 clone_label = "Клонировать список"

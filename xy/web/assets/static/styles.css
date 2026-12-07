@@ -485,19 +485,40 @@
 }
 .klist.dragging { opacity: 0.5; }
 .klist-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); padding: var(--space-1) var(--space-2); }
-/* The whole title, wrapped, breaking inside a word only when a word alone
-   is wider than the column; board.ts sets a long one smaller. */
-.klist-title {
-  font-weight: var(--fw-semibold);
+/* Every list head is the same height, so the first cards line up across the
+   board: room for two lines of title at its largest size or three at its
+   smallest, then one line of count, kept even when the list has no count. The
+   title wraps (breaking inside a word only when a word alone is wider than the
+   column), board.ts sets one that does not fit smaller, down to
+   --klist-title-min, and one too long even then ends in an ellipsis. */
+.klist {
+  --klist-title-max: var(--text-md);
+  --klist-title-min: var(--text-xs);
+  --klist-title-lh: 1.2;
+  --klist-title-h: max(2 * var(--klist-title-max) * var(--klist-title-lh), 3 * var(--klist-title-min) * var(--klist-title-lh));
+}
+.klist-headmain {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
   min-width: 0;
+  height: calc(var(--klist-title-h) + var(--text-xs) * 1.5);
+}
+.klist-title {
+  flex: none;
+  height: var(--klist-title-h);
+  overflow: hidden;
+  font-size: var(--klist-title-max);
+  font-weight: var(--fw-semibold);
+  line-height: var(--klist-title-lh);
   overflow-wrap: anywhere;
 }
-.klist-title-long { font-size: var(--text-sm); }
-/* title + question count share a text BASELINE (centring would drop the smaller
-   count's baseline below the title's), and the count wraps to its own line when
-   a long title leaves it no room; the ⋯ menu stays pinned top-right. */
-.klist-headmain { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-2); flex: 1 1 auto; min-width: 0; }
-.klist-count { font-size: var(--text-xs); color: var(--muted); white-space: nowrap; }
+.klist-title-clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.klist-count { font-size: var(--text-xs); line-height: 1.5; color: var(--muted); white-space: nowrap; }
 .kadd {
   border: none;
   background: transparent;
@@ -1212,8 +1233,7 @@
      too or the board keeps the desktop side padding on a phone. */
   .board-main, .board-page .board-main { padding: var(--space-2) var(--space-2); }
   .klist { flex-basis: 86vw; max-width: 320px; }
-  .klist-title { font-size: var(--text-sm); }
-  .klist-title-long { font-size: var(--text-xs); }
+  .klist { --klist-title-max: var(--text-sm); --klist-title-min: var(--text-xs-tight); }
   .kcard { padding: var(--space-1) var(--space-2); }
   /* phones already densify to 12px; a smaller user-chosen card font still wins */
   .kcard-title { font-size: min(var(--kcard-font), var(--text-xs)); }

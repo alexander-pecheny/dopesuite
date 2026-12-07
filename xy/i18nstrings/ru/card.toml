@@ -145,6 +145,12 @@ failed = 'Не удалось скопировать: {{.error}}'
 
 # The card detail's move/copy dialog.
 [move]
+# The card's two buttons: a copy right after it, and the dialog that moves it
+# (its title too).
+clone_label = "Клонировать карточку"
+open_label = "Переместить карточку"
+# The message line once a clone has landed.
+cloned = "Карточка клонирована."
 # Placeholder option while the target board's lists load.
 loading = "загрузка…"
 # Fallback option text for a target list with no title.
@@ -155,7 +161,8 @@ no_lists = "нет списков"
 to_end = "в конец"
 position = 'позиция {{.n}}'
 # Offline gate: only an intra-board move works offline.
-offline = "Копирование и перенос между досками доступны только онлайн."
+offline = "Перенос между досками доступен только онлайн."
+clone_offline = "Клонирование доступно только онлайн."
 # Progress line under the buttons while an intra-board move is written.
 saving = "Сохранение…"
 # Progress lines under the buttons while a copy or a cross-board move runs,
@@ -170,8 +177,6 @@ step_remove = "Удаление с этой доски…"
 remove_failed = 'Карточка скопирована, но не удалена с этой доски: {{.reason}}'
 # Success line of a move.
 moved = "Перемещено."
-# Success line of a copy.
-copied = "Скопировано."
 
 [kind]
 # Message line after the kind <select> changes the card's kind.

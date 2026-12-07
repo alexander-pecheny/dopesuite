@@ -84,7 +84,6 @@ page title=@board.page.title kind="board" scripts="dist/board.js dist/timer.js"
         unreaddot id="contentUnreadDot" title=@board.unread.dot
         button id="cardLink" icon="link" title=@board.card.link_title aria-label=@board.card.link_label
         button id="cardCopy" hidden icon="clipboard" title=@board.card.copy_title aria-label=@board.actions.copy
-        button id="cardAddVersion" hidden icon="copy" title=@board.card.add_version_title aria-label=@board.card.add_version_label
         -- Close by default; openCard swaps in "← Back" when the card was opened
         -- from a list preview, which is where closing it actually lands.
         iconbtn id="cardClose" icon="x" label=@board.actions.close
@@ -129,7 +128,14 @@ page title=@board.page.title kind="board" scripts="dist/board.js dist/timer.js"
     row gap="sm" wrap
       button id="cardSave" @board.actions.save
       button id="cardAddSlot" title=@card.slot.add_title hidden @card.slot.add
+    row gap="sm" wrap
+      button kind="ghost" id="cardAddVersion" hidden icon="copy" title=@board.card.add_version_title @board.card.add_version_label
+    -- What happens to the card as a whole. Cloning and moving are apart: a
+    -- clone lands right after the card, and a move opens its own dialog.
+    row gap="sm" wrap
       button kind="danger" id="cardDelete" @board.card.delete
+      button id="cardClone" @card.move.clone_label
+      button id="cardMoveOpen" @card.move.open_label
     message id="cardMessage"
 
     label @board.labels.name
@@ -184,16 +190,6 @@ page title=@board.page.title kind="board" scripts="dist/board.js dist/timer.js"
       checkbox id="attachCompress" @board.card.compress
       button id="attachUpload" @board.card.upload
       button kind="ghost" id="attachCreateImage" icon="image" @board.card.create_image
-
-    label @board.card.move_label
-    row gap="sm" align="center" wrap
-      selectfield id="moveBoard" title=@board.fields.board grow
-      selectfield id="moveList" title=@board.fields.list grow
-      selectfield id="movePos" title=@board.fields.position grow
-    row gap="sm" align="center" wrap
-      button small id="moveBtn" @board.actions.move
-      button small id="copyBtn" @board.actions.copy
-    message id="moveMessage"
 
     label @board.card.feed_label (unreaddot id="commentsUnreadDot" title=@board.unread.comments)
     -- the composer comes first: during a test a comment is what the reader came
@@ -556,7 +552,6 @@ page title=@board.page.title kind="board" scripts="dist/board.js dist/timer.js"
       selectfield id="moveListPos" title=@board.fields.position
     row gap="sm" align="center" wrap
       button small id="moveListMoveBtn" @board.actions.move
-      button small id="moveListCopyBtn" @board.actions.copy
     message id="moveListMessage"
 
   modal id="filterOverlay" label=@board.filter.title title=@board.filter.title done=@board.actions.done doneid="filterClose"
@@ -671,6 +666,19 @@ page title=@board.page.title kind="board" scripts="dist/board.js dist/timer.js"
   -- excerpts viewer: every excerpt of the open card in one scrollable place,
   -- images inline (they are usually screenshots of the source, and opening one
   -- per tab was exactly the friction this replaces)
+  -- Moving the open card: the board, the list and the place in it.
+  modal id="cardMoveOverlay" label=@card.move.open_label title=@card.move.open_label done=@board.actions.close doneid="cardMoveClose"
+    col gap="sm"
+      label for="moveBoard" @board.fields.board
+      selectfield id="moveBoard" title=@board.fields.board
+      label for="moveList" @board.fields.list
+      selectfield id="moveList" title=@board.fields.list
+      label for="movePos" @board.fields.position
+      selectfield id="movePos" title=@board.fields.position
+    row gap="sm" align="center" wrap
+      button small id="moveBtn" @board.actions.move
+    message id="cardMoveMessage"
+
   modal id="excerptsOverlay" label=@board.excerpts.title title=@board.excerpts.title variant="wide" done=@board.actions.close doneid="excerptsClose"
     mount id="excerptsBody" kind="excerpts"
 

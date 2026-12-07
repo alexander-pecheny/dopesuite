@@ -371,7 +371,7 @@ web/ts/                strict-TS ES-module sources; built by `just build-web` in
                        suggestWrap (<datalist> never opens on iOS Safari)
     carddetail.ts      the card kernel: open/close, the draft (carddraft.ts) and its
                        dirty gate, the three views (Просмотр / Поля / Текст) and the tools
-                       row, versions, alias, the move/copy dialog (over transfer.ts), read
+                       row, versions, alias, the clone and the move dialog (over transfer.ts), read
                        tracking. Its nodes come in as
                        a CardDetailUI record from board.ts (document remains for the
                        clipboard, execCommand and the page-wide keydown listeners), so it
@@ -447,10 +447,10 @@ web/ts/                strict-TS ES-module sources; built by `just build-web` in
                        this one (past its whole group, if it has one); createList is the
                        one create step, the board's add-list column calls it too
     movelist.ts        «Переместить список…» and «Клонировать список»: within the board a
-                       move is a plain re-rank; a copy or move to another board, and a clone
+                       move is a plain re-rank; a move to another board, and a clone
                        right after the list, go out as a Bundle and back through applyBundle,
-                       so a travelling list carries what an exported one does. The dialog's
-                       «Копировать» is for another board only: here that is the clone
+                       so a travelling list carries what an exported one does. Moving and
+                       cloning are kept apart: the dialog only moves
     importpack.ts      «Импорт»: the board's one file picker — sniffBundle tells an xy
                        archive from a question package, so the reader picks a file and
                        not a format. A package goes .4s/.zip/.docx to /api/import/parse, the returned 4s

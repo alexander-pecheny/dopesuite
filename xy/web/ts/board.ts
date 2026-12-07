@@ -626,12 +626,35 @@ function render(): void {
     const top = listScroll.get(b.dataset.listId);
     if (top != null) b.scrollTop = top;
   }
+  fitListTitles();
 }
 
-// A list title wraps inside its column, breaking inside a word when it has to
-// (a file name like belzima2026_pecheny has no spaces), and a long one is set
-// smaller, so it takes two lines rather than four.
-const LONG_LIST_TITLE = 24;
+// A list title has a fixed-height box (styles.css), so the first cards line
+// up across the board. fitListTitles sets a title the box cannot hold smaller,
+// a half pixel at a time, down to the floor; one still too long there ends in
+// an ellipsis, and its tooltip has the whole name.
+const TITLE_FIT_STEP_PX = 0.5;
+let fitQueued = false;
+function fitListTitles(): void {
+  if (fitQueued) return;
+  fitQueued = true;
+  requestAnimationFrame(() => {
+    fitQueued = false;
+    for (const t of kanban.querySelectorAll<HTMLElement>(".klist-title")) {
+      t.style.fontSize = "";
+      t.classList.remove("klist-title-clamped");
+      const floor = parseFloat(getComputedStyle(t).getPropertyValue("--klist-title-min")) || 0;
+      let size = parseFloat(getComputedStyle(t).fontSize);
+      while (t.scrollHeight > t.clientHeight && size - TITLE_FIT_STEP_PX >= floor) {
+        size -= TITLE_FIT_STEP_PX;
+        t.style.fontSize = size + "px";
+      }
+      if (t.scrollHeight > t.clientHeight + 1) t.classList.add("klist-title-clamped");
+    }
+  });
+}
+window.addEventListener("resize", fitListTitles);
+void document.fonts?.ready.then(fitListTitles);
 
 // breakable lets a line break after an underscore, a dot or a hyphen, where a
 // file-name title has its word boundaries.
@@ -678,7 +701,7 @@ function renderList(list: BoardList, precomputedNumbers?: Array<string | null>):
   previewBtn.addEventListener("click", () => { void previewList(list); });
   const cards = cardsOf(list.id);
   const headMain = el("div", { class: "klist-headmain" },
-    el("span", { class: "klist-title" + ((list.title || "").length > LONG_LIST_TITLE ? " klist-title-long" : "") }, ...breakable(list.title || S.board.list.untitled())));
+    el("span", { class: "klist-title", title: list.title || "" }, ...breakable(list.title || S.board.list.untitled())));
   // The numbers belong to the questions, not to the view: they are computed over
   // the WHOLE list and carried across, so a filtered tour reads 1, 4, 7.
   const allNumbers = precomputedNumbers || chgk4s.numberQuestionCards(cards);
@@ -1522,7 +1545,7 @@ const cardDetail = createCardDetail({
     commentsUnreadDot: byId("commentsUnreadDot"),
     contentUnreadDot: byId("contentUnreadDot"),
     copy: byId("cardCopy"),
-    copyBtn: byId("copyBtn"),
+    clone: byId("cardClone"),
     copyMsg: byId("cardCopyMsg"),
     del: byId("cardDelete"),
     desc: byId<HTMLTextAreaElement>("cardDesc"),
@@ -1559,7 +1582,8 @@ const cardDetail = createCardDetail({
       board: byId<HTMLSelectElement>("moveBoard"),
       btn: byId("moveBtn"),
       list: byId<HTMLSelectElement>("moveList"),
-      message: byId("moveMessage"),
+      message: byId("cardMoveMessage"),
+      open: byId("cardMoveOpen"),
       pos: byId<HTMLSelectElement>("movePos"),
     },
     listPreview: {

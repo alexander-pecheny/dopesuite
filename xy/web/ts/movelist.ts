@@ -1,10 +1,9 @@
-// movelist.ts — "Move list…" and "Clone list". Within the board a move is a
-// plain re-rank; a copy to another board, a move there, and a clone right after
-// the list itself go out as a Bundle and back in through applyBundle
-// (ADR-0014), so a list that travels carries what an exported one carries:
-// cards, labels, playings, comments, edit history and attachments. The dialog
-// copies only to another board: a copy on this one is the clone, which needs
-// no dialog. The destination board is chosen by its (decrypted) name and the
+// movelist.ts — "Move list…" and "Clone list", kept apart: a move relocates,
+// a clone copies right after the list. Within the board a move is a plain
+// re-rank; a move to another board and a clone go out as a Bundle and back in
+// through applyBundle (ADR-0014), so a list that travels carries what an
+// exported one carries: cards, labels, playings, comments, edit history and
+// attachments. The destination board is chosen by its (decrypted) name and the
 // insertion position among its lists is selectable.
 
 import S from "./i18nstrings.js";
@@ -131,32 +130,29 @@ export function createMoveListPanel(board: Board, transfer: Pick<Transfer, "load
     syncButtons();
   }
 
-  // syncButtons: both buttons wait for the destination and for a running
-  // copy, and Copy is for another board only.
+  // syncButtons: the button waits for the destination and for a running move.
   function syncButtons(): void {
-    const ready = listMoveCtx != null && !busy;
-    byId<HTMLButtonElement>("moveListMoveBtn").disabled = !ready;
-    byId<HTMLButtonElement>("moveListCopyBtn").disabled = !ready || listMoveCtx!.boardId === board.id;
+    byId<HTMLButtonElement>("moveListMoveBtn").disabled = listMoveCtx == null || busy;
   }
 
-  async function doMoveListCopy(remove: boolean): Promise<void> {
+  async function doMoveList(): Promise<void> {
     const src = listMoveSrc, ctx = listMoveCtx;
     if (!src || !ctx) return;
-    // A cross-board copy re-encrypts every card, comment and attachment — seconds
+    // A cross-board move re-encrypts every card, comment and attachment — seconds
     // during which the modal stays open; a second click used to start a second
     // copy and leave a duplicated list on the target board.
-    if (busy || (!remove && ctx.boardId === board.id)) return;
+    if (busy) return;
     busy = true;
     syncButtons();
     try {
-      await moveListCopyLocked(remove, src, ctx);
+      await moveListLocked(src, ctx);
     } finally {
       busy = false;
       syncButtons();
     }
   }
 
-  async function moveListCopyLocked(remove: boolean, src: BoardList, ctx: MoveCtx): Promise<void> {
+  async function moveListLocked(src: BoardList, ctx: MoveCtx): Promise<void> {
     const targetBid = ctx.boardId;
     const sameBoard = targetBid === board.id;
     const msg = byId("moveListMessage");
@@ -164,14 +160,14 @@ export function createMoveListPanel(board: Board, transfer: Pick<Transfer, "load
 
     // A grouped list must stay consecutive with its group, so reordering it on the
     // same board goes through "Manage lists" (which moves the whole group as
-    // a unit). Copying it, or moving it to another board, is still fine.
-    if (sameBoard && remove && src.groupId != null) {
+    // a unit). Moving it to another board is still fine.
+    if (sameBoard && src.groupId != null) {
       msg.textContent = S.board.movelist.grouped();
       return;
     }
 
     // Same-board move is just a re-rank (no re-encryption needed).
-    if (sameBoard && remove) {
+    if (sameBoard) {
       const rank = rankForSlot(ctx.lists, slot, src.id);
       src.rank = rank;
       board.setStatus("saving");
@@ -192,21 +188,18 @@ export function createMoveListPanel(board: Board, transfer: Pick<Transfer, "load
       // path a Transfer takes (ADR-0014) — the same code an archive arrives by.
       const bounds = slotBounds(ctx.lists, slot);
       await landList(board, src, ctx, bounds.prev, bounds.next, log);
-      if (remove) {
-        await jdelete(`/api/lists/${src.id}`);
-        board.state.lists = board.state.lists.filter((l) => l.id !== src.id);
-        board.state.cards = board.state.cards.filter((c) => c.listId !== src.id);
-      }
-      if (remove) await board.reload();
+      await jdelete(`/api/lists/${src.id}`);
+      board.state.lists = board.state.lists.filter((l) => l.id !== src.id);
+      board.state.cards = board.state.cards.filter((c) => c.listId !== src.id);
+      await board.reload();
       board.render();
-      msg.textContent = remove ? S.board.movelist.moved() : S.board.movelist.copied();
+      msg.textContent = S.board.movelist.moved();
       setTimeout(moveListModal.close, CLOSE_AFTER_SUCCESS_MS);
     } catch (err) { msg.textContent = errMsg(err); }
   }
 
   byId("moveListBoard").addEventListener("change", () => { void onMoveListBoardChange(); });
-  byId("moveListCopyBtn").addEventListener("click", () => { void doMoveListCopy(false); });
-  byId("moveListMoveBtn").addEventListener("click", () => { void doMoveListCopy(true); });
+  byId("moveListMoveBtn").addEventListener("click", () => { void doMoveList(); });
 
 
   return {
