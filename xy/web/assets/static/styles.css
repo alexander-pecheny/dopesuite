@@ -503,6 +503,9 @@
   line-height: calc(var(--klist-title-max) * 1.3);
 }
 .klist-headmain { flex: 1 1 auto; min-width: 0; }
+/* The buttons centre on the count's lowercase letters rather than on its
+   line box, which has room for capitals and descenders: about 3px lower. */
+.klist-head .kadd { position: relative; top: 3px; }
 .klist-count { font-size: var(--text-xs); line-height: 1.5; color: var(--muted); white-space: nowrap; }
 .kadd {
   border: none;
