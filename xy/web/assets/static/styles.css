@@ -137,6 +137,16 @@
 
 .sheet-frame { --scroll-fade-bg: var(--canvas); }
 
+/* iOS 26 blurs the top edge of an installed web app, about 40pt under the
+   status bar, and that band is our header. No property or meta tag turns it
+   off; WebKit is reported to paint an opaque, viewport-wide fixed box's own
+   colour there instead. So in the installed app the shell is that box. The
+   document never scrolls here (the shell clips), so nothing else changes. */
+@media (display-mode: standalone) {
+  html { background: var(--canvas); }
+  body.host { position: fixed; inset: 0; }
+}
+
 /* .btn-ghost now lives in the kit (core.css) — it is one of the core button
    kinds, not an xy invention, and it needs a fill there to read as a button. */
 .btn-small { min-height: var(--control-h-sm); padding: 0 var(--space-3); }
