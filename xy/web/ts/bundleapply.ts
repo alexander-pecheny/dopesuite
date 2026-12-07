@@ -34,8 +34,11 @@ const PROGRESS_EVERY_CARDS = 20;
 const { jpost, jput, jdelete, errMsg } = xyApp;
 const { keyBetween } = xyRank;
 
-// One import batch stays well under the server's per-request event cap.
+// One import batch stays well under the server's per-request event cap, and
+// under its 1 MiB body cap: an edit's event holds the question twice, so a
+// list with a long history passes a megabyte long before 400 events.
 const EVENT_CHUNK = 400;
+const EVENT_CHUNK_BYTES = 768 * 1024;
 
 // How many independent writes this apply keeps in flight. The write path is
 // latency-bound, not CPU- or server-bound: it costs one HTTP round trip per
@@ -242,15 +245,30 @@ export async function applyBundle(
       }
       return wire;
     };
-    for (let at = 0; at < ordered.length; at += EVENT_CHUNK) {
-      const chunk = ordered.slice(at, at + EVENT_CHUNK);
-      const wire = [];
-      for (const e of chunk) wire.push(await toWire(e));
+    const before = result.events;
+    let wire: Array<Record<string, unknown>> = [];
+    let bytes = 0;
+    const flush = async (): Promise<void> => {
       const res = (await jpost(`/api/boards/${boardId}/timeline/import`, { events: wire })) as { ids: Record<string, number> };
       for (const [src, id] of Object.entries(res.ids)) eventMap.set(Number(src), id);
-      result.events += chunk.length;
-      log(S.import.apply.history(what, String(Math.min(at + chunk.length, ordered.length)), String(ordered.length)));
+      result.events += wire.length;
+      log(S.import.apply.history(what, String(result.events - before), String(ordered.length)));
+      wire = [];
+      bytes = 0;
+    };
+    for (const e of ordered) {
+      let w = await toWire(e);
+      let size = JSON.stringify(w).length;
+      if (wire.length && (wire.length >= EVENT_CHUNK || bytes + size > EVENT_CHUNK_BYTES)) {
+        await flush();
+        // A reply whose parent went out in that batch now points at its new id.
+        w = await toWire(e);
+        size = JSON.stringify(w).length;
+      }
+      wire.push(w);
+      bytes += size;
     }
+    if (wire.length) await flush();
   }
 
   async function applyUnit(unit: BundleUnit): Promise<number> {

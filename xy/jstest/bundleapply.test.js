@@ -311,3 +311,20 @@ test("a bundle file from before v29 applies, and every write uses the new names"
   const meta = JSON.parse(calls.find((c) => c[0] === "FETCH")[2].get("meta"));
   assert.equal(await xyCrypto.decField(dk, meta.filename), "р.png");
 });
+
+test("a long edit history goes out in batches the server's 1 MiB body cap accepts, replies still threaded", async () => {
+  reset();
+  const question = "Вопрос ".repeat(400); // ~2.8 KB, before and after
+  const timeline = [];
+  for (let i = 0; i < 300; i++) {
+    timeline.push({ id: 100 + i, card_id: 10, session_id: null, type: "desc_edit", author: "аня", created_at: "2026-03-01T00:00:00Z", edited_at: null, is_excerpt: false, reply_to_id: null, payload: JSON.stringify({ before: question, after: question + i }) });
+  }
+  timeline.push({ id: 1000, card_id: 10, session_id: null, type: "comment", author: "аня", created_at: "2026-03-02T00:00:00Z", edited_at: null, is_excerpt: false, reply_to_id: 100, payload: "ответ" });
+  await applyBundle(bundle({ timeline }), { boardId: 900, dk, append: null }, noBytes, quiet);
+  const batches = posts("/timeline/import");
+  assert.ok(batches.length > 1, "more than one batch");
+  for (const b of batches) assert.ok(JSON.stringify(b[2]).length < 1 << 20, "every batch under the cap");
+  assert.equal(batches.reduce((n, b) => n + b[2].events.length, 0), 301);
+  const reply = batches.flatMap((b) => b[2].events).find((e) => e.src_id === 1000);
+  assert.ok(reply.reply_to_id != null || reply.reply_to_src_id === 100, "the reply finds its parent");
+});
