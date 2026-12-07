@@ -489,3 +489,30 @@ on conflict(user_id, card_id) do update set
   updated_at = excluded.updated_at`, uid, now, bid)
 	return err
 }
+
+// markCopiedRead marks the history just imported onto the cards read for every
+// member of the board. It is a copy of history someone already had in front of
+// them (a cloned list, a card copied across boards, an archive), not news: a
+// copy used to light every comment in it up as unread for everyone but its
+// author. The cards are fresh copies, so every event on them is imported.
+func markCopiedRead(ctx context.Context, tx *sql.Tx, bid int64, cards map[int64]bool) error {
+	now := rfc3339(time.Now())
+	for cardID := range cards {
+		if _, err := tx.ExecContext(ctx, `
+insert into card_reads(user_id, card_id, content_read_id, comment_read_id, updated_at)
+select m.user_id, e.card_id,
+  coalesce(max(case when not `+sqlCommentBucket+` then e.id end), 0),
+  coalesce(max(case when `+sqlCommentBucket+` then e.id end), 0),
+  ?
+from timeline_events e join board_members m on m.board_id = ?
+where e.card_id = ?
+group by m.user_id, e.card_id
+on conflict(user_id, card_id) do update set
+  content_read_id = max(content_read_id, excluded.content_read_id),
+  comment_read_id = max(comment_read_id, excluded.comment_read_id),
+  updated_at = excluded.updated_at`, now, bid, cardID); err != nil {
+			return err
+		}
+	}
+	return nil
+}

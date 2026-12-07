@@ -274,6 +274,7 @@ export const RU: Strings = {
       aliasLabel: () => "Алиас",
       aliasPlaceholder: () => "короткое имя карточки — показывается в списке вместо текста",
       attachmentsLabel: () => "Вложения",
+      commentsTitle: (n: string) => `Комментариев: ${n}`,
       compress: () => " сжать (WebP)",
       copy4sLabel: () => "Скопировать",
       copy4sTitle: () => "Скопировать текст в формате 4s",

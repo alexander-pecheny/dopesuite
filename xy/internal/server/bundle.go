@@ -280,7 +280,7 @@ select id from users where coalesce(nullif(username, ''), telegram_username) = ?
 				newID[e.SrcID] = id
 			}
 		}
-		return nil
+		return markCopiedRead(ctx, tx, bid, okCard)
 	})
 	if handleErr(w, err) {
 		return

@@ -119,7 +119,7 @@ titleNode.after(importButton);
 // members roster boardmembers.js merges onto it.
 type LiveState = BoardState & MembersState;
 
-const state: LiveState = { role: "editor", name: "", lists: [], groups: [], cards: [], labels: [], fonts: [], sessions: [], cardLabels: [], cardSessions: [], tourTesters: [], tourDeclarations: [], members: [], memberNames: {}, me: null, unread: {}, sizes: { ...xySizes.DEFAULT }, defaultAuthor: "", cardTitle: "question", feedDefault: "all", timezone: "", announceCities: null, sessionTitleMode: "", votes: [], ratingToken: "" };
+const state: LiveState = { role: "editor", name: "", lists: [], groups: [], cards: [], labels: [], fonts: [], sessions: [], cardLabels: [], cardSessions: [], tourTesters: [], tourDeclarations: [], members: [], memberNames: {}, me: null, unread: {}, commentCounts: {}, sizes: { ...xySizes.DEFAULT }, defaultAuthor: "", cardTitle: "question", feedDefault: "all", timezone: "", announceCities: null, sessionTitleMode: "", votes: [], ratingToken: "" };
 let dk: DataKey | null = null;
 // Whether that key came out of the cache rather than off the unlock overlay —
 // the Passphrase Check's one question (passcheck.ts).
@@ -297,16 +297,27 @@ function unreadDotFor(u: { mentions?: boolean }, extra: string): HTMLElement {
   return el("span", { class: "unread-dot " + extra + mention, title });
 }
 
-// refreshCardUnreadDot updates a single kanban card's dot in place (cheaper
-// than a full render() and doesn't disturb drag state).
-function refreshCardUnreadDot(cardId: number): void {
+// cardCorner is a card's top-right corner: its unread dot and its comment
+// count, side by side. Null when it has neither.
+function cardCorner(cardId: number): HTMLElement | null {
+  const u = state.unread[cardId];
+  const n = state.commentCounts[cardId] || 0;
+  const dot = u && (u.content || u.comments);
+  if (!dot && !n) return null;
+  const corner = el("span", { class: "kcard-corner" });
+  if (dot) corner.append(unreadDotFor(u, "kcard-unread"));
+  if (n) corner.append(el("span", { class: "kcard-comments", title: S.board.card.commentsTitle(String(n)) }, ...iconed("message-circle", String(n))));
+  return corner;
+}
+
+// refreshCardCorner redraws one kanban card's corner in place (cheaper than a
+// full render() and doesn't disturb drag state).
+function refreshCardCorner(cardId: number): void {
   const node = kanban.querySelector(`.kcard[data-card-id="${cardId}"]`);
   if (!node) return;
-  const u = state.unread[cardId];
-  const wantDot = !!(u && (u.content || u.comments));
-  const existing = node.querySelector(".kcard-unread");
-  if (existing) existing.remove();
-  if (wantDot) node.append(unreadDotFor(u, "unread-dot-corner kcard-unread"));
+  node.querySelector(".kcard-corner")?.remove();
+  const corner = cardCorner(cardId);
+  if (corner) node.prepend(corner);
 }
 
 
@@ -615,18 +626,23 @@ function render(): void {
     const top = listScroll.get(b.dataset.listId);
     if (top != null) b.scrollTop = top;
   }
-  listNames.measure();
 }
 
-// A list title is one line in a column of fixed width: a long one used to widen
-// the column itself. The ones that overflow fade at the right edge and float
-// their full title on hover (nameoverflow.ts).
-const listNames = createNameOverflow({
-  root: kanban,
-  item: ".klist-headmain",
-  name: ".klist-title",
-  truncatedClass: "klist-head-truncated",
-});
+// A list title wraps inside its column, breaking inside a word when it has to
+// (a file name like belzima2026_pecheny has no spaces), and a long one is set
+// smaller, so it takes two lines rather than four.
+const LONG_LIST_TITLE = 24;
+
+// breakable lets a line break after an underscore, a dot or a hyphen, where a
+// file-name title has its word boundaries.
+function breakable(text: string): Array<string | HTMLElement> {
+  const out: Array<string | HTMLElement> = [];
+  for (const part of text.split(/(?<=[_.\-])/)) {
+    if (out.length) out.push(el("wbr"));
+    out.push(part);
+  }
+  return out;
+}
 
 function renderList(list: BoardList, precomputedNumbers?: Array<string | null>): HTMLElement {
   const col = el("div", { class: "klist", draggable: "true", dataset: { listId: list.id } });
@@ -662,7 +678,7 @@ function renderList(list: BoardList, precomputedNumbers?: Array<string | null>):
   previewBtn.addEventListener("click", () => { void previewList(list); });
   const cards = cardsOf(list.id);
   const headMain = el("div", { class: "klist-headmain" },
-    el("span", { class: "klist-title", text: list.title || S.board.list.untitled() }));
+    el("span", { class: "klist-title" + ((list.title || "").length > LONG_LIST_TITLE ? " klist-title-long" : "") }, ...breakable(list.title || S.board.list.untitled())));
   // The numbers belong to the questions, not to the view: they are computed over
   // the WHOLE list and carried across, so a filtered tour reads 1, 4, 7.
   const allNumbers = precomputedNumbers || chgk4s.numberQuestionCards(cards);
@@ -1067,8 +1083,8 @@ function renderCard(card: BoardCard, number?: string | null): HTMLElement {
   if (card.kind === KIND.appeal) labelRow.prepend(...appealBadges(card));
   if (labelRow.children.length) node.append(labelRow);
   node.append(renderCardTitle(card, number));
-  const u = state.unread[card.id];
-  if (u && (u.content || u.comments)) node.append(unreadDotFor(u, "unread-dot-corner kcard-unread"));
+  const corner = cardCorner(card.id);
+  if (corner) node.prepend(corner);
   node.addEventListener("dragstart", (e) => {
     e.stopPropagation();
     e.dataTransfer?.setData("text/xy-card", String(card.id));
@@ -1567,7 +1583,7 @@ const cardDetail = createCardDetail({
   attachments,
   onOpenCard: (id) => { if (id != null) testDwell.opened(id); else testDwell.closed(); },
   popupMenu,
-  readMarkers: { refreshCardUnreadDot, renderNotifBadge },
+  readMarkers: { refreshCardUnreadDot: refreshCardCorner, renderNotifBadge },
   timeline: {
     load: (cardId) => timeline.load(cardId),
     events: () => timeline.events(),
@@ -1580,6 +1596,13 @@ const cardDetail = createCardDetail({
   },
 });
 timeline = createTimeline({
+  // The open card's feed is the freshest count of its comments there is.
+  onComments: (cardId, n) => {
+    if ((state.commentCounts[cardId] || 0) === n) return;
+    if (n) state.commentCounts[cardId] = n;
+    else delete state.commentCounts[cardId];
+    refreshCardCorner(cardId);
+  },
   ui: {
     timeline: byId("timeline"),
     cardMessage: byId("cardMessage"),

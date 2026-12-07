@@ -166,6 +166,8 @@ export interface BoardState {
   tourTesters: TourTester[];
   tourDeclarations: TourDeclaration[];
   unread: Record<string, UnreadFlags>;
+  // Each card's live comments, by card id; a card with none is absent.
+  commentCounts: Record<string, number>;
   sizes: Sizes;
   defaultAuthor: string;
   cardTitle: string;
@@ -199,6 +201,7 @@ export interface Snapshot {
   feed_default?: string;
   card_labels?: Array<{ card_id: number; label_id: number; session_id?: number | null }>;
   unread?: Record<string, UnreadFlags>;
+  comment_counts?: Record<string, number>;
   lists?: Array<{ id: number; type: string; rank: string; group_id?: number | null; title: string; comment_first?: boolean; handout_page?: string | null; meta?: string | null }>;
   groups?: Array<{ id: number; name: string; comment_first?: boolean; handout_page?: string | null }>;
   cards?: Array<{
@@ -345,6 +348,7 @@ export async function decryptSnapshot(
       names: parseDeclaration(await crypto.decField(key, d.names)),
     }))),
     unread: snap.unread || {},
+    commentCounts: snap.comment_counts || {},
     sizes: xySizes.sanitize(snap.sizes),
     defaultAuthor: snap.default_author || "",
     cardTitle: snap.card_title || "question",

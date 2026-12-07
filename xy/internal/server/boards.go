@@ -238,6 +238,10 @@ type boardSnapshot struct {
 	// sessions. A tour with a row here ignores its tour_testers rows.
 	TourDeclarations []tourDeclarationDTO `json:"tour_declarations"`
 	Unread           map[string]unreadDTO `json:"unread"`
+	// CommentCounts is each card's live comments, the number its corner shows;
+	// a card with none is left out. Sent whole with every snapshot, a delta
+	// too, like Unread: a comment does not move its card's rev.
+	CommentCounts map[string]int `json:"comment_counts"`
 	// Sizes is the CALLER's display layout ({boardW,listW,cardLines}) — a per-user,
 	// all-boards preference (users.sizes, plaintext JSON; see schema v9), delivered
 	// here alongside the snapshot's other caller-specific fields (role, unread) so
@@ -300,7 +304,7 @@ func (s *server) handleGetBoard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	since := rev.deltaBase(r.URL.Query())
-	snap := boardSnapshot{Rev: rev.rev, ID: bid, Role: role, Lists: []listDTO{}, Groups: []groupDTO{}, Cards: []cardDTO{}, Labels: []labelDTO{}, Fonts: []fontFamilyDTO{}, Sessions: []sessionDTO{}, CardLabels: []cardLabelDTO{}, CardSessions: []cardSessionDTO{}, TourTesters: []tourTesterDTO{}, TourDeclarations: []tourDeclarationDTO{}, Unread: map[string]unreadDTO{}}
+	snap := boardSnapshot{Rev: rev.rev, ID: bid, Role: role, Lists: []listDTO{}, Groups: []groupDTO{}, Cards: []cardDTO{}, Labels: []labelDTO{}, Fonts: []fontFamilyDTO{}, Sessions: []sessionDTO{}, CardLabels: []cardLabelDTO{}, CardSessions: []cardSessionDTO{}, TourTesters: []tourTesterDTO{}, TourDeclarations: []tourDeclarationDTO{}, Unread: map[string]unreadDTO{}, CommentCounts: map[string]int{}}
 
 	var name sql.NullString
 	var token []byte
@@ -489,6 +493,26 @@ group by e.card_id`, uid, uid, uid, uid, bid)
 		}
 	}
 	if err := unreadRows.Err(); handleErr(w, err) {
+		return
+	}
+	countRows, err := q.QueryContext(ctx, `
+select e.card_id, count(*) from timeline_events e
+join cards c on c.id = e.card_id and c.deleted_at is null
+where e.board_id = ? and e.type = 'comment' and e.deleted_at is null
+group by e.card_id`, bid)
+	if handleErr(w, err) {
+		return
+	}
+	defer countRows.Close()
+	for countRows.Next() {
+		var cardID int64
+		var n int
+		if err := countRows.Scan(&cardID, &n); handleErr(w, err) {
+			return
+		}
+		snap.CommentCounts[idstr.Format(cardID)] = n
+	}
+	if err := countRows.Err(); handleErr(w, err) {
 		return
 	}
 	// A card someone else made or moved is unread content too (unread.go).

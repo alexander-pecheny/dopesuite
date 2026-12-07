@@ -485,21 +485,14 @@
 }
 .klist.dragging { opacity: 0.5; }
 .klist-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); padding: var(--space-1) var(--space-2); }
-/* One line, clipped with no ellipsis; board.js flags the heads whose title
-   overflows, which turns on the right-edge fade and the hover popover with the
-   full title (dope's fade+popover — the mask is on the text, so it survives
-   whatever fill the column has). */
+/* The whole title, wrapped, breaking inside a word only when a word alone
+   is wider than the column; board.ts sets a long one smaller. */
 .klist-title {
   font-weight: var(--fw-semibold);
   min-width: 0;
-  overflow: hidden;
-  text-overflow: clip;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
-.klist-head-truncated .klist-title {
-  -webkit-mask-image: linear-gradient(to right, var(--paper) calc(100% - var(--inline-fade-width)), transparent);
-  mask-image: linear-gradient(to right, var(--paper) calc(100% - var(--inline-fade-width)), transparent);
-}
+.klist-title-long { font-size: var(--text-sm); }
 /* title + question count share a text BASELINE (centring would drop the smaller
    count's baseline below the title's), and the count wraps to its own line when
    a long title leaves it no room; the ⋯ menu stays pinned top-right. */
@@ -518,7 +511,7 @@
    inherit their color via currentColor — the reason they replaced the emoji */
 .kcards { display: flex; flex-direction: column; gap: var(--space-2); overflow-y: auto; min-height: var(--space-6); padding: var(--space-1); }
 .kcard {
-  position: relative; /* anchors .kcard-unread */
+  position: relative; /* anchors .kcard-corner */
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
   background: var(--kanban-card);
@@ -1220,6 +1213,7 @@
   .board-main, .board-page .board-main { padding: var(--space-2) var(--space-2); }
   .klist { flex-basis: 86vw; max-width: 320px; }
   .klist-title { font-size: var(--text-sm); }
+  .klist-title-long { font-size: var(--text-xs); }
   .kcard { padding: var(--space-1) var(--space-2); }
   /* phones already densify to 12px; a smaller user-chosen card font still wins */
   .kcard-title { font-size: min(var(--kcard-font), var(--text-xs)); }
@@ -1973,6 +1967,29 @@ body {
 }
 .kcard-versions .ico-lead,
 .kcard-votes .ico-lead { margin-right: 0; }
+
+/* A card's top-right corner: the unread dot, then the comment count. The
+   first row under it keeps clear of it. */
+.kcard-corner {
+  position: absolute;
+  top: var(--space-1-5);
+  right: var(--space-1-5);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  line-height: 1;
+}
+.kcard-corner + .kcard-labels,
+.kcard-corner + .kcard-title { padding-right: 2.5rem; }
+.kcard-comments {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.kcard-comments .ico { --ico-size: 12px; stroke-width: 1.5; }
+.kcard-comments .ico-lead { margin-right: 0; }
 
 /* «Видели»: derived from the sessions a card is tagged with, stored nowhere.
    A head row of controls over a column of names — one person per line, which is

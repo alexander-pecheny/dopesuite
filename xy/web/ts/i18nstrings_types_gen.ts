@@ -273,6 +273,7 @@ export type Strings = {
       aliasLabel: () => string;
       aliasPlaceholder: () => string;
       attachmentsLabel: () => string;
+      commentsTitle: (n: string) => string;
       compress: () => string;
       copy4sLabel: () => string;
       copy4sTitle: () => string;

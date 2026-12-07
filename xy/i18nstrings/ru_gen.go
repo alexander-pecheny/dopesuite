@@ -340,6 +340,7 @@ var RU = Strings{
 				return "короткое имя карточки — показывается в списке вместо текста"
 			},
 			AttachmentsLabel:    func() string { return "Вложения" },
+			CommentsTitle:       func(n string) string { return fmt.Sprintf("Комментариев: %s", n) },
 			Compress:            func() string { return " сжать (WebP)" },
 			Copy4sLabel:         func() string { return "Скопировать" },
 			Copy4sTitle:         func() string { return "Скопировать текст в формате 4s" },

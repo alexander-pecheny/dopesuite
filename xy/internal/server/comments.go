@@ -525,7 +525,7 @@ func (s *server) handleImportEvents(w http.ResponseWriter, r *http.Request) {
 				newID[c.SrcID] = id
 			}
 		}
-		return nil
+		return markCopiedRead(ctx, tx, bid, map[int64]bool{cardID: true})
 	})
 	if handleErr(w, err) {
 		return

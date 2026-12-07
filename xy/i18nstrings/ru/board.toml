@@ -165,6 +165,8 @@ move_label = "Переместить / копировать"
 handout_title = "Раздаточный материал"
 # Versions badge on a kanban card: tooltip.
 versions_title = 'Версий: {{.n}}'
+# Comment count in a kanban card's top-right corner: tooltip.
+comments_title = 'Комментариев: {{.n}}'
 # Test-flask tooltip on a kanban card: "Тест: <name>" then, when verdicts
 # exist, the mid fragment followed by the comma-joined verdict names.
 test_lead = "Тест {{.n}}: "

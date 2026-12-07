@@ -168,6 +168,8 @@ export interface TimelineDeps {
   // ...and the board's chance to mark the card itself with that session, so
   // the ⋯ menu invariant (a tag is one of the CARD's tests) holds.
   onTestComment?(cardId: number, sessionId: number): void;
+  // The open card's live comments, counted each time its feed loads.
+  onComments?(cardId: number, n: number): void;
   attachments: {
     url(att: AttachmentLike): Promise<string>;
     download(att: AttachmentLike, name: string): Promise<void>;
@@ -631,6 +633,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         }).filter((r) => r.emoji),
         state().me?.user_id ?? null);
       renderExcerptCount();
+      deps.onComments?.(cardId, events.filter((e) => e.type === "comment" && !e.deleted).length);
     }
     // Newest first: events are oldest→newest (by id); show them reversed.
     const frag = document.createDocumentFragment();

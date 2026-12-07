@@ -299,3 +299,52 @@ func TestImportedAuthorIsNamedWithoutMembership(t *testing.T) {
 		t.Fatalf("unmatched author should stay unattributed, got id=%v name=%v", e.AuthorID, e.AuthorUsername)
 	}
 }
+
+// A copied comment is old news: the importer's board shows it read, and
+// counted on its card.
+func TestImportedHistoryArrivesReadAndCounted(t *testing.T) {
+	ts, srv := newTestServer(t)
+	owner := registerUser(t, srv, ts, 772101, "cloner")
+	registerUser(t, srv, ts, 772102, "commenter")
+	resp := owner.do("POST", "/api/boards", map[string]string{
+		"name": "clone", "kdf_salt": enc("s"), "kdf_params": "{}", "wrapped_key": enc("w"), "verify_token": enc("v"),
+	})
+	mustStatus(t, resp, 200)
+	var b struct {
+		ID int64 `json:"id"`
+	}
+	owner.decode(resp, &b)
+	board := itoa(b.ID)
+	resp = owner.do("POST", "/api/boards/"+board+"/lists", map[string]string{"title": enc("l"), "rank": "m"})
+	mustStatus(t, resp, 200)
+	var list struct {
+		ID int64 `json:"id"`
+	}
+	owner.decode(resp, &list)
+	resp = owner.do("POST", "/api/lists/"+itoa(list.ID)+"/cards", map[string]string{"description": enc("d"), "rank": "m"})
+	mustStatus(t, resp, 200)
+	var card struct {
+		ID int64 `json:"id"`
+	}
+	owner.decode(resp, &card)
+	resp = owner.do("POST", "/api/boards/"+board+"/timeline/import", map[string]any{"events": []map[string]any{
+		{"src_id": 1, "card_id": card.ID, "type": "comment", "author_username": "commenter", "created_at": "2026-01-01T10:00:00Z", "payload": enc("раз")},
+		{"src_id": 2, "card_id": card.ID, "type": "comment", "author_username": "commenter", "created_at": "2026-01-01T11:00:00Z", "payload": enc("два")},
+		{"src_id": 3, "card_id": card.ID, "type": "desc_edit", "author_username": "commenter", "created_at": "2026-01-01T12:00:00Z", "payload": enc("{}")},
+	}})
+	mustStatus(t, resp, 200)
+
+	resp = owner.do("GET", "/api/boards/"+board, nil)
+	mustStatus(t, resp, 200)
+	var snap struct {
+		Unread        map[string]unreadDTO `json:"unread"`
+		CommentCounts map[string]int       `json:"comment_counts"`
+	}
+	owner.decode(resp, &snap)
+	if u, ok := snap.Unread[itoa(card.ID)]; ok && (u.Comments || u.Content) {
+		t.Fatalf("copied history arrived unread: %+v", u)
+	}
+	if n := snap.CommentCounts[itoa(card.ID)]; n != 2 {
+		t.Fatalf("comment count %d, want 2", n)
+	}
+}
