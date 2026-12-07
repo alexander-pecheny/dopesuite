@@ -27,17 +27,23 @@ export async function createList(board: Board, title: string, type: string, rank
   return list;
 }
 
-// rankNextTo is the rank of a new ungrouped list beside `anchor`. A list in a
-// group is passed by the whole group, before or after it, because a group's
-// members stay consecutive. Null when the anchor is gone.
-function rankNextTo(lists: readonly BoardList[], anchor: BoardList, before: boolean): string | null {
+// slotNextTo is the ranks a new ungrouped list beside `anchor` goes between.
+// A list in a group is passed by the whole group, before or after it, because
+// a group's members stay consecutive. Null when the anchor is gone.
+export function slotNextTo(lists: readonly BoardList[], anchor: BoardList, before: boolean): { prev: string | null; next: string | null } | null {
   const units = unitsOf([...lists].sort(byRank));
   const i = units.findIndex((u) => u.lists.some((l) => l.id === anchor.id));
   if (i < 0) return null;
   const lo = before ? units[i - 1] : units[i];
   const hi = before ? units[i] : units[i + 1];
-  const prev = lo ? lo.lists[lo.lists.length - 1].rank : null;
-  const next = hi ? hi.lists[0].rank : null;
+  return { prev: lo ? lo.lists[lo.lists.length - 1].rank : null, next: hi ? hi.lists[0].rank : null };
+}
+
+// rankNextTo is the rank of a new ungrouped list beside `anchor` (slotNextTo).
+function rankNextTo(lists: readonly BoardList[], anchor: BoardList, before: boolean): string | null {
+  const slot = slotNextTo(lists, anchor, before);
+  if (!slot) return null;
+  const { prev, next } = slot;
   // Two lists can share a rank (two clients appending at once), and keyBetween
   // refuses an empty gap; then the new list goes right after `prev`.
   try { return keyBetween(prev, next); } catch { return keyBetween(prev, null); }

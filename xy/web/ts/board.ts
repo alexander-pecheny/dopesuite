@@ -5,7 +5,7 @@ import { modal } from "./modal.js";
 import { type Board, boardMenu, createPanelShell, listMenu, listNumbers, listScope, type ListScope, openPanel, type Panel, registerPanel } from "./panels.js";
 import { createRewrites } from "./rewrites.js";
 import { createReplacePanel } from "./replace.js";
-import { createMoveListPanel } from "./movelist.js";
+import { createCloneListPanel, createMoveListPanel } from "./movelist.js";
 import { createListsManage, unitsOf } from "./listsmanage.js";
 import { createAddListPanel, createList } from "./addlist.js";
 import { progress } from "./chgk/themes.js";
@@ -1543,6 +1543,7 @@ const cardDetail = createCardDetail({
       board: byId<HTMLSelectElement>("moveBoard"),
       btn: byId("moveBtn"),
       list: byId<HTMLSelectElement>("moveList"),
+      message: byId("moveMessage"),
       pos: byId<HTMLSelectElement>("movePos"),
     },
     listPreview: {
@@ -1854,6 +1855,7 @@ registerPanel(
   questions({ id: "list-settings", menu: "list", icon: "settings", label: S.board.list.settings(), open: (s) => openListSettings(s.list) }),
   appealsPanels.settings,
   createMoveListPanel(board, transfer),
+  createCloneListPanel(board, transfer),
   { id: "delete-list", menu: "list", icon: "trash-2", label: S.board.delete.listLabel(), open: (s) => { void deleteList(s.list); } },
 );
 // Board-level actions live in the burger (☰) menu — sharing (rarely opened) and

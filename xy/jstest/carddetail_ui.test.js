@@ -9,7 +9,7 @@ const ids = ["cardOverlay", "cardDetailTitle", "cardKind", "cardLink", "cardCopy
   "cardAlias", "cardAddVersion", "cardAddSlot", "cardVersions", "cardInsStress", "cardTypo", "cardTo4s", "cardEditTools", "cardViewTabs", "cardViewText", "cardViewPreview",
   "cardViewFields", "cardFields", "cardDesc", "cardDescLabel", "cardCopy4s", "cardPreviewScreen", "cardPreviewBody", "copyBtn", "contentUnreadDot", "commentsUnreadDot",
   "timeline", "cardTabPreview", "cardTabFields", "cardTabText", "dirtyOverlay", "dirtyMessage", "dirtySave", "dirtyDiscard", "dirtyCancel",
-  "moveBoard", "moveList", "movePos", "moveBtn", "previewOverlay", "previewBody"];
+  "moveBoard", "moveList", "movePos", "moveBtn", "moveMessage", "previewOverlay", "previewBody"];
 const p = installDOM(ids);
 for (const id of ["cardOverlay", "dirtyOverlay", "previewOverlay"]) p.node(id).hidden = true;
 globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => [], text: async () => "[]", headers: { get: () => null } });
@@ -33,7 +33,7 @@ function ui() {
     previewScreen: n("cardPreviewScreen"), previewBody: n("cardPreviewBody"), copyBtn: n("copyBtn"), contentUnreadDot: n("contentUnreadDot"), commentsUnreadDot: n("commentsUnreadDot"),
     timeline: n("timeline"), tabs: { preview: n("cardTabPreview"), fields: n("cardTabFields"), text: n("cardTabText") },
     dirty: { overlay: n("dirtyOverlay"), message: n("dirtyMessage"), save: n("dirtySave"), discard: n("dirtyDiscard"), cancel: n("dirtyCancel") },
-    move: { board: n("moveBoard"), list: n("moveList"), pos: n("movePos"), btn: n("moveBtn") },
+    move: { board: n("moveBoard"), list: n("moveList"), pos: n("movePos"), btn: n("moveBtn"), message: n("moveMessage") },
     listPreview: { overlay: n("previewOverlay"), body: n("previewBody") },
   };
 }

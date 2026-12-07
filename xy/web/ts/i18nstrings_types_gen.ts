@@ -733,8 +733,11 @@ export type Strings = {
       roleOwner: () => string;
     };
     movelist: {
+      cloneFailed: (reason: string) => string;
+      cloneLabel: () => string;
+      cloneOffline: () => string;
+      cloneTitle: (title: string) => string;
       copied: () => string;
-      copying: () => string;
       grouped: () => string;
       loading: () => string;
       menuLabel: () => string;
@@ -1009,8 +1012,12 @@ export type Strings = {
       noLists: () => string;
       offline: () => string;
       position: (n: string) => string;
-      reencrypting: () => string;
+      removeFailed: (reason: string) => string;
       saving: () => string;
+      stepCard: () => string;
+      stepExtras: () => string;
+      stepLabels: () => string;
+      stepRemove: () => string;
       toEnd: () => string;
       untitledList: () => string;
     };

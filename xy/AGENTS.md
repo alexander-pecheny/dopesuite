@@ -446,9 +446,11 @@ web/ts/                strict-TS ES-module sources; built by `just build-web` in
     addlist.ts         «Добавить список» in a list's ⋯: a new list right after or before
                        this one (past its whole group, if it has one); createList is the
                        one create step, the board's add-list column calls it too
-    movelist.ts        «Переместить список…»: within the board a move is a plain re-rank;
-                       everything else goes out as a Bundle and back through applyBundle,
-                       so a travelling list carries what an exported one does
+    movelist.ts        «Переместить список…» and «Клонировать список»: within the board a
+                       move is a plain re-rank; a copy or move to another board, and a clone
+                       right after the list, go out as a Bundle and back through applyBundle,
+                       so a travelling list carries what an exported one does. The dialog's
+                       «Копировать» is for another board only: here that is the clone
     importpack.ts      «Импорт»: the board's one file picker — sniffBundle tells an xy
                        archive from a question package, so the reader picks a file and
                        not a format. A package goes .4s/.zip/.docx to /api/import/parse, the returned 4s

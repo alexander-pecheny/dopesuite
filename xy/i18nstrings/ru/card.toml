@@ -156,10 +156,18 @@ to_end = "в конец"
 position = 'позиция {{.n}}'
 # Offline gate: only an intra-board move works offline.
 offline = "Копирование и перенос между досками доступны только онлайн."
-# Progress line on the message line while an intra-board move is written.
+# Progress line under the buttons while an intra-board move is written.
 saving = "Сохранение…"
-# Progress line while a cross-board transfer re-encrypts.
-reencrypting = "Перешифровка…"
+# Progress lines under the buttons while a copy or a cross-board move runs,
+# one per step: the card itself, its labels and tests, its comments and
+# attachments, and, for a move, taking it off this board.
+step_card = "Копирование карточки…"
+step_labels = "Метки и тесты…"
+step_extras = "Комментарии и вложения…"
+step_remove = "Удаление с этой доски…"
+# A cross-board move whose copy landed but whose original could not be
+# deleted: the card is now on both boards.
+remove_failed = 'Карточка скопирована, но не удалена с этой доски: {{.reason}}'
 # Success line of a move.
 moved = "Перемещено."
 # Success line of a copy.

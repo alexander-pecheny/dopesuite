@@ -50,3 +50,16 @@ test("a move within the board is a re-rank through the outbox and closes the dia
   assert.equal(board.renders, 1);
   assert.equal(p.node("moveListOverlay").hidden, true);
 });
+
+test("«Копировать» copies to another board only: on this one that is «Клонировать список»", async () => {
+  p.node("moveListOverlay").hidden = true;
+  panel.open({ list: board.state.lists[0], grouped: false, group: null, lists: [], cards: [], title: "Тур 1" });
+  await settle();
+  assert.equal(p.node("moveListCopyBtn").disabled, true);
+  assert.equal(p.node("moveListMoveBtn").disabled, false);
+  p.node("moveListBoard").value = "8";
+  p.node("moveListBoard").fire("change");
+  await settle();
+  assert.equal(p.node("moveListCopyBtn").disabled, false);
+  assert.equal(p.node("moveListMoveBtn").disabled, false);
+});

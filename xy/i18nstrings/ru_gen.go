@@ -950,8 +950,15 @@ var RU = Strings{
 			RoleOwner:       func() string { return "владелец" },
 		},
 		Movelist: BoardMovelistStrings{
-			Copied:  func() string { return "Скопировано." },
-			Copying: func() string { return "Копирование…" },
+			CloneFailed: func(reason string) string {
+				return fmt.Sprintf("Не удалось клонировать список: %s", reason)
+			},
+			CloneLabel: func() string { return "Клонировать список" },
+			CloneOffline: func() string {
+				return "Клонирование списка доступно только онлайн."
+			},
+			CloneTitle: func(title string) string { return fmt.Sprintf("%s (копия)", title) },
+			Copied:     func() string { return "Скопировано." },
 			Grouped: func() string {
 				return "Список входит в группу — измените порядок через «Управление списками»."
 			},
@@ -1289,9 +1296,15 @@ var RU = Strings{
 			Offline: func() string {
 				return "Копирование и перенос между досками доступны только онлайн."
 			},
-			Position:     func(n string) string { return fmt.Sprintf("позиция %s", n) },
-			Reencrypting: func() string { return "Перешифровка…" },
+			Position: func(n string) string { return fmt.Sprintf("позиция %s", n) },
+			RemoveFailed: func(reason string) string {
+				return fmt.Sprintf("Карточка скопирована, но не удалена с этой доски: %s", reason)
+			},
 			Saving:       func() string { return "Сохранение…" },
+			StepCard:     func() string { return "Копирование карточки…" },
+			StepExtras:   func() string { return "Комментарии и вложения…" },
+			StepLabels:   func() string { return "Метки и тесты…" },
+			StepRemove:   func() string { return "Удаление с этой доски…" },
 			ToEnd:        func() string { return "в конец" },
 			UntitledList: func() string { return "(без названия)" },
 		},

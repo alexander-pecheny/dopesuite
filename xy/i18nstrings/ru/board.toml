@@ -556,11 +556,16 @@ position = 'позиция {{.n}}'
 grouped = "Список входит в группу — измените порядок через «Управление списками»."
 # Copying a list, and any cross-board move, needs the server.
 offline = "Копирование и перенос между досками доступны только онлайн."
-# The two long steps, and the two endings.
-copying = "Копирование…"
+# The long step, and the two endings.
 reencrypting = "Перешифровка…"
 moved = "Перемещено."
 copied = "Скопировано."
+# The ⋯ row that copies a list right after itself, the copy's title
+# ({{.title}} is the original's), and how a failed clone is reported.
+clone_label = "Клонировать список"
+clone_title = '{{.title}} (копия)'
+clone_offline = "Клонирование списка доступно только онлайн."
+clone_failed = 'Не удалось клонировать список: {{.reason}}'
 
 [filter]
 # Title of the label-filter dialog, and the ☰ row when the filter is on

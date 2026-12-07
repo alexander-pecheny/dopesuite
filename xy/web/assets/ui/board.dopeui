@@ -191,8 +191,9 @@ page title=@board.page.title kind="board" scripts="dist/board.js dist/timer.js"
       selectfield id="moveList" title=@board.fields.list grow
       selectfield id="movePos" title=@board.fields.position grow
     row gap="sm" align="center" wrap
-      button small id="copyBtn" @board.actions.copy
       button small id="moveBtn" @board.actions.move
+      button small id="copyBtn" @board.actions.copy
+    message id="moveMessage"
 
     label @board.card.feed_label (unreaddot id="commentsUnreadDot" title=@board.unread.comments)
     -- the composer comes first: during a test a comment is what the reader came
@@ -554,8 +555,8 @@ page title=@board.page.title kind="board" scripts="dist/board.js dist/timer.js"
       label for="moveListPos" @board.fields.position
       selectfield id="moveListPos" title=@board.fields.position
     row gap="sm" align="center" wrap
-      button small id="moveListCopyBtn" @board.actions.copy
       button small id="moveListMoveBtn" @board.actions.move
+      button small id="moveListCopyBtn" @board.actions.copy
     message id="moveListMessage"
 
   modal id="filterOverlay" label=@board.filter.title title=@board.filter.title done=@board.actions.done doneid="filterClose"

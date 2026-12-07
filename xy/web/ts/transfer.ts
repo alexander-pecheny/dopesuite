@@ -26,7 +26,7 @@ import type { OpBody } from "./store.js";
 import type { CardEvent } from "./timeline.js";
 import type { CardDetailState, MoveCtx, MutationVerbs } from "./carddetail.js";
 
-const { fetchJSON, jpost, jput, jdelete } = xyApp;
+const { fetchJSON, jpost, jput, jdelete, errMsg } = xyApp;
 const { keyBetween } = xyRank;
 
 interface MoveBoardItem { id: number; name?: string }
@@ -60,7 +60,7 @@ export interface Transfer {
   copyCardExtras(srcCardId: number, targetDk: DataKey, newCardId: number, fontsTo?: FontsTarget): Promise<void>;
   reconcileLabels(srcCardId: number, targetBid: number, targetDk: DataKey, ctx: MoveCtx): Promise<Array<{ label_id: number; session_id: number | null }>>;
   reconcilePlayings(srcCardId: number, targetBid: number, targetDk: DataKey, ctx: MoveCtx): Promise<number[]>;
-  transferCard(card: BoardCard, targetListId: number, ctx: MoveCtx, remove: boolean, rank?: string): Promise<number>;
+  transferCard(card: BoardCard, targetListId: number, ctx: MoveCtx, remove: boolean, rank?: string, step?: (line: string) => void): Promise<number>;
 }
 
 export function createTransfer(deps: TransferDeps): Transfer {
@@ -311,7 +311,8 @@ export function createTransfer(deps: TransferDeps): Transfer {
   // exactly like doing them one at a time, only without the clicking.
   // It appends to ctx.cardsByList as it goes, so a run of cards keeps its order
   // in the destination instead of piling onto one rank.
-  async function transferCard(card: BoardCard, targetListId: number, ctx: MoveCtx, remove: boolean, rank?: string): Promise<number> {
+  // `step`, when given, hears each long step as it starts.
+  async function transferCard(card: BoardCard, targetListId: number, ctx: MoveCtx, remove: boolean, rank?: string, step: (line: string) => void = () => {}): Promise<number> {
     const sameBoard = ctx.boardId === boardId;
     const listCards = ctx.cardsByList.get(targetListId) || [];
     rank ??= keyBetween(listCards.length ? listCards[listCards.length - 1].rank : null, null);
@@ -322,9 +323,11 @@ export function createTransfer(deps: TransferDeps): Transfer {
       card.rank = rank;
     } else if (sameBoard) {
       const dk = mustDK();
+      step(S.card.move.stepCard());
       const res = (await jpost(`/api/lists/${targetListId}/cards`, await cardCopyBody(card, rank, dk))) as { id: number };
       newId = res.id;
       st().cards.push({ id: res.id, listId: targetListId, kind: card.kind, rank, desc: card.desc, handoutMeta: card.handoutMeta || null, alias: card.alias || null, seen: card.seen || null, createdAt: nowStamp() });
+      step(S.card.move.stepLabels());
       const own = st().cardLabels.filter((a) => a.cardId === card.id);
       const plays = st().cardSessions.filter((p) => p.cardId === card.id).map((p) => p.sessionId);
       if (plays.length) {
@@ -335,18 +338,24 @@ export function createTransfer(deps: TransferDeps): Transfer {
         await jput(`/api/cards/${res.id}/labels`, { labels: own.map((a) => ({ label_id: a.labelId, session_id: a.sessionId })) });
         st().cardLabels.push(...own.map((a) => ({ ...a, cardId: res.id })));
       }
+      step(S.card.move.stepExtras());
       await copyCardExtras(card.id, dk, res.id);
     } else {
       const tdk = ctx.dk;
+      step(S.card.move.stepCard());
       const res = (await jpost(`/api/lists/${targetListId}/cards`, await cardCopyBody(card, rank, tdk))) as { id: number };
       newId = res.id;
+      step(S.card.move.stepLabels());
       const plays = await reconcilePlayings(card.id, ctx.boardId, tdk, ctx);
       if (plays.length) await jput(`/api/cards/${res.id}/sessions`, { session_ids: plays });
       const assignments = await reconcileLabels(card.id, ctx.boardId, tdk, ctx);
       if (assignments.length) await jput(`/api/cards/${res.id}/labels`, { labels: assignments });
+      step(S.card.move.stepExtras());
       await copyCardExtras(card.id, tdk, res.id, { boardId: ctx.boardId, has: ctx.fontHashes });
       if (remove) {
-        await jdelete(`/api/cards/${card.id}`);
+        step(S.card.move.stepRemove());
+        try { await jdelete(`/api/cards/${card.id}`); }
+        catch (err) { throw new Error(S.card.move.removeFailed(errMsg(err))); }
         const s = st();
         s.cards = s.cards.filter((c) => c.id !== card.id);
       }

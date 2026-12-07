@@ -205,6 +205,7 @@ export interface CardDetailUI {
     board: HTMLSelectElement;
     btn: HTMLElement;
     list: HTMLSelectElement;
+    message: HTMLElement;
     pos: HTMLSelectElement;
   };
   listPreview: {
@@ -1392,6 +1393,7 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     cardAliasEl.value = openAlias || "";
     cardDescEl.value = xyVersions.versionBody(card.desc, 0);
     cardMessageEl.textContent = "";
+    ui.move.message.textContent = "";
     cardKindEl.value = card.kind || KIND.question;
     cardKindEl.hidden = isPreamble() || isAppeal();
     const appeal = isAppeal() ? parseAppeal(card.desc) : null;
@@ -1535,6 +1537,15 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
   // the destination list + position are selectable. ----
 
   let moveCtx: MoveCtx | null = null;
+  // A transfer under way. A cross-board one takes seconds, and every click
+  // during them used to start another copy.
+  let moving = false;
+
+  function setMoving(on: boolean): void {
+    moving = on;
+    (ui.move.btn as HTMLButtonElement).disabled = on;
+    (ui.copyBtn as HTMLButtonElement).disabled = on;
+  }
 
 
 
@@ -1585,11 +1596,11 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
 
   async function doMoveCopy(remove: boolean): Promise<void> {
     const card = state().cards.find((c) => c.id === openCardId);
-    if (!card || !moveCtx) return;
+    if (moving || !card || !moveCtx) return;
     const targetBid = moveCtx.boardId;
     const targetListId = Number(moveListSel.value);
     if (!targetListId) return;
-    const msg = cardMessageEl;
+    const msg = ui.move.message;
     const listCards = moveCtx.cardsByList.get(targetListId) || [];
     const sameBoard = targetBid === boardId;
     const rank = rankForSlot(listCards, movePosSel.value, sameBoard && remove ? card.id : undefined);
@@ -1598,14 +1609,16 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     // and re-encrypts, so it's online-only.
     const intraBoardMove = sameBoard && remove;
     if (!intraBoardMove && !xySync.requireOnline(S.card.move.offline(), msg)) return;
-    msg.textContent = sameBoard ? S.card.move.saving() : S.card.move.reencrypting();
+    msg.textContent = S.card.move.saving();
+    setMoving(true);
     try {
-      await transfer.transferCard(card, targetListId, moveCtx, remove, rank);
+      await transfer.transferCard(card, targetListId, moveCtx, remove, rank, (line) => { msg.textContent = line; });
+      msg.textContent = remove ? S.card.move.moved() : S.card.move.copied();
       if (!sameBoard && remove) dismissCard();
       deps.render();
       if (intraBoardMove) { await populateMoveBoards(); } // refresh positions
-      msg.textContent = remove ? S.card.move.moved() : S.card.move.copied();
     } catch (err) { msg.textContent = errMsg(err); }
+    finally { setMoving(false); }
   }
 
   moveBoardSel.addEventListener("change", () => { void onMoveBoardChange(); });
