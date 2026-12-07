@@ -1960,13 +1960,14 @@ body {
    buttons: the kit's crumb keeps room under the line for descenders, and
    centring the taller box lifts the letters. */
 @media (max-width: 640px) {
-  .crumbs { padding-top: 6px; }
+  .crumbs > .crumb { position: relative; top: 3px; }
 }
 /* an import button right after the page's crumb; the crumb must not grow and push it to the far end */
 .crumb-current:has(+ .crumb-action) { flex-grow: 0; }
 .crumb-action { flex: 0 0 auto; align-self: center; font-size: var(--text-sm); }
 @media (max-width: 640px) {
-  .crumb-action { padding: 0 var(--space-2); }
+  /* icon-only here, so it wears the same face as the header's other icon buttons */
+  .crumb-action.btn-ghost { width: 30px; height: 30px; padding: 0; justify-content: center; border: 1px solid var(--action-border); background: var(--action-bg); color: var(--text); }
   .crumb-action-label { display: none; }
   .crumb-action .ico-lead { margin-right: 0; }
 }
