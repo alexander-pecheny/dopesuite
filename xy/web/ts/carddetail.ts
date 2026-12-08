@@ -1517,7 +1517,9 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     const maxId = (pred: (e: CardEvent) => boolean): number => events.filter(pred).reduce((m, e) => (e.id > m ? e.id : m), 0);
     const contentReadId = content ? maxId((e) => !inCommentBucket(e)) : 0;
     const commentReadId = comments ? maxId(inCommentBucket) : 0;
-    if (!contentReadId && !commentReadId) return;
+    // A card only made or moved has no content event to point at, yet reading
+    // its content must still reach the server: that is what reads the move.
+    if (!content && !commentReadId) return;
     try {
       await jpost(`/api/cards/${cardId}/read`, { content_read_id: contentReadId, comment_read_id: commentReadId });
     } catch (_) { return; }
