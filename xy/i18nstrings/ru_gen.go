@@ -919,6 +919,19 @@ var RU = Strings{
 			RoleEditor:      func() string { return "редактор" },
 			RoleOwner:       func() string { return "владелец" },
 		},
+		Missing: BoardMissingStrings{
+			Answer:       func() string { return "О" },
+			AnswerName:   func() string { return "ответ" },
+			Authors:      func() string { return "А" },
+			AuthorsName:  func() string { return "автор" },
+			Comment:      func() string { return "К" },
+			CommentName:  func() string { return "комментарий" },
+			Question:     func() string { return "В" },
+			QuestionName: func() string { return "вопрос" },
+			Sources:      func() string { return "И" },
+			SourcesName:  func() string { return "источник" },
+			Title:        func(fields string) string { return fmt.Sprintf("Не заполнено: %s", fields) },
+		},
 		Movelist: BoardMovelistStrings{
 			CloneFailed: func(reason string) string {
 				return fmt.Sprintf("Не удалось клонировать список: %s", reason)

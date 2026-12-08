@@ -581,6 +581,26 @@
   margin-bottom: var(--space-1);
   --chip-h: 14px;
 }
+/* A strut as tall as the numbered flask, so the row's first line has one height
+   whatever is on it, and the corner can be centred on it. */
+.kcard-labels::before {
+  content: "";
+  height: var(--kcard-row-h);
+  margin-right: calc(-1 * var(--space-1));
+}
+.kcard { --kcard-row-h: 20px; }
+/* The red chip naming a question's empty fields, a letter each. */
+.kcard-missing {
+  height: var(--chip-h);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--label-red);
+  color: var(--label-red-ink);
+  font-size: var(--text-2xs);
+  font-weight: var(--fw-bold);
+  line-height: var(--chip-h);
+  letter-spacing: 0.08em;
+}
 /* A card that isn't a question isn't a tile: no fill, so the list shows through
    and the eye can tell scaffolding (headings, meta) from the questions. */
 .kcard-heading, .kcard-battle { background: transparent; padding-bottom: var(--space-1); }
@@ -1237,6 +1257,7 @@
   .kcard-title { font-size: min(var(--kcard-font), var(--text-xs)); }
   /* keep the label pills off the card's top edge */
   .kcard-labels { margin-top: var(--space-1); }
+  .kcard-corner:has(+ .kcard-title) { top: var(--space-1); font-size: min(var(--kcard-font), var(--text-xs)); }
   .card-detail { --card-pad-y: var(--space-4); --card-pad-x: var(--space-3); }
   .preview-head { padding: var(--space-3) var(--space-4); }
   .preview-body { padding: var(--space-4) var(--space-4); font-size: var(--text-sm); }
@@ -1924,7 +1945,9 @@ body {
 /* The numbered flask stands taller than the row's chips: at --chip-h its round
    body is 9px across, and two digits inside that are a smudge. */
 .kcard-test, .kcard-test-icon:has(.kcard-flask) { height: auto; }
-.kcard-test-icon .kcard-flask { --ico-size: 20px; }
+.kcard-test-icon .kcard-flask { --ico-size: var(--kcard-row-h); transform: rotate(20deg); }
+/* Tilted, the round flask stops reading as a medal; its number stays upright. */
+.kcard-flask text { transform-box: fill-box; transform-origin: center; transform: rotate(-20deg); }
 .kcard-flask text {
   stroke: none;
   font-size: 10.5px;
@@ -1998,13 +2021,15 @@ body {
    first row under it keeps clear of it. */
 .kcard-corner {
   position: absolute;
-  top: var(--space-1-5);
-  right: var(--space-1-5);
+  top: var(--space-2);
+  right: var(--space-2);
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  line-height: 1;
+  height: var(--kcard-row-h);
 }
+/* With no label row, the corner sits on the title's first line instead. */
+.kcard-corner:has(+ .kcard-title) { font-size: var(--kcard-font); height: 1lh; }
 .kcard-corner + .kcard-labels,
 .kcard-corner + .kcard-title { padding-right: 2.5rem; }
 .kcard-comments {

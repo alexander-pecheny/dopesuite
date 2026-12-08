@@ -1007,3 +1007,17 @@ offline = "Шрифты загружаются и удаляются тольк�
 replace = 'На доске уже есть шрифт «{{.name}}». Заменить его новыми файлами? Картинки, набранные им, перевёрстаются, и строки в них могут перенестись иначе.'
 # The person declined the replacement.
 not_replaced = 'Шрифт «{{.name}}» оставлен как был'
+
+[missing]
+# The red chip on a question card naming its empty fields, one letter each.
+question = "В"
+answer = "О"
+sources = "И"
+authors = "А"
+comment = "К"
+question_name = "вопрос"
+answer_name = "ответ"
+sources_name = "источник"
+authors_name = "автор"
+comment_name = "комментарий"
+title = 'Не заполнено: {{.fields}}'

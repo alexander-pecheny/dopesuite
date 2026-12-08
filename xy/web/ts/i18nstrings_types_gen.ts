@@ -722,6 +722,19 @@ export type Strings = {
       roleEditor: () => string;
       roleOwner: () => string;
     };
+    missing: {
+      answer: () => string;
+      answerName: () => string;
+      authors: () => string;
+      authorsName: () => string;
+      comment: () => string;
+      commentName: () => string;
+      question: () => string;
+      questionName: () => string;
+      sources: () => string;
+      sourcesName: () => string;
+      title: (fields: string) => string;
+    };
     movelist: {
       cloneFailed: (reason: string) => string;
       cloneLabel: () => string;
