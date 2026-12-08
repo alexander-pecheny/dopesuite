@@ -994,14 +994,31 @@ const VERDICT_DOTS = 6;
 // apart. The round flask is the one whose body holds two digits.
 const SVG_NS = "http://www.w3.org/2000/svg";
 
+// The flask leans so it stops reading as a medal, and is shifted so its round
+// body, not its box, sits at the centre the row aligns on; the number is drawn
+// upright at that centre. Units are lucide's 24-unit box.
+const FLASK_TILT_DEG = 20;
+const ICON_MID = 12;
+const FLASK_BODY_Y = 15;
+const FLASK_DIGIT_PX = 10.5;
+// Noto Sans digits stand this share of an em above the baseline.
+const DIGIT_HEIGHT_EM = 0.714;
+
 function flaskIcon(color: string, n: number): SVGSVGElement {
   const svg = icon("flask-round");
   svg.classList.add("kcard-flask");
   svg.querySelector("path")?.setAttribute("fill", "currentColor");
   svg.style.color = labelFill(color);
+  const tilt = (FLASK_TILT_DEG * Math.PI) / 180;
+  const drop = FLASK_BODY_Y - ICON_MID;
+  const g = document.createElementNS(SVG_NS, "g");
+  g.setAttribute("transform", `translate(${drop * Math.sin(tilt)} ${-drop * Math.cos(tilt)}) rotate(${FLASK_TILT_DEG} ${ICON_MID} ${ICON_MID})`);
+  g.append(...svg.childNodes);
+  svg.append(g);
   const num = document.createElementNS(SVG_NS, "text");
-  num.setAttribute("x", "12");
-  num.setAttribute("y", "15");
+  num.setAttribute("x", String(ICON_MID));
+  num.setAttribute("y", String(ICON_MID + (DIGIT_HEIGHT_EM * FLASK_DIGIT_PX) / 2));
+  num.setAttribute("font-size", String(FLASK_DIGIT_PX));
   num.setAttribute("fill", labelInk(color) || "var(--kanban-card)");
   num.textContent = String(n);
   svg.append(num);

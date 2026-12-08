@@ -544,7 +544,8 @@
    pair is still the only thing that works cross-browser; `line-clamp` is the
    standard alias, harmless where unsupported. */
 .kcard-title {
-  font-size: var(--kcard-font);
+  font-size: var(--kcard-title-font);
+  line-height: var(--kcard-title-lh);
   white-space: pre-wrap;
   word-break: break-word;
   display: -webkit-box;
@@ -588,7 +589,9 @@
   height: var(--kcard-row-h);
   margin-right: calc(-1 * var(--space-1));
 }
-.kcard { --kcard-row-h: 20px; }
+/* The title's size and an explicit line height (not "normal", which Safari
+   and Chrome size differently), shared with the corner that centres on it. */
+.kcard { --kcard-row-h: 20px; --kcard-title-font: var(--kcard-font); --kcard-title-lh: 1.36; }
 /* The line above a question's preview naming its empty fields. */
 .card-missing {
   padding: var(--space-1) var(--space-2);
@@ -1261,12 +1264,11 @@
   .board-main, .board-page .board-main { padding: var(--space-2) var(--space-2); }
   .klist { flex-basis: 86vw; max-width: 320px; }
   .klist { --klist-title-max: var(--text-sm); --klist-title-min: var(--text-xs-tight); }
-  .kcard { padding: var(--space-1) var(--space-2); }
   /* phones already densify to 12px; a smaller user-chosen card font still wins */
-  .kcard-title { font-size: min(var(--kcard-font), var(--text-xs)); }
+  .kcard { padding: var(--space-1) var(--space-2); --kcard-title-font: min(var(--kcard-font), var(--text-xs)); }
   /* keep the label pills off the card's top edge */
   .kcard-labels { margin-top: var(--space-1); }
-  .kcard-corner:has(+ .kcard-title) { top: var(--space-1); font-size: min(var(--kcard-font), var(--text-xs)); }
+  .kcard-corner:has(+ .kcard-title) { top: var(--space-1); }
   .card-detail { --card-pad-y: var(--space-4); --card-pad-x: var(--space-3); }
   .preview-head { padding: var(--space-3) var(--space-4); }
   .preview-body { padding: var(--space-4) var(--space-4); font-size: var(--text-sm); }
@@ -1958,16 +1960,12 @@ body {
 /* The numbered flask stands taller than the row's chips: at --chip-h its round
    body is 9px across, and two digits inside that are a smudge. */
 .kcard-test, .kcard-test-icon:has(.kcard-flask) { height: auto; }
-.kcard-test-icon .kcard-flask { --ico-size: var(--kcard-row-h); transform: rotate(20deg); }
-/* Tilted, the round flask stops reading as a medal; its number stays upright. */
-.kcard-flask text { transform-box: fill-box; transform-origin: center; transform: rotate(-20deg); }
+.kcard-test-icon .kcard-flask { --ico-size: var(--kcard-row-h); overflow: visible; }
 .kcard-flask text {
   stroke: none;
-  font-size: 10.5px;
   font-weight: var(--fw-bold);
   font-variant-numeric: tabular-nums;
   text-anchor: middle;
-  dominant-baseline: central;
 }
 /* Verdicts past the first, beside the flask: a braille cell — fill a column of
    three top-down, then start the next one. Six is the cell's capacity, and the
@@ -2042,7 +2040,7 @@ body {
   height: var(--kcard-row-h);
 }
 /* With no label row, the corner sits on the title's first line instead. */
-.kcard-corner:has(+ .kcard-title) { font-size: var(--kcard-font); height: 1lh; }
+.kcard-corner:has(+ .kcard-title) { font-size: var(--kcard-title-font); line-height: var(--kcard-title-lh); height: 1lh; }
 .kcard-corner + .kcard-labels,
 .kcard-corner + .kcard-title { padding-right: 2.5rem; }
 .kcard-comments {
