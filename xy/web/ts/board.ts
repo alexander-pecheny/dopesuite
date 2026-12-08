@@ -978,58 +978,21 @@ function labelDot(color: string, title: string): HTMLElement {
 function missingChip(card: BoardCard): HTMLElement | null {
   const gaps = missingFields(card.kind, xyVersions.versionBody(card.desc, 0));
   if (!gaps.length) return null;
-  return el("span", { class: "kcard-missing", title: missingTitle(gaps), text: gaps.map((g) => g.letter).join("") });
+  return el("span", { class: "kcard-chip kcard-missing", title: missingTitle(gaps), text: gaps.map((g) => g.letter).join("") });
 }
 
-// ---- the test flask ----
-// A playing is a SOLID flask, in one colour: the first verdict recorded at that
-// test, or --muted when the testers recorded nothing — «tested, nobody said
-// anything». It used to be an outline with the verdicts poured in as liquid,
-// which needed three inks inside 14 pixels and read as a grey smudge.
-// Verdicts past the first hang beside it as a braille-like grid of discs (see
-// .kcard-verdicts), so the flask keeps one colour however many were recorded.
+// ---- the test chip ----
+// A playing is a chip with the test's number, so two tests on one card can be
+// told apart. Its colour is the first verdict recorded at that test, or --muted
+// when the testers recorded nothing. Verdicts past the first hang beside it as
+// a braille-like grid of discs (see .kcard-verdicts).
 const VERDICT_DOTS = 6;
 
-// The flask carries the test's number, so two tests on one card can be told
-// apart. The round flask is the one whose body holds two digits.
-const SVG_NS = "http://www.w3.org/2000/svg";
-
-// The flask leans so it stops reading as a medal. The whole tilted drawing,
-// neck included, is centred and sized like the row's other
-// marks (--kcard-flask-size). The number is drawn upright on the body's centre.
-// Units are lucide's 24-unit box; the body is a circle of radius 7 at (12, 15).
-const FLASK_TILT_DEG = 20;
-const ICON_MID = 12;
-const FLASK_BODY_Y = 15;
-const FLASK_BODY_R = 7;
-const FLASK_NECK_TOP = 2;
-const FLASK_CAP_HALF = 3.5;
-const FLASK_STROKE_HALF = 1;
-const FLASK_DIGIT_PX = 10.5;
-// Noto Sans digits stand this share of an em above the baseline.
-const DIGIT_HEIGHT_EM = 0.714;
-
-function flaskIcon(color: string, n: number): SVGSVGElement {
-  const svg = icon("flask-round");
-  svg.classList.add("kcard-flask");
-  svg.querySelector("path")?.setAttribute("fill", "currentColor");
-  svg.style.color = labelFill(color);
-  const tilt = (FLASK_TILT_DEG * Math.PI) / 180;
-  const top = FLASK_BODY_Y - (FLASK_CAP_HALF * Math.sin(tilt) + (FLASK_BODY_Y - FLASK_NECK_TOP) * Math.cos(tilt) + FLASK_STROKE_HALF);
-  const bottom = FLASK_BODY_Y + FLASK_BODY_R + FLASK_STROKE_HALF;
-  const shift = ICON_MID - (top + bottom) / 2;
-  const g = document.createElementNS(SVG_NS, "g");
-  g.setAttribute("transform", `translate(0 ${shift}) rotate(${FLASK_TILT_DEG} ${ICON_MID} ${FLASK_BODY_Y})`);
-  g.append(...svg.childNodes);
-  svg.append(g);
-  const num = document.createElementNS(SVG_NS, "text");
-  num.setAttribute("x", String(ICON_MID));
-  num.setAttribute("y", String(FLASK_BODY_Y + shift + (DIGIT_HEIGHT_EM * FLASK_DIGIT_PX) / 2));
-  num.setAttribute("font-size", String(FLASK_DIGIT_PX));
-  num.setAttribute("fill", labelInk(color) || "var(--kanban-card)");
-  num.textContent = String(n);
-  svg.append(num);
-  return svg;
+function testChip(color: string, n: number): HTMLElement {
+  const chip = el("span", { class: "kcard-chip", text: String(n) });
+  chip.style.background = labelFill(color);
+  chip.style.color = labelInk(color) || "var(--kanban-card)";
+  return chip;
 }
 
 let testNumbers = new Map<number, number>();
@@ -1120,7 +1083,7 @@ function renderCard(card: BoardCard, number?: string | null): HTMLElement {
   // card detail, where it can say WHICH test it came from.
   const own = assignmentsOf(card.id, null).map((a) => labelById(a.labelId)).filter((l): l is BoardLabel => !!l);
   for (const lbl of own.sort(byColour)) labelRow.append(labelDot(lbl.color, lbl.name));
-  // One flask per test the question was played at, coloured by the verdicts
+  // One chip per test the question was played at, coloured by the verdicts
   // recorded there. The colours are the only signal now, so the tooltip names
   // them — it used to live on the individual dots. They run oldest test first.
   const num = (sid: number): number => testNumbers.get(sid) || 0;
@@ -1132,8 +1095,7 @@ function renderCard(card: BoardCard, number?: string | null): HTMLElement {
     const n = num(sid);
     const title = S.board.card.testLead(String(n)) + sessionName(sid) +
       (verdicts.length ? S.board.card.testMid() + verdicts.map((l) => l.name).join(", ") : "");
-    const test = el("span", { class: "kcard-test", title },
-      el("span", { class: "kcard-test-icon" }, flaskIcon(verdicts[0]?.color || "", n)));
+    const test = el("span", { class: "kcard-test", title }, testChip(verdicts[0]?.color || "", n));
     // The rest of the verdicts, as many as the grid holds; the tooltip above
     // still names every one of them.
     if (verdicts.length > 1) {
@@ -1147,7 +1109,7 @@ function renderCard(card: BoardCard, number?: string | null): HTMLElement {
     }
     labelRow.append(test);
   }
-  // People who saw it outside any test (#90) have no flask to show them, so
+  // People who saw it outside any test (#90) have no test chip to show them, so
   // they get a badge of their own in the same slot.
   const byHand = parseCardSeen(card.seen).extra;
   if (byHand.length) {

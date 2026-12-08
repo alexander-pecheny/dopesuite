@@ -566,11 +566,11 @@
 }
 /* auto/directive question number reads as scaffolding, not content */
 .kcard-num { color: var(--muted); }
-/* Every unit on this row is exactly --chip-h tall — a bare label, a lone flask,
+/* Every unit on this row is exactly --chip-h tall — a bare label, a lone test chip,
    a test group with three verdicts in it. Widths differ and must: a test group
    holds however many verdicts it holds. Heights differing is what read as
    broken, and it happened by default — the row is a flex line, so `stretch`
-   grew the bare flask to match the tallest item while the labels, having an
+   grew the bare test to match the tallest item while the labels, having an
    explicit height, stayed short and hung off the top.
    --chip-h is the badge's own size, so a badge fills its chip instead of
    overflowing it. */
@@ -588,23 +588,23 @@
    rest as margin; an appeal's badge keeps its own height. */
 .kcard .kcard-labels > * { box-sizing: border-box; height: var(--kcard-row-h); }
 .kcard .kcard-labels > .kcard-label,
-.kcard .kcard-labels > .kcard-missing {
+.kcard .kcard-labels > .kcard-chip {
   height: var(--kcard-mark-h);
   margin-block: calc((var(--kcard-row-h) - var(--kcard-mark-h)) / 2);
 }
 .kcard .kcard-labels > .badge { height: auto; }
 /* The title's size and an explicit line height (not "normal", which Safari
    and Chrome size differently), shared with the corner that centres on it. */
-.kcard { --kcard-row-h: 20px; --kcard-title-font: var(--kcard-font); --kcard-title-lh: 1.36; }
+.kcard { --kcard-row-h: 13px; --kcard-title-font: var(--kcard-font); --kcard-title-lh: 1.36; }
 /* Every mark on the row, and the comment bubble, shows exactly this much ink.
    An icon's size is worked out from how much of lucide's 24-unit box its
    drawing fills, outline included: 20 units drawn plus a 1.5 stroke for most,
-   18 plus 1.5 for the person, and the tilted flask 22.41 (flaskIcon). */
+   18 plus 1.5 for the person. The row is as tall as the marks, so the card's
+   padding is all the space above them. */
 .kcard {
   --kcard-mark-h: 13px;
   --kcard-ico-20: calc(var(--kcard-mark-h) * 24 / 21.5);
   --kcard-ico-18: calc(var(--kcard-mark-h) * 24 / 19.5);
-  --kcard-flask-size: calc(var(--kcard-mark-h) * 24 / 22.41);
 }
 /* The line above a question's preview naming its empty fields. */
 .card-missing {
@@ -615,12 +615,13 @@
   font-size: var(--text-sm);
   font-weight: var(--fw-semibold);
 }
-/* The red chip naming a question's empty fields, a letter each. */
-.kcard-missing {
+/* A chip on the card row: a test's number, or the red one naming a question's
+   empty fields, a letter each. */
+.kcard-missing { background: var(--label-red); color: var(--label-red-ink); }
+.kcard-chip {
   padding: 0 var(--space-1);
   border-radius: var(--radius-sm);
-  background: var(--label-red);
-  color: var(--label-red-ink);
+  font-variant-numeric: tabular-nums;
   font-size: var(--text-2xs);
   font-weight: var(--fw-bold);
   line-height: var(--kcard-mark-h);
@@ -690,9 +691,6 @@
 /* labels */
 /* A label on a card is a DISC of its own colour — no glyph. A card badge
    renders at ~14px, where flat colour is the only thing that survives.
-   It is drawn a few pixels under --chip-h: a filled circle packs more ink than
-   an outlined glass of the same height, and at the row's own height it
-   out-weighed every flask beside it.
    No rim, and none is needed: every colour the picker offers clears 3:1 against
    the card of the theme it is drawn in, because the theme picks the rung (see
    the --label-* block at the top of this file). Contrast is a property of the
@@ -1938,48 +1936,24 @@ body {
 .sess-invite-lines { flex: 1 1 18rem; display: flex; flex-direction: column; gap: var(--space-1); }
 .sess-invite-lines .sess-invite { flex: none; }
 
-/* A test on a board card: the flask alone when the testers recorded nothing,
-   the flask plus their verdicts' colours in a thin border when they did. Inside
-   the group the verdicts are DOTS, not pills — a card can carry several tests,
+/* A test on a board card: its number chip, and beside it the colours of the
+   verdicts past the first as DOTS, not pills — a card can carry several tests,
    and pills there ate the row. */
-/* border-box, so the border and padding come OUT of --chip-h rather than adding
-   to it — that is what used to make a test group 16px beside a 12px label. */
 .kcard-test {
   display: inline-flex;
   align-items: center;
   box-sizing: border-box;
   height: var(--chip-h);
   /* Tighter than the row's own gap, so a test's verdict dots read as hanging off
-     the flask to their left rather than the flask to their right. */
+     the chip to their left rather than the chip to their right. */
   gap: 1px;
 }
-/* The flask is SOLID and single-coloured — the first verdict recorded at that
-   test, or --muted when there is none. Outline plus poured-in liquid needed
-   three inks inside 14 pixels and arrived as a smudge. Fill and stroke are both
-   currentColor, so the glyph is one silhouette. */
-.kcard-test-icon {
-  display: inline-flex;
-  align-items: center;
-  height: var(--chip-h);
-  color: var(--muted);
-}
-.kcard-test-icon .ico { --ico-size: var(--kcard-ico-18); stroke-width: 1.5; }
-/* lucide's flask is a narrow shape in a square box, so it sits ~2px further from
-   its neighbours on each side than a label dot does — the row's gap plus that
-   whitespace. Pull the box onto the ink, so a row of flasks is spaced like a row
-   of dots and a flask's own verdict dots sit where the gap above puts them. */
-.kcard-test .ico { margin: 0 -2px; }
-/* The numbered flask stands taller than the row's chips: at --chip-h its round
-   body is 9px across, and two digits inside that are a smudge. */
-.kcard-test, .kcard-test-icon:has(.kcard-flask) { height: auto; }
-.kcard-test-icon .kcard-flask { --ico-size: var(--kcard-flask-size); overflow: visible; stroke-width: 2; }
-.kcard-flask text {
-  stroke: none;
-  font-weight: var(--fw-bold);
-  font-variant-numeric: tabular-nums;
-  text-anchor: middle;
-}
-/* Verdicts past the first, beside the flask: a braille cell — fill a column of
+/* The person icon for people who saw a question outside any test. lucide's
+   drawing sits ~2px inside its box on each side; the margin pulls the box onto
+   the ink so it is spaced like its neighbours. */
+.kcard-test-icon { display: inline-flex; align-items: center; color: var(--muted); }
+.kcard-test-icon .ico { --ico-size: var(--kcard-ico-18); stroke-width: 1.5; margin: 0 -2px; }
+/* Verdicts past the first, beside the chip: a braille cell — fill a column of
    three top-down, then start the next one. Six is the cell's capacity, and the
    test's tooltip names every verdict regardless. Column wrap rather than a grid
    so the block is only as tall as the dots it holds: an explicit 3-row grid
