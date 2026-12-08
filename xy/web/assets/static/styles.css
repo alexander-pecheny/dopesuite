@@ -582,13 +582,19 @@
   margin-bottom: var(--space-1);
   --chip-h: 14px;
 }
-/* A strut as tall as the numbered flask, so the row's first line has one height
-   whatever is on it, and the corner can be centred on it. */
-.kcard-labels::before {
-  content: "";
-  height: var(--kcard-row-h);
-  margin-right: calc(-1 * var(--space-1));
+/* Every block on the row, and the corner beside it, is one height with its
+   content centred, so they line up by construction. A shape that is its own
+   background (a label dot, the empty-fields chip) keeps its size and takes the
+   rest as margin; an appeal's badge keeps its own height. */
+.kcard .kcard-labels > * { box-sizing: border-box; height: var(--kcard-row-h); }
+.kcard .kcard-labels > .kcard-label,
+.kcard .kcard-labels > .kcard-missing {
+  --own-h: var(--chip-h);
+  height: var(--own-h);
+  margin-block: calc((var(--kcard-row-h) - var(--own-h)) / 2);
 }
+.kcard .kcard-labels > .kcard-label { --own-h: 11px; }
+.kcard .kcard-labels > .badge { height: auto; }
 /* The title's size and an explicit line height (not "normal", which Safari
    and Chrome size differently), shared with the corner that centres on it. */
 .kcard { --kcard-row-h: 20px; --kcard-title-font: var(--kcard-font); --kcard-title-lh: 1.36; }
