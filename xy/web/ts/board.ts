@@ -994,15 +994,15 @@ const VERDICT_DOTS = 6;
 // apart. The round flask is the one whose body holds two digits.
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-// The flask leans so it stops reading as a medal. Its neck is cut short, and the
-// whole tilted drawing, neck included, is centred and sized like the row's other
+// The flask leans so it stops reading as a medal. The whole tilted drawing,
+// neck included, is centred and sized like the row's other
 // marks (--kcard-flask-size). The number is drawn upright on the body's centre.
 // Units are lucide's 24-unit box; the body is a circle of radius 7 at (12, 15).
 const FLASK_TILT_DEG = 20;
 const ICON_MID = 12;
 const FLASK_BODY_Y = 15;
 const FLASK_BODY_R = 7;
-const FLASK_NECK_TOP = 6;
+const FLASK_NECK_TOP = 2;
 const FLASK_CAP_HALF = 3.5;
 const FLASK_STROKE_HALF = 1;
 const FLASK_DIGIT_PX = 10.5;
@@ -1012,10 +1012,7 @@ const DIGIT_HEIGHT_EM = 0.714;
 function flaskIcon(color: string, n: number): SVGSVGElement {
   const svg = icon("flask-round");
   svg.classList.add("kcard-flask");
-  const [body, , cap] = svg.querySelectorAll("path");
-  body?.setAttribute("d", `M10 ${FLASK_NECK_TOP}v2.292a7 7 0 1 0 4 0V${FLASK_NECK_TOP}`);
-  body?.setAttribute("fill", "currentColor");
-  cap?.setAttribute("d", `M8.5 ${FLASK_NECK_TOP}h7`);
+  svg.querySelector("path")?.setAttribute("fill", "currentColor");
   svg.style.color = labelFill(color);
   const tilt = (FLASK_TILT_DEG * Math.PI) / 180;
   const top = FLASK_BODY_Y - (FLASK_CAP_HALF * Math.sin(tilt) + (FLASK_BODY_Y - FLASK_NECK_TOP) * Math.cos(tilt) + FLASK_STROKE_HALF);
