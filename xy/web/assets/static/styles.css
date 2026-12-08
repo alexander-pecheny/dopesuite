@@ -629,9 +629,11 @@
 }
 /* A lone 1 draws its ink left of its own centre, the flag outweighing the foot. */
 .kcard-chip[data-n="1"] { padding-left: calc(var(--space-1) + 1px); }
+/* Outlined, so it does not read as one of the filled test chips. The outline
+   is an inset shadow, which takes no room from the padding that centres the text. */
 .kcard-missing {
-  background: var(--label-red);
-  color: var(--label-red-ink);
+  box-shadow: inset 0 0 0 1.5px var(--label-red);
+  color: var(--label-red);
   letter-spacing: 0.08em;
 }
 /* A card that isn't a question isn't a tile: no fill, so the list shows through
