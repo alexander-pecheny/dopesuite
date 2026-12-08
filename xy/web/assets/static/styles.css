@@ -617,14 +617,21 @@
 }
 /* A chip on the card row: a test's number, or the red one naming a question's
    empty fields, a letter each. */
-.kcard-missing { background: var(--label-red); color: var(--label-red-ink); }
+/* The text box is trimmed to the capitals (text-box), so the padding centres
+   the letters themselves rather than the font's line box, which put them low. */
 .kcard-chip {
-  padding: 0 var(--space-1);
+  padding: calc((var(--kcard-mark-h) - 1cap) / 2) var(--space-1);
   border-radius: var(--radius-sm);
-  font-variant-numeric: tabular-nums;
   font-size: var(--text-2xs);
   font-weight: var(--fw-bold);
-  line-height: var(--kcard-mark-h);
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+}
+/* A lone 1 draws its ink left of its own centre, the flag outweighing the foot. */
+.kcard-chip[data-n="1"] { padding-left: calc(var(--space-1) + 1px); }
+.kcard-missing {
+  background: var(--label-red);
+  color: var(--label-red-ink);
   letter-spacing: 0.08em;
 }
 /* A card that isn't a question isn't a tile: no fill, so the list shows through

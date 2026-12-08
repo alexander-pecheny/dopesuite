@@ -990,6 +990,7 @@ const VERDICT_DOTS = 6;
 
 function testChip(color: string, n: number): HTMLElement {
   const chip = el("span", { class: "kcard-chip", text: String(n) });
+  chip.dataset.n = String(n);
   chip.style.background = labelFill(color);
   chip.style.color = labelInk(color) || "var(--kanban-card)";
   return chip;
