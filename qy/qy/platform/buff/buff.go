@@ -6,9 +6,13 @@ package buff
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
+	"errors"
 	"os"
 	"strings"
 	"time"
+
+	"qy/qy/platform/rating"
 
 	_ "modernc.org/sqlite"
 )
@@ -16,15 +20,23 @@ import (
 // reconnectAfter is how long a connection reads the file it opened.
 const reconnectAfter = 5 * time.Minute
 
-// Names maps a rating ID to the player's name as the rating site has it.
+// Names maps a rating ID to the player's name as the rating site has it, and
+// a tournament to its editors and organisers.
 type Names interface {
 	Players(ctx context.Context, ids []int64) map[int64]string
+	Tournament(ctx context.Context, id int64) (rating.Tournament, error)
 }
+
+var ErrUnknown = errors.New("buff: no such tournament")
 
 // None knows no names.
 type None struct{}
 
 func (None) Players(context.Context, []int64) map[int64]string { return nil }
+
+func (None) Tournament(context.Context, int64) (rating.Tournament, error) {
+	return rating.Tournament{}, ErrUnknown
+}
 
 type DB struct{ db *sql.DB }
 
@@ -58,4 +70,41 @@ func (d *DB) Players(ctx context.Context, ids []int64) map[int64]string {
 		}
 	}
 	return out
+}
+
+// Tournament is the tournament's editors and organisers, named. The mirror
+// has neither its dates in the site's time zone nor who edited which tour.
+func (d *DB) Tournament(ctx context.Context, id int64) (rating.Tournament, error) {
+	var editors, orgs sql.NullString
+	err := d.db.QueryRowContext(ctx, `select editors, orgcommittee from tournaments where id = ?`, id).Scan(&editors, &orgs)
+	if errors.Is(err, sql.ErrNoRows) {
+		return rating.Tournament{}, ErrUnknown
+	}
+	if err != nil {
+		return rating.Tournament{}, err
+	}
+	var t rating.Tournament
+	if t.Editors, err = d.people(ctx, editors.String); err != nil {
+		return rating.Tournament{}, err
+	}
+	if t.Orgcommittee, err = d.people(ctx, orgs.String); err != nil {
+		return rating.Tournament{}, err
+	}
+	return t, nil
+}
+
+// people names the players of a JSON list of IDs.
+func (d *DB) people(ctx context.Context, list string) ([]rating.Person, error) {
+	var ids []int64
+	if list != "" {
+		if err := json.Unmarshal([]byte(list), &ids); err != nil {
+			return nil, err
+		}
+	}
+	names := d.Players(ctx, ids)
+	out := make([]rating.Person, len(ids))
+	for i, id := range ids {
+		out[i] = rating.Person{ID: id, Name: names[id]}
+	}
+	return out, nil
 }

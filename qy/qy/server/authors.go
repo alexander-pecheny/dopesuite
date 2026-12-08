@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"database/sql"
+	"strconv"
 
 	"qy/qy/domain/eligibility"
 	"qy/qy/domain/question"
@@ -125,7 +126,7 @@ func (s *server) nominatorCell(ctx context.Context, q store.Question, noms []per
 	if n == 0 {
 		n = question.FindLinks(q.Link).Number
 	}
-	t, checked := s.tournamentPeople(ctx, q.TournamentID, q.GQID, n)
+	t, checked := s.tournamentPeople(ctx, s.buff, q.TournamentID, q.GQID, n)
 	roles := make([]eligibility.Role, len(noms))
 	agreed := false
 	for i, p := range noms {
@@ -133,6 +134,12 @@ func (s *server) nominatorCell(ctx context.Context, q store.Question, noms []per
 		agreed = agreed || roles[i].Agrees()
 	}
 	items := []ui.Item{ui.SpaceSM}
+	switch {
+	case q.TournamentID == 0:
+		items = append(items, dangerHint(str.Admin.Stage1.NoTournament()))
+	case !checked:
+		items = append(items, dangerHint(str.Admin.Stage1.TournamentMissing(strconv.FormatInt(q.TournamentID, 10))))
+	}
 	for i, p := range noms {
 		entry := []ui.Item{ui.Strong(text(cmp.Or(p.name(), "@"+p.handle)))}
 		if p.handle != "" {

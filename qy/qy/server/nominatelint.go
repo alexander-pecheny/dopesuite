@@ -10,6 +10,7 @@ import (
 	"qy/qy/domain/eligibility"
 	"qy/qy/domain/question"
 	"qy/qy/platform/gq"
+	"qy/qy/platform/rating"
 	"qy/qy/storage/store"
 	"qy/qy/web/route"
 	"qy/qy/web/ui"
@@ -71,18 +72,18 @@ func (s *server) lint(ctx context.Context, c contest.Contest, barred []eligibili
 	if n == 0 {
 		n = question.FindLinks(in.link).Number
 	}
-	t, checked := s.tournamentPeople(ctx, question.FindLinks(in.tournament).TournamentID, in.gqID, n)
+	t, checked := s.tournamentPeople(ctx, s.rating, question.FindLinks(in.tournament).TournamentID, in.gqID, n)
 	return lintResult{
 		problems:  eligibility.Check(lintWindow(c), t, in.authors, barred),
 		unchecked: !checked && in.tournament != "",
 	}
 }
 
-// tournamentPeople is what the rating site and gotquestions say of a
+// tournamentPeople is what the rating site or its mirror (src) and gotquestions say of a
 // question's tournament: its dates, the editors of the question's tour
-// (number n of the tournament) and its organisers. checked is false when the
-// rating site has no answer, or the tournament is not known.
-func (s *server) tournamentPeople(ctx context.Context, tournamentID, gqID int64, n int) (eligibility.Tournament, bool) {
+// (number n of the tournament) and its organisers. checked is false when src
+// has no answer, or the tournament is not known.
+func (s *server) tournamentPeople(ctx context.Context, src rating.Source, tournamentID, gqID int64, n int) (eligibility.Tournament, bool) {
 	var t eligibility.Tournament
 	var tourEditors []gq.Editor
 	if gqID != 0 {
@@ -96,7 +97,7 @@ func (s *server) tournamentPeople(ctx context.Context, tournamentID, gqID int64,
 	if tournamentID == 0 {
 		return t, false
 	}
-	got, err := s.rating.Tournament(ctx, tournamentID)
+	got, err := src.Tournament(ctx, tournamentID)
 	if err != nil {
 		return t, false
 	}

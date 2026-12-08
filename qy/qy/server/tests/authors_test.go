@@ -19,11 +19,16 @@ import (
 
 func TestTheReportSaysWhoToAskAboutTheShortlist(t *testing.T) {
 	w := newWorld(t)
-	w.ts.SetBuff(qyserver.Buff{101: "Алиса Альфова", 202: "Борис Редактор", 303: "Ольга Оргова", 404: "Глеб Третий", 505: "Пётр Посторонний"})
-	w.ts.SetRating(rating.Fixed{12345: {Start: "2025-09-01", End: "2025-09-02",
-		Editors:      []rating.Person{{ID: 202, Name: "Борис Редактор"}},
-		Orgcommittee: []rating.Person{{ID: 303, Name: "Ольга Оргова"}},
-	}})
+	// The report asks buff, not the rating site, who edited and organised a
+	// tournament.
+	w.ts.SetBuff(qyserver.BuffTournaments{
+		Buff: qyserver.Buff{101: "Алиса Альфова", 202: "Борис Редактор", 303: "Ольга Оргова", 404: "Глеб Третий", 505: "Пётр Посторонний"},
+		Tournaments: rating.Fixed{12345: {
+			Editors:      []rating.Person{{ID: 202, Name: "Борис Редактор"}},
+			Orgcommittee: []rating.Person{{ID: 303, Name: "Ольга Оргова"}},
+		}},
+	})
+	w.ts.SetRating(rating.Fixed{12345: {Start: "2025-09-01", End: "2025-09-02"}})
 	w.ts.SetNow(day(t, "2026-11-10", 12))
 	authors := map[string]string{"альфа": "Алиса Альфова (Москва)", "бета": "Вера Вторая", "гамма": "Галина Гаммова", "дельта": "Глеб Третий"}
 	nominate := func(handle, ratingID, answer string) {
@@ -51,7 +56,15 @@ func TestTheReportSaysWhoToAskAboutTheShortlist(t *testing.T) {
 			t.Errorf("the report lacks %q", want)
 		}
 	}
+	if strings.Contains(report, "нет в buff") {
+		t.Error("buff knows the tournament")
+	}
 	if strings.Count(report, "Не автор и не организатор") != 1 {
 		t.Error("only petr's nomination should leave the author to be asked")
+	}
+	id := strconv.FormatInt(w.questionID("альфа"), 10)
+	w.post(w.admin, "/admin/question/"+id, url.Values{"status": {"approved"}, "text": {"Т альфа"}, "answer": {"альфа"}, "author": {authors["альфа"]}, "tournament_id": {"999"}, "pin": {"add"}}, http.StatusSeeOther)
+	if report := w.get(w.admin, "/admin/contest/2026/stage1", http.StatusOK); !strings.Contains(report, "Турнира 999 нет в buff") {
+		t.Error("a tournament buff lacks should say so")
 	}
 }

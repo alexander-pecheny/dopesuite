@@ -68,6 +68,20 @@ type Buff map[int64]string
 
 func (b Buff) Players(context.Context, []int64) map[int64]string { return b }
 
+func (Buff) Tournament(context.Context, int64) (rating.Tournament, error) {
+	return rating.Tournament{}, buff.ErrUnknown
+}
+
+// BuffTournaments is a stand-in mirror that knows tournaments too.
+type BuffTournaments struct {
+	Buff
+	Tournaments rating.Fixed
+}
+
+func (b BuffTournaments) Tournament(ctx context.Context, id int64) (rating.Tournament, error) {
+	return b.Tournaments.Tournament(ctx, id)
+}
+
 // SheetRow is one row of the preliminary sheet, as import-sheet reads it.
 type SheetRow = sheetRow
 

@@ -327,6 +327,7 @@ var RU = Strings{
 			Lead: func(favourite int, expert int, people int) string {
 				return fmt.Sprintf("Каждая отметка жюри даёт вопросу очко, а любимый вопрос члена жюри получает от него %d %s. В шорт-лист попадают %d %s с наибольшим числом очков экспертного жюри, затем %d %s народного жюри из остальных. Если на границе прохода у нескольких вопросов поровну очков, их проход решает дополнительный тур: экспертное жюри оценивает их по десятибалльной шкале, итоги подводятся по сумме рангов.", favourite, core.Plural("ru", favourite, "очко", "очка", "очков"), expert, core.Plural("ru", expert, "вопрос", "вопроса", "вопросов"), people, core.Plural("ru", people, "лучший вопрос", "лучших вопроса", "лучших вопросов"))
 			},
+			NoTournament:  func() string { return "У вопроса не указан турнир." },
 			NominatedBy:   func() string { return "Номинировал" },
 			People:        func() string { return "Народное" },
 			RoleAuthor:    func() string { return "Автор вопроса" },
@@ -348,9 +349,10 @@ var RU = Strings{
 			TiePeople: func(places int, n int, points int) string {
 				return fmt.Sprintf("На %d %s от народного жюри претендуют %d %s с %d %s.", places, core.Plural("ru", places, "место", "места", "мест"), n, core.Plural("ru", n, "вопрос", "вопроса", "вопросов"), points, core.Plural("ru", points, "очком", "очками", "очками"))
 			},
-			TieSettled: func() string { return "Ничья разрешена." },
-			Tied:       func() string { return "Ничья, дополнительный тур" },
-			Unfreeze:   func() string { return "Вернуть к подсчёту по отметкам" },
+			TieSettled:        func() string { return "Ничья разрешена." },
+			Tied:              func() string { return "Ничья, дополнительный тур" },
+			TournamentMissing: func(id string) string { return fmt.Sprintf("Турнира %s нет в buff.", id) },
+			Unfreeze:          func() string { return "Вернуть к подсчёту по отметкам" },
 			UnfreezeConfirm: func() string {
 				return "Шорт-лист снова будет считаться по отметкам. Вернуть?"
 			},
