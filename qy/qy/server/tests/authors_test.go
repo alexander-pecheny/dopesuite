@@ -39,6 +39,7 @@ func TestTheReportSaysWhoToAskAboutTheShortlist(t *testing.T) {
 	nominate("olga", "303", "гамма")
 	// Пётр also nominated Алиса's question, which she nominated herself.
 	w.post(w.user("petr"), "/2026/nominate", slots("505", map[int]string{1: pasted("Вопрос про дельта.", "дельта", authors["дельта"]), 2: pasted("Вопрос про альфа.", "альфа", authors["альфа"])}), http.StatusSeeOther)
+	w.ts.Exec(`update questions set merged_into = (select min(id) from questions where json_extract(orig, '$.answer') = 'альфа') where id = (select max(id) from questions where json_extract(orig, '$.answer') = 'альфа')`)
 	// Глеб has logged in once and given his rating ID, so his handle is known.
 	w.ts.Exec(`update users set rating_id = 404 where id = ?`, w.ts.AddUser("gleb3"))
 	w.ts.SetNow(day(t, "2026-11-24", 12))
@@ -50,7 +51,7 @@ func TestTheReportSaysWhoToAskAboutTheShortlist(t *testing.T) {
 	report := w.get(w.admin, "/admin/contest/2026/stage1", http.StatusOK)
 	for _, want := range []string{
 		"Алиса Альфова (Москва)", "Автор вопроса", "Редактор тура", "Оргкомитет турнира",
-		"Не автор и не организатор", `href="https://t.me/gleb3"`, `href="https://t.me/petr"`,
+		"Не автор и не организатор", `href="https://t.me/gleb3"`, `href="https://t.me/petr"`, "и ещё 1",
 	} {
 		if !strings.Contains(report, want) {
 			t.Errorf("the report lacks %q", want)

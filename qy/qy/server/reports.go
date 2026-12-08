@@ -116,7 +116,7 @@ func (s *server) handleStage1Report(w http.ResponseWriter, r *http.Request, _ ro
 	return s.ok(w, r, view{
 		title: str.Admin.Contest.Stage1(),
 		trail: adminTrail(crumb{base, str.Admin.Contests.Row(y)}, crumb{"", str.Admin.Contest.Stage1()}),
-		body:  append(body, ui.Section(step...), ui.Section(ui.Table(rows...))),
+		body:  append(body, ui.Section(step...), ui.Section(ui.Data("wide", ""), ui.Table(rows...))),
 	})
 }
 
@@ -149,7 +149,7 @@ func tieSection(t tally.Tie, cands []candidate, experts int) ui.Item {
 			ui.Cell(text(clip(cd.Orig.Answer, answerPreview))),
 			ui.Cell(text(placesText(row.Place))), ui.Cell(text(rankSumText(row.RankSum))), ui.Cell(text(strconv.Itoa(row.Points)))))
 	}
-	return ui.Section(append(items, ui.Table(rows...))...)
+	return ui.Section(append(append([]ui.Item{ui.Data("wide", "")}, items...), ui.Table(rows...))...)
 }
 
 func (s *server) handleFreeze(w http.ResponseWriter, r *http.Request, _ route.Scope) error {

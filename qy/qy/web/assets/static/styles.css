@@ -161,11 +161,14 @@ textarea[data-autogrow] {
   mask-image: linear-gradient(to bottom, #000 60%, transparent);
 }
 
-/* The question list's labels and states keep to one line; the table is
-   allowed the page's width and scrolls sideways on a phone instead. */
-.wide-frame .section[data-questions] {
+/* A wide table (the question list, the first-stage report) takes the page's
+   width, and scrolls sideways only when the screen is narrower still. */
+.wide-frame .section[data-questions],
+.wide-frame .section[data-wide] {
   max-width: none;
 }
+
+/* The question list's labels and states keep to one line. */
 
 [data-questions] .data-table .btn,
 [data-questions] .data-table td:not(:nth-child(2)) {

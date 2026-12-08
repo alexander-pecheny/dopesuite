@@ -328,12 +328,13 @@ var RU = Strings{
 			Lead: func(favourite int, expert int, people int) string {
 				return fmt.Sprintf("Каждая отметка жюри даёт вопросу очко, а любимый вопрос члена жюри получает от него %d %s. В шорт-лист попадают %d %s с наибольшим числом очков экспертного жюри, затем %d %s народного жюри из остальных. Если на границе прохода у нескольких вопросов поровну очков, их проход решает дополнительный тур: экспертное жюри оценивает их по десятибалльной шкале, итоги подводятся по сумме рангов.", favourite, core.Plural("ru", favourite, "очко", "очка", "очков"), expert, core.Plural("ru", expert, "вопрос", "вопроса", "вопросов"), people, core.Plural("ru", people, "лучший вопрос", "лучших вопроса", "лучших вопросов"))
 			},
-			NoTournament:  func() string { return "У вопроса не указан турнир." },
-			NominatedBy:   func() string { return "Номинировал" },
-			People:        func() string { return "Народное" },
-			RoleAuthor:    func() string { return "Автор вопроса" },
-			RoleEditor:    func() string { return "Редактор тура" },
-			RoleOrganiser: func() string { return "Оргкомитет турнира" },
+			MoreNominators: func(n string) string { return fmt.Sprintf("и ещё %s", n) },
+			NoTournament:   func() string { return "У вопроса не указан турнир." },
+			NominatedBy:    func() string { return "Номинировал" },
+			People:         func() string { return "Народное" },
+			RoleAuthor:     func() string { return "Автор вопроса" },
+			RoleEditor:     func() string { return "Редактор тура" },
+			RoleOrganiser:  func() string { return "Оргкомитет турнира" },
 			RoleOther: func() string {
 				return "Не автор и не организатор. Нужно спросить автора"
 			},

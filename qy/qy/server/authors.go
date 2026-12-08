@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"database/sql"
+	"html"
 	"strconv"
 
 	"qy/qy/domain/eligibility"
@@ -95,13 +96,13 @@ group by canonical, n.user_id order by min(n.created_at)`, year)
 // authorCell is the question's author line, with the Telegram handle of
 // every user whose name it credits.
 func authorCell(q store.Question, people []person) ui.Item {
-	items := []ui.Item{ui.SpaceSM, ui.Paragraph(text(q.Orig.Author))}
+	line := html.EscapeString(q.Orig.Author)
 	for _, p := range people {
 		if p.handle != "" && p.credited(q.Orig.Author) {
-			items = append(items, handleButton(p.handle))
+			line += " " + handleLink(p.handle)
 		}
 	}
-	return ui.Cell(ui.Col(items...))
+	return ui.Cell(ui.Richtext(ui.Raw("<p>" + line + "</p>")))
 }
 
 func (p person) credited(authors string) bool {
@@ -113,48 +114,51 @@ func (p person) credited(authors string) bool {
 	return false
 }
 
-func handleButton(handle string) ui.Item {
-	return ui.Row(ui.Button(ui.Href("https://t.me/"+handle), ui.Ghost, ui.Small(), text("@"+handle)))
+func handleLink(handle string) string {
+	h := html.EscapeString(handle)
+	return `<a href="https://t.me/` + h + `">@` + h + `</a>`
 }
 
-// nominatorCell is each person who nominated the question, with how they
-// stand to it: author, editor, organiser, or somebody whose nomination leaves
-// the author to be asked. Once one nominator agreed for the author, nobody
-// needs asking, so the others go without a role.
+// nominatorCell is who nominated the question and how they stand to it:
+// author, editor, organiser, or somebody whose nomination leaves the author
+// to be asked. One nominator is enough to say which: the first who agreed
+// for the author, or else the first, with how many others there are.
 func (s *server) nominatorCell(ctx context.Context, q store.Question, noms []person) ui.Item {
 	n := question.Number(q.SourceText)
 	if n == 0 {
 		n = question.FindLinks(q.Link).Number
 	}
 	t, checked := s.tournamentPeople(ctx, s.buff, q.TournamentID, q.GQID, n)
-	roles := make([]eligibility.Role, len(noms))
-	agreed := false
-	for i, p := range noms {
-		roles[i] = eligibility.RoleOf(eligibility.Nominator{Names: p.names, RatingID: p.rating}, q.Orig.Author, t, checked)
-		agreed = agreed || roles[i].Agrees()
-	}
-	items := []ui.Item{ui.SpaceSM}
+	items := []ui.Item{ui.SpaceXS}
 	switch {
 	case q.TournamentID == 0:
 		items = append(items, dangerHint(str.Admin.Stage1.NoTournament()))
 	case !checked:
 		items = append(items, dangerHint(str.Admin.Stage1.TournamentMissing(strconv.FormatInt(q.TournamentID, 10))))
 	}
-	for i, p := range noms {
-		entry := []ui.Item{ui.Strong(text(cmp.Or(p.name(), "@"+p.handle)))}
-		if p.handle != "" {
-			entry = append(entry, handleButton(p.handle))
+	if len(noms) == 0 {
+		return ui.Cell(ui.Col(items...))
+	}
+	shown := noms[0]
+	role := eligibility.RoleOf(eligibility.Nominator{Names: shown.names, RatingID: shown.rating}, q.Orig.Author, t, checked)
+	for _, p := range noms {
+		if r := eligibility.RoleOf(eligibility.Nominator{Names: p.names, RatingID: p.rating}, q.Orig.Author, t, checked); r.Agrees() {
+			shown, role = p, r
+			break
 		}
-		switch {
-		case roles[i].Agrees():
-			entry = append(entry, hint(roleName(roles[i])))
-		case agreed:
-		case roles[i] == eligibility.RoleOther:
-			entry = append(entry, dangerHint(roleName(roles[i])))
-		default:
-			entry = append(entry, hint(roleName(roles[i])))
-		}
-		items = append(items, ui.Col(entry...))
+	}
+	line := "<strong>" + html.EscapeString(cmp.Or(shown.name(), "@"+shown.handle)) + "</strong>"
+	if shown.handle != "" {
+		line += " " + handleLink(shown.handle)
+	}
+	items = append(items, ui.Richtext(ui.Raw("<p>"+line+"</p>")))
+	if role == eligibility.RoleOther {
+		items = append(items, dangerHint(roleName(role)))
+	} else {
+		items = append(items, hint(roleName(role)))
+	}
+	if len(noms) > 1 {
+		items = append(items, hint(str.Admin.Stage1.MoreNominators(strconv.Itoa(len(noms)-1))))
 	}
 	return ui.Cell(ui.Col(items...))
 }

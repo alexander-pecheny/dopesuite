@@ -233,6 +233,7 @@ export type Strings = {
       freezeTitle: () => string;
       frozen: (date: string) => string;
       lead: (favourite: number, expert: number, people: number) => string;
+      moreNominators: (n: string) => string;
       noTournament: () => string;
       nominatedBy: () => string;
       people: () => string;
