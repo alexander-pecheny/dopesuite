@@ -1399,7 +1399,11 @@
 /* card detail: 3-view switch (Просмотр / Поля / Текст) — the tabs/tab/tabpanel
    primitives; the .seg/.seg-btn/.tabpanel base lives in core.css. */
 /* preview view inside the card: a bounded, scrollable docx-style render */
-.card-preview-screen { display: inline-flex; align-items: center; gap: var(--space-1); cursor: var(--cursor-action); margin-bottom: var(--space-2); }
+.card-preview-screen { display: inline-flex; align-items: center; gap: var(--space-1); cursor: var(--cursor-action); align-self: flex-start; }
+/* In the card the column's own gap already spaces the tabs from their panel,
+   and the preview's pieces take the same gap, so every step down is one size. */
+.card-detail .tabpanel { margin-top: 0; }
+#cardViewPreview:not([hidden]) { display: flex; flex-direction: column; gap: var(--space-2); }
 .card-preview-body {
   padding: var(--space-3) var(--space-4);
   background: var(--page);
