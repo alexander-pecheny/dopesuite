@@ -610,29 +610,27 @@
 .card-missing {
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
-  box-shadow: inset 0 0 0 1.5px var(--label-red);
+  box-shadow: inset 0 0 0 1px var(--label-red);
   color: var(--label-red);
   font-size: var(--text-sm);
   font-weight: var(--fw-semibold);
 }
 /* A chip on the card row: a test's number, or the red one naming a question's
    empty fields, a letter each. */
-/* The text box is trimmed to the capitals (text-box), so the padding centres
-   the letters themselves rather than the font's line box, which put them low. */
+/* inkcentre.ts measures where the ink of the text sits and moves it to the
+   middle through --ink-dx / --ink-dy. */
 .kcard-chip {
-  padding: calc((var(--kcard-mark-h) - 1cap) / 2) var(--space-1);
+  padding: 0 var(--space-1);
   border-radius: var(--radius-sm);
   font-size: var(--text-2xs);
   font-weight: var(--fw-bold);
-  line-height: 1;
-  text-box: trim-both cap alphabetic;
+  line-height: var(--kcard-mark-h);
 }
-/* A lone 1 draws its ink left of its own centre, the flag outweighing the foot. */
-.kcard-chip[data-n="1"] { padding-left: calc(var(--space-1) + 1px); }
+.kcard-chip > span { display: inline-block; transform: translate(var(--ink-dx, 0), var(--ink-dy, 0)); }
 /* Outlined, so it does not read as one of the filled test chips. The outline
    is an inset shadow, which takes no room from the padding that centres the text. */
 .kcard-missing {
-  box-shadow: inset 0 0 0 1.5px var(--label-red);
+  box-shadow: inset 0 0 0 1px var(--label-red);
   color: var(--label-red);
   letter-spacing: 0.08em;
 }

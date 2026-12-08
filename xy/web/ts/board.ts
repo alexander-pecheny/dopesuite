@@ -59,6 +59,7 @@ import { type CardSeen, parseCardSeen, seenBy, type SeenPlaying, sessionRef, ser
 import * as people from "./people.js";
 import { createSessionsPanel } from "./sessionspanel.js";
 import { byColour, colorField, labelFill, labelInk, LABEL_COLORS } from "./colorpick.js";
+import { centreInk } from "./inkcentre.js";
 import { anchorPopup } from "./popup.js";
 import { xyMass } from "./massaction.js";
 import { xySearchIndex } from "./searchindex.js";
@@ -635,6 +636,7 @@ function render(): void {
     }
   }
   kanban.append(renderAddList());
+  centreInk(kanban, ".kcard-chip");
   // The workspace width caps the board only while the lists fit inside it, and
   // their number is the one thing the stylesheet cannot work out by itself.
   kanban.style.setProperty("--klist-count", String(kanban.children.length));
@@ -978,7 +980,7 @@ function labelDot(color: string, title: string): HTMLElement {
 function missingChip(card: BoardCard): HTMLElement | null {
   const gaps = missingFields(card.kind, xyVersions.versionBody(card.desc, 0));
   if (!gaps.length) return null;
-  return el("span", { class: "kcard-chip kcard-missing", title: missingTitle(gaps), text: gaps.map((g) => g.letter).join("") });
+  return el("span", { class: "kcard-chip kcard-missing", title: missingTitle(gaps) }, el("span", { text: gaps.map((g) => g.letter).join("") }));
 }
 
 // ---- the test chip ----
@@ -989,8 +991,7 @@ function missingChip(card: BoardCard): HTMLElement | null {
 const VERDICT_DOTS = 6;
 
 function testChip(color: string, n: number): HTMLElement {
-  const chip = el("span", { class: "kcard-chip", text: String(n) });
-  chip.dataset.n = String(n);
+  const chip = el("span", { class: "kcard-chip" }, el("span", { text: String(n) }));
   chip.style.background = labelFill(color);
   chip.style.color = labelInk(color) || "var(--kanban-card)";
   return chip;
