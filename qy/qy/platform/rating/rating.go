@@ -25,6 +25,8 @@ type Tournament struct {
 	Start, End string // calendar days, YYYY-MM-DD
 	Editors    []Person
 	Tours      []Tour // who edited which questions, when the site says
+	// Orgcommittee are the tournament's organisers.
+	Orgcommittee []Person
 }
 
 // Tour is one tour's credit: the questions it holds, numbered through the
@@ -84,6 +86,7 @@ func (c *Client) Tournament(ctx context.Context, id int64) (Tournament, error) {
 		DateStart string       `json:"dateStart"`
 		DateEnd   string       `json:"dateEnd"`
 		Editors   []sitePerson `json:"editors"`
+		Org       []sitePerson `json:"orgcommittee"`
 		Credits   []struct {
 			Questions []int `json:"questions"`
 			Editors   []struct {
@@ -97,6 +100,9 @@ func (c *Client) Tournament(ctx context.Context, id int64) (Tournament, error) {
 	t := Tournament{Title: strings.TrimSpace(body.Name), Start: day(body.DateStart), End: day(body.DateEnd)}
 	for _, e := range body.Editors {
 		t.Editors = append(t.Editors, e.person())
+	}
+	for _, o := range body.Org {
+		t.Orgcommittee = append(t.Orgcommittee, o.person())
 	}
 	for _, c := range body.Credits {
 		if len(c.Questions) != 2 {

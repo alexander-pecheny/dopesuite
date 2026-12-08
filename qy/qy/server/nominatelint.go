@@ -67,38 +67,49 @@ type lintInput struct {
 // does, when it splits the tournament by tour and the pasted text gives the
 // question's number, or the link does ("…/tournament/12318#33"). Failing both, every editor of the tournament counts.
 func (s *server) lint(ctx context.Context, c contest.Contest, barred []eligibility.Person, in lintInput) lintResult {
+	n := question.Number(in.pasted)
+	if n == 0 {
+		n = question.FindLinks(in.link).Number
+	}
+	t, checked := s.tournamentPeople(ctx, question.FindLinks(in.tournament).TournamentID, in.gqID, n)
+	return lintResult{
+		problems:  eligibility.Check(lintWindow(c), t, in.authors, barred),
+		unchecked: !checked && in.tournament != "",
+	}
+}
+
+// tournamentPeople is what the rating site and gotquestions say of a
+// question's tournament: its dates, the editors of the question's tour
+// (number n of the tournament) and its organisers. checked is false when the
+// rating site has no answer, or the tournament is not known.
+func (s *server) tournamentPeople(ctx context.Context, tournamentID, gqID int64, n int) (eligibility.Tournament, bool) {
 	var t eligibility.Tournament
-	res := lintResult{}
 	var tourEditors []gq.Editor
-	if in.gqID != 0 {
-		if found, err := s.gq.Question(ctx, in.gqID); err == nil {
+	if gqID != 0 {
+		if found, err := s.gq.Question(ctx, gqID); err == nil {
 			tourEditors = found.Editors
 		}
-	}
-	if id := question.FindLinks(in.tournament).TournamentID; id != 0 {
-		got, err := s.rating.Tournament(ctx, id)
-		if err != nil {
-			res.unchecked = true
-		} else {
-			t.Start, t.End = got.Start, got.End
-			if tourEditors == nil {
-				n := question.Number(in.pasted)
-				if n == 0 {
-					n = question.FindLinks(in.link).Number
-				}
-				for _, e := range got.EditorsOf(n) {
-					t.Editors = append(t.Editors, eligibility.Person{Name: e.Name, RatingID: e.ID})
-				}
-			}
-		}
-	} else if in.tournament != "" {
-		res.unchecked = true
 	}
 	for _, e := range tourEditors {
 		t.Editors = append(t.Editors, eligibility.Person{Name: e.Name, RatingID: e.RatingID})
 	}
-	res.problems = eligibility.Check(lintWindow(c), t, in.authors, barred)
-	return res
+	if tournamentID == 0 {
+		return t, false
+	}
+	got, err := s.rating.Tournament(ctx, tournamentID)
+	if err != nil {
+		return t, false
+	}
+	t.Start, t.End = got.Start, got.End
+	if tourEditors == nil {
+		for _, e := range got.EditorsOf(n) {
+			t.Editors = append(t.Editors, eligibility.Person{Name: e.Name, RatingID: e.ID})
+		}
+	}
+	for _, o := range got.Orgcommittee {
+		t.Orgcommittee = append(t.Orgcommittee, eligibility.Person{Name: o.Name, RatingID: o.ID})
+	}
+	return t, true
 }
 
 // lintSlots checks every filled slot of a form.

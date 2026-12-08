@@ -50,6 +50,14 @@ func (s *server) handleStage1Report(w http.ResponseWriter, r *http.Request, _ ro
 	if err != nil {
 		return err
 	}
+	people, err := s.people(ctx)
+	if err != nil {
+		return err
+	}
+	noms, err := nominators(ctx, s.db, c.Year, people)
+	if err != nil {
+		return err
+	}
 	why := map[int64]string{}
 	for _, t := range o.Ties {
 		for _, id := range t.IDs {
@@ -63,7 +71,8 @@ func (s *server) handleStage1Report(w http.ResponseWriter, r *http.Request, _ ro
 		return cmp.Or(cmp.Compare(b.expert, a.expert), cmp.Compare(b.people, a.people), cmp.Compare(a.QY, b.QY))
 	})
 	rows := []ui.Item{ui.Scroll(), headRow(str.Admin.Questions.Number(), str.Admin.Questions.Answer(),
-		str.Admin.Stage1.Expert(), str.Admin.Stage1.People(), str.Admin.Stage1.Shortlist())}
+		str.Admin.Stage1.Expert(), str.Admin.Stage1.People(), str.Admin.Stage1.Shortlist(),
+		str.Admin.Stage1.Author(), str.Admin.Stage1.NominatedBy())}
 	for _, cd := range cands {
 		note := why[cd.ID]
 		if cd.AuthorDeclined {
@@ -71,11 +80,17 @@ func (s *server) handleStage1Report(w http.ResponseWriter, r *http.Request, _ ro
 		} else if cd.Pin == "remove" {
 			note = str.Admin.Question.PinRemove()
 		}
+		// Only a question that may make the shortlist needs its author asked,
+		// and each one asks the rating site about its tournament.
+		var nominatedBy ui.Item = ui.Cell()
+		if why[cd.ID] != "" {
+			nominatedBy = s.nominatorCell(ctx, cd.Question, noms[cd.ID])
+		}
 		rows = append(rows, ui.Trow(
 			ui.Cell(ui.Button(ui.Href(questionHref(cd.ID)), ui.Ghost, ui.Small(), text(qyLabel(cd.QY)))),
 			ui.Cell(text(clip(cd.Orig.Answer, answerPreview))),
 			ui.Cell(text(strconv.Itoa(cd.expert))), ui.Cell(text(strconv.Itoa(cd.people))),
-			ui.Cell(text(note))))
+			ui.Cell(text(note)), authorCell(cd.Question, people), nominatedBy))
 	}
 	base := contestHref(c.Year)
 	step := []ui.Item{subhead(str.Admin.Stage1.FreezeTitle())}

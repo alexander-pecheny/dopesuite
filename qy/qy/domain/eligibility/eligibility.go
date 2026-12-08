@@ -8,6 +8,7 @@ package eligibility
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -46,6 +47,8 @@ type Window struct {
 type Tournament struct {
 	Start, End string
 	Editors    []Person
+	// Orgcommittee are its organisers. Check does not read them; RoleOf does.
+	Orgcommittee []Person
 }
 
 // Check lists the rules the question fails.
@@ -123,4 +126,60 @@ func matchesAny(name string, chunks []map[string]bool) bool {
 
 func sameName(a, b string) bool {
 	return matchesAny(a, authorChunks(b))
+}
+
+// IsAuthor says the author line credits the person named name.
+func IsAuthor(name, authors string) bool { return matchesAny(name, authorChunks(authors)) }
+
+// Role is how the person who nominated a question stands to it. An author, an
+// editor or an organiser agreed to the shortlist by nominating the question;
+// anybody else's nomination leaves the author to be asked.
+type Role string
+
+const (
+	RoleAuthor    Role = "author"
+	RoleEditor    Role = "editor"
+	RoleOrganiser Role = "organiser"
+	RoleOther     Role = "other"
+	// RoleUnchecked is a nominator who is not an author, of a question whose
+	// tournament the rating site could not be asked about.
+	RoleUnchecked Role = "unchecked"
+)
+
+// Nominator is a person who nominated a question: the names they go by (in
+// Telegram, on the rating site) and their rating ID, 0 when unknown.
+type Nominator struct {
+	Names    []string
+	RatingID int64
+}
+
+// RoleOf finds the nominator among the question's authors, then among its
+// editors, then among its tournament's organisers. checked is false when the
+// tournament's people are unknown.
+func RoleOf(n Nominator, authors string, t Tournament, checked bool) Role {
+	is := func(p Person) bool {
+		if n.RatingID != 0 && p.RatingID == n.RatingID {
+			return true
+		}
+		for _, name := range n.Names {
+			if sameName(name, p.Name) {
+				return true
+			}
+		}
+		return false
+	}
+	for _, name := range n.Names {
+		if IsAuthor(name, authors) {
+			return RoleAuthor
+		}
+	}
+	switch {
+	case slices.ContainsFunc(t.Editors, is):
+		return RoleEditor
+	case slices.ContainsFunc(t.Orgcommittee, is):
+		return RoleOrganiser
+	case !checked:
+		return RoleUnchecked
+	}
+	return RoleOther
 }

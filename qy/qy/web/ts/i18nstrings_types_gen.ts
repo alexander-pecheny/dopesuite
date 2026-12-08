@@ -219,6 +219,7 @@ export type Strings = {
       title: () => string;
     };
     stage1: {
+      author: () => string;
       byExpert: () => string;
       byExpertTiebreak: () => string;
       byPeople: () => string;
@@ -231,7 +232,13 @@ export type Strings = {
       freezeTitle: () => string;
       frozen: (date: string) => string;
       lead: (favourite: number, expert: number, people: number) => string;
+      nominatedBy: () => string;
       people: () => string;
+      roleAuthor: () => string;
+      roleEditor: () => string;
+      roleOrganiser: () => string;
+      roleOther: () => string;
+      roleUnchecked: () => string;
       shortlist: () => string;
       tieExpert: (places: number, n: number, points: number) => string;
       tieOpen: () => string;
