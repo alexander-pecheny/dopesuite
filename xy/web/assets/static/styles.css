@@ -599,12 +599,12 @@
 /* Every mark on the row, and the comment bubble, shows exactly this much ink.
    An icon's size is worked out from how much of lucide's 24-unit box its
    drawing fills, outline included: 20 units drawn plus a 1.5 stroke for most,
-   18 plus 1.5 for the person, and the flask's round body is 14 plus a 2 stroke. */
+   18 plus 1.5 for the person, and the tilted short-necked flask 18.65 (flaskIcon). */
 .kcard {
   --kcard-mark-h: 13px;
   --kcard-ico-20: calc(var(--kcard-mark-h) * 24 / 21.5);
   --kcard-ico-18: calc(var(--kcard-mark-h) * 24 / 19.5);
-  --kcard-flask-size: calc(var(--kcard-mark-h) * 24 / 16);
+  --kcard-flask-size: calc(var(--kcard-mark-h) * 24 / 18.65);
 }
 /* The line above a question's preview naming its empty fields. */
 .card-missing {

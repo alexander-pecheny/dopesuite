@@ -994,12 +994,17 @@ const VERDICT_DOTS = 6;
 // apart. The round flask is the one whose body holds two digits.
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-// The flask leans so it stops reading as a medal, and is shifted so its round
-// body, not its box, sits at the centre the row aligns on; the number is drawn
-// upright at that centre. Units are lucide's 24-unit box.
+// The flask leans so it stops reading as a medal. Its neck is cut short, and the
+// whole tilted drawing, neck included, is centred and sized like the row's other
+// marks (--kcard-flask-size). The number is drawn upright on the body's centre.
+// Units are lucide's 24-unit box; the body is a circle of radius 7 at (12, 15).
 const FLASK_TILT_DEG = 20;
 const ICON_MID = 12;
 const FLASK_BODY_Y = 15;
+const FLASK_BODY_R = 7;
+const FLASK_NECK_TOP = 6;
+const FLASK_CAP_HALF = 3.5;
+const FLASK_STROKE_HALF = 1;
 const FLASK_DIGIT_PX = 10.5;
 // Noto Sans digits stand this share of an em above the baseline.
 const DIGIT_HEIGHT_EM = 0.714;
@@ -1007,17 +1012,22 @@ const DIGIT_HEIGHT_EM = 0.714;
 function flaskIcon(color: string, n: number): SVGSVGElement {
   const svg = icon("flask-round");
   svg.classList.add("kcard-flask");
-  svg.querySelector("path")?.setAttribute("fill", "currentColor");
+  const [body, , cap] = svg.querySelectorAll("path");
+  body?.setAttribute("d", `M10 ${FLASK_NECK_TOP}v2.292a7 7 0 1 0 4 0V${FLASK_NECK_TOP}`);
+  body?.setAttribute("fill", "currentColor");
+  cap?.setAttribute("d", `M8.5 ${FLASK_NECK_TOP}h7`);
   svg.style.color = labelFill(color);
   const tilt = (FLASK_TILT_DEG * Math.PI) / 180;
-  const drop = FLASK_BODY_Y - ICON_MID;
+  const top = FLASK_BODY_Y - (FLASK_CAP_HALF * Math.sin(tilt) + (FLASK_BODY_Y - FLASK_NECK_TOP) * Math.cos(tilt) + FLASK_STROKE_HALF);
+  const bottom = FLASK_BODY_Y + FLASK_BODY_R + FLASK_STROKE_HALF;
+  const shift = ICON_MID - (top + bottom) / 2;
   const g = document.createElementNS(SVG_NS, "g");
-  g.setAttribute("transform", `translate(${drop * Math.sin(tilt)} ${-drop * Math.cos(tilt)}) rotate(${FLASK_TILT_DEG} ${ICON_MID} ${ICON_MID})`);
+  g.setAttribute("transform", `translate(0 ${shift}) rotate(${FLASK_TILT_DEG} ${ICON_MID} ${FLASK_BODY_Y})`);
   g.append(...svg.childNodes);
   svg.append(g);
   const num = document.createElementNS(SVG_NS, "text");
   num.setAttribute("x", String(ICON_MID));
-  num.setAttribute("y", String(ICON_MID + (DIGIT_HEIGHT_EM * FLASK_DIGIT_PX) / 2));
+  num.setAttribute("y", String(FLASK_BODY_Y + shift + (DIGIT_HEIGHT_EM * FLASK_DIGIT_PX) / 2));
   num.setAttribute("font-size", String(FLASK_DIGIT_PX));
   num.setAttribute("fill", labelInk(color) || "var(--kanban-card)");
   num.textContent = String(n);
