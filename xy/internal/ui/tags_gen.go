@@ -343,6 +343,7 @@ var MountLabelsEditor = Attr{Name: "kind", Value: "labels-editor"}
 var MountCardSeen = Attr{Name: "kind", Value: "card-seen"}
 var MountCardPlayings = Attr{Name: "kind", Value: "card-playings"}
 var MountCardVersions = Attr{Name: "kind", Value: "card-versions"}
+var MountCardMissing = Attr{Name: "kind", Value: "card-missing"}
 var MountMassBar = Attr{Name: "kind", Value: "mass-bar"}
 var MountMassBody = Attr{Name: "kind", Value: "mass-body"}
 var MountFilterBar = Attr{Name: "kind", Value: "filter-bar"}

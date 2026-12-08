@@ -930,7 +930,7 @@ var RU = Strings{
 			QuestionName: func() string { return "вопрос" },
 			Sources:      func() string { return "И" },
 			SourcesName:  func() string { return "источник" },
-			Title:        func(fields string) string { return fmt.Sprintf("Не заполнено: %s", fields) },
+			Title:        func(fields string) string { return fmt.Sprintf("Отсутствуют поля: %s", fields) },
 		},
 		Movelist: BoardMovelistStrings{
 			CloneFailed: func(reason string) string {

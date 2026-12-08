@@ -589,6 +589,15 @@
   margin-right: calc(-1 * var(--space-1));
 }
 .kcard { --kcard-row-h: 20px; }
+/* The line above a question's preview naming its empty fields. */
+.card-missing {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--label-red);
+  color: var(--label-red-ink);
+  font-size: var(--text-sm);
+  font-weight: var(--fw-semibold);
+}
 /* The red chip naming a question's empty fields, a letter each. */
 .kcard-missing {
   height: var(--chip-h);

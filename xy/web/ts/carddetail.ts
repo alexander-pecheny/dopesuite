@@ -17,6 +17,7 @@ import { sealPayload } from "./eventpayload.js";
 import { xySync } from "./sync.js";
 import { chgk4s } from "./chgk/chgk.js";
 import { xyVersions } from "./versions.js";
+import { missingFields, missingTitle } from "./missingfields.js";
 import { blankTheme, composeTheme, isFilled, splitTheme, swapSlots, withSlot, type Theme } from "./chgk/themes.js";
 import { xyTypo } from "./typo.js";
 import { parseSession, serializeSession } from "./sessions.js";
@@ -184,6 +185,7 @@ export interface CardDetailUI {
   overlay: HTMLElement;
   previewBody: HTMLElement;
   previewScreen: HTMLInputElement;
+  missing: HTMLElement;
   save: HTMLButtonElement;
   timeline: HTMLElement;
   title: HTMLElement;
@@ -1203,6 +1205,9 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
   // version of the list preview). Read-only; double-click jumps back to editing.
   async function renderCardPreview(): Promise<void> {
     const body = ui.previewBody;
+    const gaps = missingFields(draftKind(), versionDesc());
+    ui.missing.hidden = !gaps.length;
+    ui.missing.textContent = gaps.length ? missingTitle(gaps) : "";
     if (!draft.desc.trim()) { body.replaceChildren(el("p", { class: "pv-empty", text: S.card.preview.empty() })); return; }
     const c = openCardCard();
     const appeal = isAppeal() ? parseAppeal(draft.desc) : null;

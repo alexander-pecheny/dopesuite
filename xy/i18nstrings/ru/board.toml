@@ -1009,7 +1009,8 @@ replace = 'На доске уже есть шрифт «{{.name}}». Замен�
 not_replaced = 'Шрифт «{{.name}}» оставлен как был'
 
 [missing]
-# The red chip on a question card naming its empty fields, one letter each.
+# A question's empty fields: the red chip on its board card, a letter each,
+# and the line above its preview.
 question = "В"
 answer = "О"
 sources = "И"
@@ -1020,4 +1021,4 @@ answer_name = "ответ"
 sources_name = "источник"
 authors_name = "автор"
 comment_name = "комментарий"
-title = 'Не заполнено: {{.fields}}'
+title = 'Отсутствуют поля: {{.fields}}'

@@ -7,7 +7,7 @@ import { fakeNode, installDOM } from "./dom.js";
 
 const ids = ["cardOverlay", "cardDetailTitle", "cardKind", "cardLink", "cardCopy", "cardCopyMsg", "cardSave", "cardDelete", "cardClose", "cardMessage",
   "cardAlias", "cardAddVersion", "cardAddSlot", "cardVersions", "cardInsStress", "cardTypo", "cardTo4s", "cardEditTools", "cardViewTabs", "cardViewText", "cardViewPreview",
-  "cardViewFields", "cardFields", "cardDesc", "cardDescLabel", "cardCopy4s", "cardPreviewScreen", "cardPreviewBody", "cardClone", "cardMoveOpen", "contentUnreadDot", "commentsUnreadDot",
+  "cardViewFields", "cardFields", "cardDesc", "cardDescLabel", "cardCopy4s", "cardPreviewScreen", "cardPreviewBody", "cardMissing", "cardClone", "cardMoveOpen", "contentUnreadDot", "commentsUnreadDot",
   "timeline", "cardTabPreview", "cardTabFields", "cardTabText", "dirtyOverlay", "dirtyMessage", "dirtySave", "dirtyDiscard", "dirtyCancel",
   "moveBoard", "moveList", "movePos", "moveBtn", "cardMoveMessage", "previewOverlay", "previewBody"];
 const p = installDOM(ids);
@@ -30,7 +30,7 @@ function ui() {
     save: n("cardSave"), del: n("cardDelete"), close: n("cardClose"), message: n("cardMessage"), alias: n("cardAlias"), addVersion: n("cardAddVersion"), addSlot: n("cardAddSlot"),
     versions: n("cardVersions"), insStress: n("cardInsStress"), typo: n("cardTypo"), to4s: n("cardTo4s"), editTools: n("cardEditTools"), viewTabs: n("cardViewTabs"),
     viewText: n("cardViewText"), viewPreview: n("cardViewPreview"), viewFields: n("cardViewFields"), fields: n("cardFields"), desc: n("cardDesc"), descLabel: n("cardDescLabel"), copy4s: n("cardCopy4s"),
-    previewScreen: n("cardPreviewScreen"), previewBody: n("cardPreviewBody"), clone: n("cardClone"), contentUnreadDot: n("contentUnreadDot"), commentsUnreadDot: n("commentsUnreadDot"),
+    previewScreen: n("cardPreviewScreen"), previewBody: n("cardPreviewBody"), missing: n("cardMissing"), clone: n("cardClone"), contentUnreadDot: n("contentUnreadDot"), commentsUnreadDot: n("commentsUnreadDot"),
     timeline: n("timeline"), tabs: { preview: n("cardTabPreview"), fields: n("cardTabFields"), text: n("cardTabText") },
     dirty: { overlay: n("dirtyOverlay"), message: n("dirtyMessage"), save: n("dirtySave"), discard: n("dirtyDiscard"), cancel: n("dirtyCancel") },
     move: { board: n("moveBoard"), list: n("moveList"), pos: n("movePos"), btn: n("moveBtn"), message: n("cardMoveMessage"), open: n("cardMoveOpen") },

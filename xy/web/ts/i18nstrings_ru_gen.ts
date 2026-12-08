@@ -734,7 +734,7 @@ export const RU: Strings = {
       questionName: () => "вопрос",
       sources: () => "И",
       sourcesName: () => "источник",
-      title: (fields: string) => `Не заполнено: ${fields}`,
+      title: (fields: string) => `Отсутствуют поля: ${fields}`,
     },
     movelist: {
       cloneFailed: (reason: string) => `Не удалось клонировать список: ${reason}`,

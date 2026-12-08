@@ -34,6 +34,7 @@ import { fillPreviewImages, renderPreviewCard } from "./chgk/preview.js";
 import { createCardLabels } from "./cardlabels.js";
 import { createBell } from "./bell.js";
 import { xyVersions } from "./versions.js";
+import { missingFields, missingTitle } from "./missingfields.js";
 import { xyListExport } from "./listexport.js";
 import { carriesHandouts, counter, exported, isTheme, KIND, ladder, numbered, testable, versioned } from "./chgk/cardkind.js";
 import { label as kindLabel } from "./kindlabel.js";
@@ -972,27 +973,12 @@ function labelDot(color: string, title: string): HTMLElement {
   return dot;
 }
 
-// missingFields is the red chip on a question whose first version leaves a
-// field it should have empty: a letter per field, the names in the tooltip.
-function missingFields(card: BoardCard): HTMLElement | null {
-  if (counter(card.kind) !== "question") return null;
-  const f = chgk4s.splitFields(xyVersions.versionBody(card.desc, 0));
-  const blank = (v: string | string[] | null): boolean =>
-    !(Array.isArray(v) ? v : [v ?? ""]).some((s) => s.trim());
-  const fields: Array<[string | string[] | null, string, string]> = [
-    [f.question, S.board.missing.question(), S.board.missing.questionName()],
-    [f.answer, S.board.missing.answer(), S.board.missing.answerName()],
-    [f.sources, S.board.missing.sources(), S.board.missing.sourcesName()],
-    [f.authors, S.board.missing.authors(), S.board.missing.authorsName()],
-    [f.comment, S.board.missing.comment(), S.board.missing.commentName()],
-  ];
-  const gaps = fields.filter(([v]) => blank(v));
+// missingChip is the red chip on a question whose first version leaves a field
+// it should have empty: a letter per field, the names in the tooltip.
+function missingChip(card: BoardCard): HTMLElement | null {
+  const gaps = missingFields(card.kind, xyVersions.versionBody(card.desc, 0));
   if (!gaps.length) return null;
-  return el("span", {
-    class: "kcard-missing",
-    title: S.board.missing.title(gaps.map(([, , name]) => name).join(", ")),
-    text: gaps.map(([, letter]) => letter).join(""),
-  });
+  return el("span", { class: "kcard-missing", title: missingTitle(gaps), text: gaps.map((g) => g.letter).join("") });
 }
 
 // ---- the test flask ----
@@ -1146,7 +1132,7 @@ function renderCard(card: BoardCard, number?: string | null): HTMLElement {
       el("span", { class: "kcard-test-icon" }, icon("user-plus"))));
   }
   if (card.kind === KIND.appeal) labelRow.prepend(...appealBadges(card));
-  const missing = missingFields(card);
+  const missing = missingChip(card);
   if (missing) labelRow.prepend(missing);
   if (labelRow.children.length) node.append(labelRow);
   node.append(renderCardTitle(card, number));
@@ -1604,6 +1590,7 @@ const cardDetail = createCardDetail({
     overlay: byId("cardOverlay"),
     previewBody: byId("cardPreviewBody"),
     previewScreen: byId<HTMLInputElement>("cardPreviewScreen"),
+    missing: byId("cardMissing"),
     save: byId<HTMLButtonElement>("cardSave"),
     timeline: byId("timeline"),
     title: byId("cardDetailTitle"),
