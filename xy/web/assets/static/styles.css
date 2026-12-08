@@ -610,8 +610,8 @@
 .card-missing {
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
-  background: var(--label-red);
-  color: var(--label-red-ink);
+  box-shadow: inset 0 0 0 1.5px var(--label-red);
+  color: var(--label-red);
   font-size: var(--text-sm);
   font-weight: var(--fw-semibold);
 }
