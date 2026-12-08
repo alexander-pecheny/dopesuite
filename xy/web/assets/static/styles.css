@@ -589,15 +589,23 @@
 .kcard .kcard-labels > * { box-sizing: border-box; height: var(--kcard-row-h); }
 .kcard .kcard-labels > .kcard-label,
 .kcard .kcard-labels > .kcard-missing {
-  --own-h: var(--chip-h);
-  height: var(--own-h);
-  margin-block: calc((var(--kcard-row-h) - var(--own-h)) / 2);
+  height: var(--kcard-mark-h);
+  margin-block: calc((var(--kcard-row-h) - var(--kcard-mark-h)) / 2);
 }
-.kcard .kcard-labels > .kcard-label { --own-h: 11px; }
 .kcard .kcard-labels > .badge { height: auto; }
 /* The title's size and an explicit line height (not "normal", which Safari
    and Chrome size differently), shared with the corner that centres on it. */
 .kcard { --kcard-row-h: 20px; --kcard-title-font: var(--kcard-font); --kcard-title-lh: 1.36; }
+/* Every mark on the row, and the comment bubble, shows exactly this much ink.
+   An icon's size is worked out from how much of lucide's 24-unit box its
+   drawing fills, outline included: 20 units drawn plus a 1.5 stroke for most,
+   18 plus 1.5 for the person, and the flask's round body is 14 plus a 2 stroke. */
+.kcard {
+  --kcard-mark-h: 13px;
+  --kcard-ico-20: calc(var(--kcard-mark-h) * 24 / 21.5);
+  --kcard-ico-18: calc(var(--kcard-mark-h) * 24 / 19.5);
+  --kcard-flask-size: calc(var(--kcard-mark-h) * 24 / 16);
+}
 /* The line above a question's preview naming its empty fields. */
 .card-missing {
   padding: var(--space-1) var(--space-2);
@@ -609,14 +617,13 @@
 }
 /* The red chip naming a question's empty fields, a letter each. */
 .kcard-missing {
-  height: var(--chip-h);
   padding: 0 var(--space-1);
   border-radius: var(--radius-sm);
   background: var(--label-red);
   color: var(--label-red-ink);
   font-size: var(--text-2xs);
   font-weight: var(--fw-bold);
-  line-height: var(--chip-h);
+  line-height: var(--kcard-mark-h);
   letter-spacing: 0.08em;
 }
 /* A card that isn't a question isn't a tile: no fill, so the list shows through
@@ -692,13 +699,12 @@
    palette here, not something a hairline has to rescue afterwards. */
 .kcard-label {
   display: inline-block;
-  width: 11px;
-  height: 11px;
+  width: var(--kcard-mark-h);
+  height: var(--kcard-mark-h);
   border-radius: var(--radius-full);
   background: var(--muted);
 }
-.kcard-handout .ico { --ico-size: 15px; stroke-width: 1.5; }
-.kcard-versions .ico, .kcard-votes .ico { --ico-size: 14px; stroke-width: 1.5; }
+.kcard-handout .ico, .kcard-versions .ico, .kcard-votes .ico { --ico-size: var(--kcard-ico-20); stroke-width: 1.5; }
 
 /* card detail overlay — occupies the whole lower section (below the fixed
    header), fully obscuring the kanban; the panel itself scrolls internally so
@@ -1957,7 +1963,7 @@ body {
   height: var(--chip-h);
   color: var(--muted);
 }
-.kcard-test-icon .ico { --ico-size: var(--chip-h); }
+.kcard-test-icon .ico { --ico-size: var(--kcard-ico-18); stroke-width: 1.5; }
 /* lucide's flask is a narrow shape in a square box, so it sits ~2px further from
    its neighbours on each side than a label dot does — the row's gap plus that
    whitespace. Pull the box onto the ink, so a row of flasks is spaced like a row
@@ -1966,7 +1972,7 @@ body {
 /* The numbered flask stands taller than the row's chips: at --chip-h its round
    body is 9px across, and two digits inside that are a smudge. */
 .kcard-test, .kcard-test-icon:has(.kcard-flask) { height: auto; }
-.kcard-test-icon .kcard-flask { --ico-size: var(--kcard-row-h); overflow: visible; }
+.kcard-test-icon .kcard-flask { --ico-size: var(--kcard-flask-size); overflow: visible; stroke-width: 2; }
 .kcard-flask text {
   stroke: none;
   font-weight: var(--fw-bold);
@@ -2056,7 +2062,7 @@ body {
   font-size: var(--text-xs);
   color: var(--muted);
 }
-.kcard-comments .ico { --ico-size: 12px; stroke-width: 1.5; }
+.kcard-comments .ico { --ico-size: var(--kcard-ico-20); stroke-width: 1.5; }
 .kcard-comments .ico-lead { margin-right: 0; }
 
 /* «Видели»: derived from the sessions a card is tagged with, stored nowhere.
