@@ -118,24 +118,34 @@ func handleButton(handle string) ui.Item {
 
 // nominatorCell is each person who nominated the question, with how they
 // stand to it: author, editor, organiser, or somebody whose nomination leaves
-// the author to be asked.
+// the author to be asked. Once one nominator agreed for the author, nobody
+// needs asking, so the others go without a role.
 func (s *server) nominatorCell(ctx context.Context, q store.Question, noms []person) ui.Item {
 	n := question.Number(q.SourceText)
 	if n == 0 {
 		n = question.FindLinks(q.Link).Number
 	}
 	t, checked := s.tournamentPeople(ctx, q.TournamentID, q.GQID, n)
+	roles := make([]eligibility.Role, len(noms))
+	agreed := false
+	for i, p := range noms {
+		roles[i] = eligibility.RoleOf(eligibility.Nominator{Names: p.names, RatingID: p.rating}, q.Orig.Author, t, checked)
+		agreed = agreed || roles[i].Agrees()
+	}
 	items := []ui.Item{ui.SpaceSM}
-	for _, p := range noms {
-		role := eligibility.RoleOf(eligibility.Nominator{Names: p.names, RatingID: p.rating}, q.Orig.Author, t, checked)
+	for i, p := range noms {
 		entry := []ui.Item{ui.Strong(text(cmp.Or(p.name(), "@"+p.handle)))}
 		if p.handle != "" {
 			entry = append(entry, handleButton(p.handle))
 		}
-		if role == eligibility.RoleOther {
-			entry = append(entry, dangerHint(roleName(role)))
-		} else {
-			entry = append(entry, hint(roleName(role)))
+		switch {
+		case roles[i].Agrees():
+			entry = append(entry, hint(roleName(roles[i])))
+		case agreed:
+		case roles[i] == eligibility.RoleOther:
+			entry = append(entry, dangerHint(roleName(roles[i])))
+		default:
+			entry = append(entry, hint(roleName(roles[i])))
 		}
 		items = append(items, ui.Col(entry...))
 	}

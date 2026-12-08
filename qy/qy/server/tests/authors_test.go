@@ -32,7 +32,8 @@ func TestTheReportSaysWhoToAskAboutTheShortlist(t *testing.T) {
 	nominate("alice", "101", "альфа")
 	nominate("boris", "202", "бета")
 	nominate("olga", "303", "гамма")
-	nominate("petr", "505", "дельта")
+	// Пётр also nominated Алиса's question, which she nominated herself.
+	w.post(w.user("petr"), "/2026/nominate", slots("505", map[int]string{1: pasted("Вопрос про дельта.", "дельта", authors["дельта"]), 2: pasted("Вопрос про альфа.", "альфа", authors["альфа"])}), http.StatusSeeOther)
 	// Глеб has logged in once and given his rating ID, so his handle is known.
 	w.ts.Exec(`update users set rating_id = 404 where id = ?`, w.ts.AddUser("gleb3"))
 	w.ts.SetNow(day(t, "2026-11-24", 12))

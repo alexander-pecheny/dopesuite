@@ -146,6 +146,9 @@ const (
 	RoleUnchecked Role = "unchecked"
 )
 
+// Agrees says the nominator agreed to the shortlist for the author.
+func (r Role) Agrees() bool { return r == RoleAuthor || r == RoleEditor || r == RoleOrganiser }
+
 // Nominator is a person who nominated a question: the names they go by (in
 // Telegram, on the rating site) and their rating ID, 0 when unknown.
 type Nominator struct {
