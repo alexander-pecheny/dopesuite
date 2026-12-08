@@ -42,6 +42,13 @@ func TestTheAdminsReadAPortionBeforeTheJury(t *testing.T) {
 	if !strings.Contains(page, `class="badge">Даты неизвестны<`) {
 		t.Error("each question should say whether its dates fit")
 	}
+	if strings.Contains(page, "Возможный повтор") {
+		t.Error("no two questions share an answer yet")
+	}
+	w.ts.Exec(`update questions set orig = json_set(orig, '$.answer', (select json_extract(orig, '$.answer') from questions where qy = 1)) where qy = 3`)
+	if page := w.get(w.admin, "/admin/contest/2026/portions?portion=1", http.StatusOK); strings.Count(page, "Возможный повтор") != 1 {
+		t.Error("QY1 shares its answer with QY3 and should say it may be a duplicate")
+	}
 
 	// A fix in place goes back to the question on the portion's page.
 	res := w.admin.Post("/admin/question/"+qy1+"/jury-copy", url.Values{"portion": {"1"}, "text": {"Исправленный вопрос."}, "answer": {"ответ"}, "author": {"Алиса"}})

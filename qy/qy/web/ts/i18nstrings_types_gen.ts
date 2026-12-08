@@ -120,6 +120,7 @@ export type Strings = {
       check: () => string;
       checkedTab: () => string;
       confirm: (n: number) => string;
+      duplicate: () => string;
       edit: () => string;
       empty: (qy: string) => string;
       isChecked: () => string;

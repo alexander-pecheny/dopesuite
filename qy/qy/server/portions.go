@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"qy/qy/domain/contest"
+	"qy/qy/domain/question"
 	"qy/qy/storage/store"
 	"qy/qy/web/route"
 	"qy/qy/web/ui"
@@ -63,13 +64,17 @@ func (s *server) handlePortions(w http.ResponseWriter, r *http.Request, _ route.
 	if err != nil {
 		return err
 	}
+	answers, err := s.answerCounts(ctx, c.Year)
+	if err != nil {
+		return err
+	}
 	head := []ui.Item{portionAdminTabs(c, total, k, checked)}
 	head = append(head, noticeOf(r)...)
 	head = append(head, hint(str.Admin.Portions.About(strconv.Itoa(k), dayText(c.PortionOpens(k).Format(contest.DateLayout)))))
 	head = append(head, answersToggle())
 	items := []ui.Item{ui.Section(head...)}
 	for _, q := range qs {
-		items = append(items, portionQuestion(c, k, q))
+		items = append(items, portionQuestion(c, k, q, answers[question.NormalAnswer(q.Orig.Answer)] > 1))
 	}
 	v.body = append(items, ui.Section(portionCheck(c, k, qs, checked[k])))
 	return s.ok(w, r, v)
@@ -94,10 +99,13 @@ func portionAdminTabs(c contest.Contest, total, current int, checked map[int]boo
 // portionQuestion is one question as the jury will read it, with what the
 // admin needs beside it, and the fields to fix it in place under the
 // disclosure that opens them.
-func portionQuestion(c contest.Contest, k int, q store.Question) ui.Item {
+func portionQuestion(c contest.Contest, k int, q store.Question, duplicate bool) ui.Item {
 	badges := []ui.Item{ui.SpaceSM, ui.AlignCenter, ui.Wrap(),
 		ui.Button(ui.Href(questionHref(q.ID)), ui.Ghost, ui.Small(), ui.IconLink, text(str.Admin.Portions.Open(qyLabel(q.QY)))),
 		publishedBadge(q), datesBadge(c, q)}
+	if duplicate {
+		badges = append(badges, ui.Badge(ui.BadgeNegative, text(str.Admin.Portions.Duplicate())))
+	}
 	if q.Status == store.StatusRejected {
 		badges = append(badges, ui.Badge(ui.BadgeNegative, text(str.Admin.Portions.Rejected())))
 	}

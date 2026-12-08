@@ -161,7 +161,8 @@ var RU = Strings{
 			Confirm: func(n int) string {
 				return fmt.Sprintf("Одобрить %d %s порции и открыть её жюри в её день?", n, core.Plural("ru", n, "вопрос", "вопроса", "вопросов"))
 			},
-			Edit: func() string { return "Править" },
+			Duplicate: func() string { return "Возможный повтор" },
+			Edit:      func() string { return "Править" },
 			Empty: func(qy string) string {
 				return fmt.Sprintf("У вопроса %s пустой текст для жюри. Заполните его или отклоните вопрос.", qy)
 			},

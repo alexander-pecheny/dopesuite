@@ -593,6 +593,19 @@ func (s *server) duplicates(ctx context.Context, q store.Question) ([]store.Ques
 	return out, nil
 }
 
+// answerCounts is how many of the year's questions, merged ones aside, have
+// each answer; two with one answer are what duplicates finds.
+func (s *server) answerCounts(ctx context.Context, year int) (map[string]int, error) {
+	all, err := store.Questions(ctx, s.db, year, "merged_into is null")
+	out := map[string]int{}
+	for _, q := range all {
+		if key := question.NormalAnswer(q.Orig.Answer); key != "" {
+			out[key]++
+		}
+	}
+	return out, err
+}
+
 func fieldName(f string) string {
 	switch f {
 	case question.FieldText:
