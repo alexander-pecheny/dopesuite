@@ -727,6 +727,8 @@ html[data-font="stix-two-text-fix"] {
 
 * {
   box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--grid-dark) transparent;
 }
 
 html,

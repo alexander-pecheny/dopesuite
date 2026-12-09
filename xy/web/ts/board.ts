@@ -729,8 +729,10 @@ function renderList(list: BoardList, precomputedNumbers?: Array<string | null>):
   const counted = (cs: ReadonlyArray<BoardCard>): number => cs.filter((c) => numbered(c.kind)).length;
   const qCount = counted(cards);
   const qShown = counted(shown);
+  const themed = ["si", "troika"].includes(listType(list));
   if (isAppeals(list)) headMain.append(appealsCount(cards));
-  else if (qCount) {
+  else if (!qCount) headMain.append(el("span", { class: "klist-count", text: themed ? S.board.count.themes(0) : S.board.count.questions(0) }));
+  else {
     headMain.append(el("span", {
       class: "klist-count",
       // "1 of 4", not "1 of 4 questions": the word cannot agree with both numbers.

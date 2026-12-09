@@ -531,12 +531,16 @@
 .kcards { display: flex; flex-direction: column; gap: var(--space-2); overflow-y: auto; min-height: var(--space-6); padding: var(--space-1); }
 .kcard {
   position: relative; /* anchors .kcard-corner */
-  padding: var(--space-2) var(--space-3);
+  --kcard-pad-x: var(--space-3);
+  padding: var(--space-2) var(--kcard-pad-x);
   border-radius: var(--radius-sm);
   background: var(--kanban-card);
   cursor: pointer;
 }
 .kcard:hover { background: var(--hover-bg); }
+/* A title's first line brings its own space above the ink; a row of chips does
+   not, so the card gives it the side padding instead. */
+.kcard:has(> .kcard-labels) { padding-top: var(--kcard-pad-x); }
 .kcard.dragging { opacity: 0.4; }
 /* The node holds the card's whole text; -webkit-line-clamp cuts it at N lines
    *with an ellipsis* (a plain max-height would slice a line in half). `none`
@@ -557,6 +561,7 @@
 /* Double gap under the alias: it is a section of its own down there, not a row
    of the Выписки block that follows it. */
 #cardAlias { margin-bottom: var(--space-2); }
+#cardActions { display: grid; grid-template-columns: 1fr 1fr; }
 
 /* An alias is the card's name; it reads like any other card title (no special
    weight). It's already short, so the --kcard-lines clamp has nothing to do. */
@@ -1282,9 +1287,7 @@
   .klist { flex-basis: 86vw; max-width: 320px; }
   .klist { --klist-title-max: var(--text-sm); --klist-title-min: var(--text-xs-tight); }
   /* phones already densify to 12px; a smaller user-chosen card font still wins */
-  .kcard { padding: var(--space-1) var(--space-2); --kcard-title-font: min(var(--kcard-font), var(--text-xs)); }
-  /* keep the label pills off the card's top edge */
-  .kcard-labels { margin-top: var(--space-1); }
+  .kcard { --kcard-pad-x: var(--space-2); padding-block: var(--space-1); --kcard-title-font: min(var(--kcard-font), var(--text-xs)); }
   .kcard-corner:has(+ .kcard-title) { top: var(--space-1); }
   .card-detail { --card-pad-y: var(--space-4); --card-pad-x: var(--space-3); }
   .preview-head { padding: var(--space-3) var(--space-4); }
@@ -2034,6 +2037,7 @@ body {
 }
 /* With no label row, the corner sits on the title's first line instead. */
 .kcard-corner:has(+ .kcard-title) { font-size: var(--kcard-title-font); line-height: var(--kcard-title-lh); height: 1lh; }
+.kcard-corner:has(+ .kcard-labels) { top: var(--kcard-pad-x); }
 .kcard-corner + .kcard-labels,
 .kcard-corner + .kcard-title { padding-right: 2.5rem; }
 .kcard-comments {

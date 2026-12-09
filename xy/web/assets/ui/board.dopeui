@@ -129,14 +129,13 @@ page title=@board.page.title kind="board" scripts="dist/board.js dist/timer.js"
     row gap="sm" wrap
       button id="cardSave" @board.actions.save
       button id="cardAddSlot" title=@card.slot.add_title hidden @card.slot.add
-    row gap="sm" wrap
-      button kind="ghost" id="cardAddVersion" hidden icon="copy" title=@board.card.add_version_title @board.card.add_version_label
-    -- What happens to the card as a whole. Cloning and moving are apart: a
-    -- clone lands right after the card, and a move opens its own dialog.
-    row gap="sm" wrap
-      button kind="danger" id="cardDelete" @board.card.delete
+    -- What happens to the card as a whole, two to a row. Delete goes last, away
+    -- from the others.
+    row id="cardActions" gap="sm"
+      button id="cardAddVersion" hidden title=@board.card.add_version_title @board.card.add_version_label
       button id="cardClone" @card.move.clone_label
       button id="cardMoveOpen" @card.move.open_label
+      button kind="danger" id="cardDelete" @board.card.delete
     message id="cardMessage"
 
     label @board.labels.name
