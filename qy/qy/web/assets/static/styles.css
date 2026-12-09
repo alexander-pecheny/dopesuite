@@ -19,6 +19,12 @@
   overflow-wrap: anywhere;
 }
 
+/* In a table a word still breaks only when it cannot fit at all, so that the
+   table grows (and scrolls) instead of squeezing a name letter by letter. */
+.data-table .richtext {
+  overflow-wrap: break-word;
+}
+
 .richtext > :first-child {
   margin-top: 0;
 }
