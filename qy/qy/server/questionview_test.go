@@ -37,7 +37,7 @@ func TestATranslatedCardCarriesBothVersions(t *testing.T) {
 	tr := question.Question{Text: "Назовите ЕГО.", Answer: "дворец памяти"}
 	out := questionHTML(card{qy: 3, q: question.Question{Text: "Назвіть ЙОГО.", Answer: "палац пам’яті"}, tr: &tr})
 	for _, want := range []string{`data-translation="`, `data-part="langs" hidden`, `data-view="orig"`, `data-view="tr"`,
-		`<details data-part="translation">`, "Назовите ЕГО."} {
+		`<details class="disclosure" data-part="translation">`, "Назовите ЕГО."} {
 		if !strings.Contains(out, want) {
 			t.Errorf("no %q in %s", want, out)
 		}

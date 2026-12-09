@@ -36,7 +36,7 @@ func TestTheAdminsReadAPortionBeforeTheJury(t *testing.T) {
 	if !strings.Contains(page, `id="QY1"`) || !strings.Contains(page, "Отклонён, жюри его не увидит") || !strings.Contains(page, "/admin/question/"+qy1+"/jury-copy") {
 		t.Error("the portion should show its questions as the jury will, the rejected one marked, each with its editor")
 	}
-	if !strings.Contains(page, "data-toggle-answers") || !strings.Contains(page, `<details data-part="answer">`) {
+	if !strings.Contains(page, "data-toggle-answers") || !strings.Contains(page, `<details class="disclosure" data-part="answer">`) {
 		t.Error("the portion should have the button that shows and hides every answer")
 	}
 	if !strings.Contains(page, `class="badge">Даты неизвестны<`) {

@@ -99,7 +99,7 @@ func questionHTML(c card) string {
 			html.EscapeString(str.Question.Translation()) + `</button></div>`)
 	}
 	b.WriteString(`<p data-part="question"><b>` + html.EscapeString(label) + `</b> ` + plain(c.q.Text) + "</p>")
-	b.WriteString(`<details data-part="answer"><summary>` + html.EscapeString(str.Question.ShowAnswer()) + "</summary>")
+	b.WriteString(`<details class="disclosure" data-part="answer"><summary>` + html.EscapeString(str.Question.ShowAnswer()) + "</summary>")
 	b.WriteString(`<div data-part="fields"><p>` + plain(question.FormatFields(c.q)) + "</p></div>")
 	if c.tournament != "" {
 		b.WriteString(`<div class="pv-field"><strong class="pv-label">` + html.EscapeString(str.Question.Tournament()) +
@@ -113,11 +113,11 @@ func questionHTML(c card) string {
 	}
 	b.WriteString("</details>")
 	if c.tr != nil {
-		b.WriteString(`<details data-part="translation"><summary>` + html.EscapeString(str.Question.TranslationDisclosure()) + "</summary>")
+		b.WriteString(`<details class="disclosure" data-part="translation"><summary>` + html.EscapeString(str.Question.TranslationDisclosure()) + "</summary>")
 		b.WriteString("<p>" + plain(question.Format(*c.tr)) + "</p></details>")
 	}
 	if c.factcheck != "" {
-		b.WriteString(`<details id="` + anchor + `_factcheck"><summary>` + html.EscapeString(str.Question.Factcheck()) + "</summary>")
+		b.WriteString(`<details class="disclosure" id="` + anchor + `_factcheck"><summary>` + html.EscapeString(str.Question.Factcheck()) + "</summary>")
 		b.WriteString(rich(c.factcheck) + "</details>")
 	}
 	b.WriteString("</div>")
