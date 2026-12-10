@@ -462,10 +462,12 @@ export type Strings = {
     };
   };
   forms: {
+    attachFailed: () => string;
     failed: () => string;
     hideAnswers: () => string;
     saving: () => string;
     showAnswers: () => string;
+    unattachedFile: (name: string) => string;
     unfold: () => string;
   };
   nominate: {

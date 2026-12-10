@@ -1,6 +1,8 @@
 // The behaviour qy's server-rendered pages share, driven by data attributes so
 // the CSP needs no inline script:
 //   - [data-confirm] on a form: ask before it is submitted.
+//   - [data-attach] on a form: a save of another form while this one holds a
+//     picked file that was never sent offers to attach it first.
 //   - [data-autosave] on a form: post it whenever a control changes, without
 //     leaving the page. The jury's likes and marks are saved this way, so a
 //     long portion is never lost to a closed tab. The submit button stays, and
@@ -20,6 +22,38 @@ document.addEventListener("submit", (event) => {
   const form = event.target;
   const message = form instanceof HTMLElement ? form.getAttribute("data-confirm") : null;
   if (message && !window.confirm(message)) event.preventDefault();
+});
+
+// The forms submitted again once their picked file is attached; the check
+// lets them through.
+const attached = new WeakSet<HTMLFormElement>();
+
+function pickedFile(except: HTMLFormElement): HTMLInputElement | undefined {
+  return [...document.querySelectorAll<HTMLInputElement>("form[data-attach] input[type=file]")]
+    .find((input) => input.form && input.form !== except && input.files?.length);
+}
+
+async function attachThenSubmit(input: HTMLInputElement, form: HTMLFormElement, submitter: HTMLElement | null): Promise<void> {
+  const files = input.form as HTMLFormElement;
+  try {
+    const res = await fetch(files.action, { method: "POST", credentials: "same-origin", body: new FormData(files) });
+    if (!res.ok) throw new Error(String(res.status));
+  } catch {
+    window.alert(S.forms.attachFailed());
+    return;
+  }
+  input.value = "";
+  attached.add(form);
+  form.requestSubmit(submitter);
+}
+
+document.addEventListener("submit", (event) => {
+  const form = event.target;
+  if (event.defaultPrevented || !(form instanceof HTMLFormElement) || attached.delete(form)) return;
+  const input = pickedFile(form);
+  if (!input) return;
+  event.preventDefault();
+  if (window.confirm(S.forms.unattachedFile(input.files![0].name))) void attachThenSubmit(input, form, event.submitter);
 });
 
 async function save(form: HTMLFormElement): Promise<void> {

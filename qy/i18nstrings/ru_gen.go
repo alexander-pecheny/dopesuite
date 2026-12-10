@@ -639,11 +639,15 @@ var RU = Strings{
 		},
 	},
 	Forms: FormsStrings{
-		Failed:      func() string { return "Не сохранилось. Нажмите «Сохранить»." },
-		HideAnswers: func() string { return "Скрыть все ответы" },
-		Saving:      func() string { return "Сохраняю…" },
-		ShowAnswers: func() string { return "Показать все ответы" },
-		Unfold:      func() string { return "Показать целиком" },
+		AttachFailed: func() string { return "Файл не прикрепился, ничего не сохранено." },
+		Failed:       func() string { return "Не сохранилось. Нажмите «Сохранить»." },
+		HideAnswers:  func() string { return "Скрыть все ответы" },
+		Saving:       func() string { return "Сохраняю…" },
+		ShowAnswers:  func() string { return "Показать все ответы" },
+		UnattachedFile: func(name string) string {
+			return fmt.Sprintf("Файл «%s» выбран, но не прикреплён. Прикрепить его и сохранить?", name)
+		},
+		Unfold: func() string { return "Показать целиком" },
 	},
 	Nominate: NominateStrings{
 		Error: NominateErrorStrings{

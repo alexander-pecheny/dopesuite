@@ -8,3 +8,7 @@ hide_answers = "Скрыть все ответы"
 
 # A long question cut short under a fade: what clicking it does.
 unfold = "Показать целиком"
+
+# A save while a file is picked in the attach form but was never attached.
+unattached_file = 'Файл «{{.name}}» выбран, но не прикреплён. Прикрепить его и сохранить?'
+attach_failed = "Файл не прикрепился, ничего не сохранено."

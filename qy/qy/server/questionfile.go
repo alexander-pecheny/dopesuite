@@ -100,7 +100,7 @@ func (s *server) fileItems(ctx context.Context, href, keep string, id int64) ([]
 				ui.Data("confirm", str.Admin.Question.FileRemoveConfirm(f.Name)),
 				ui.Button(ui.Submit(), ui.Ghost, ui.Small(), text(str.Admin.Question.FileRemove())))))
 	}
-	items = append(items, ui.Form(ui.Method("post"), ui.Action(href+"/files"+keep), ui.Enctype("multipart/form-data"),
+	items = append(items, ui.Form(ui.Method("post"), ui.Action(href+"/files"+keep), ui.Enctype("multipart/form-data"), ui.Data("attach", ""),
 		ui.Row(ui.SpaceSM, ui.AlignEnd, ui.Wrap(),
 			ui.Field(ui.Label(str.Admin.Question.FileAdd()), ui.Filefield(ui.Name("file"), ui.Required())),
 			ui.Button(ui.Submit(), ui.Small(), text(str.Admin.Question.FileAttach())))))
