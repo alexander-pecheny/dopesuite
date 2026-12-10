@@ -43,10 +43,11 @@ export function createBoardSettingsPanel(board: Board, shell: PanelShell): Board
         (on) => setWarn(FIELD_KEYS.filter((f) => f === k ? !on : s.warnOff.includes(f)))).row);
       const authors = tick(S.board.settings.showAuthors(), s.authors, (on) => { void save({ ...s, authors: on }).then(draw); });
       root.replaceChildren(
-        el("div", { class: "u-col u-gap-xs" },
+        el("div", { class: "u-col u-gap-sm" },
           el("span", { class: "section-label", text: S.board.settings.warnHead() }),
-          all.row,
-          el("div", { class: "u-col u-gap-xs settings-fields" }, ...fields)),
+          el("div", { class: "u-col u-gap-xs" },
+            all.row,
+            el("div", { class: "u-col u-gap-xs settings-fields" }, ...fields))),
         authors.row);
     };
     draw();

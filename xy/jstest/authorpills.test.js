@@ -15,7 +15,7 @@ test("initials are the first and the last word's first letters", () => {
 
 test("one person is one colour however the name is typed", () => {
   assert.equal(authorColor("Александр Печёный"), authorColor("александр печеный (Москва)"));
-  assert.notEqual(authorColor("x"), "gray");
+  assert.ok(!authorColor("x").endsWith("-deep") && authorColor("x") !== "gray");
 });
 
 test("a card's pills follow its authors, once each", () => {

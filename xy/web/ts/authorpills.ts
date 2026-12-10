@@ -8,8 +8,9 @@ import { xyVersions } from "./versions.js";
 import { xyFind } from "./find.js";
 import { LABEL_COLORS } from "./palette_gen.js";
 
-// Gray reads as "no colour", which is not a person.
-const AUTHOR_COLORS = LABEL_COLORS.filter((c) => c !== "gray");
+// The base hues only: the light theme's deep rungs are all near-black, so two
+// of them side by side read as one colour. Gray reads as "no colour".
+const AUTHOR_COLORS = LABEL_COLORS.filter((c) => c !== "gray" && !c.endsWith("-deep"));
 const FNV_OFFSET = 0x811c9dc5;
 const FNV_PRIME = 0x01000193;
 
