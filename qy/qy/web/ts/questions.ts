@@ -46,7 +46,7 @@ function readFields(json: string | undefined): Record<ParsedField, string> | nul
 // draw puts f in place of the card's question, current, and its answer and
 // the rest into fields; it returns the new question element.
 function draw(box: HTMLElement, current: Element, fields: Element, f: Record<ParsedField, string>): Element {
-  const images = new Map(imageLinks(f.handout).map((u) => [u, u]));
+  const images = new Map(imageLinks(f).map((u) => [u, u]));
   fields.replaceChildren();
   const card = renderPreviewCard({ id: 0, kind: "question", desc: fourS(f) }, box.dataset.number || null, images, false, { fold: fields });
   current.replaceWith(card);

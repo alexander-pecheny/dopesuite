@@ -82,7 +82,7 @@ function refreshPreview(card: HTMLElement): void {
     return;
   }
   f.handout = [...attached(card), f.handout].filter((l) => l.trim()).join("\n");
-  const images = new Map(imageLinks(f.handout).map((u) => [u, u]));
+  const images = new Map(imageLinks(f).map((u) => [u, u]));
   el.replaceChildren(renderPreviewCard({ id: 0, kind: "question", desc: fourS(f) }, null, images, false));
 }
 

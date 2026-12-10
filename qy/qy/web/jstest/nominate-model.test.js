@@ -18,5 +18,13 @@ test("the fields become the 4s card chgksuite's renderer reads", () => {
 test("a picture's link in the handout is an (img …) the preview shows", () => {
   const desc = fourS({ ...empty, text: "Т.", answer: "О.", handout: "https://cdn.example/pic.jpg" });
   expect(desc).toContain("(img https://cdn.example/pic.jpg)");
-  expect(imageLinks("подпись\nhttps://cdn.example/pic.jpg")).toEqual(["https://cdn.example/pic.jpg"]);
+  expect(imageLinks({ ...empty, handout: "подпись\nhttps://cdn.example/pic.jpg" })).toEqual(["https://cdn.example/pic.jpg"]);
+});
+
+test("a picture's link on its own line in the answer or comment is a picture too", () => {
+  const f = { ...empty, text: "Т.", answer: "О.\nhttps://cdn.example/a.png", comment: "Схема.\nhttps://cdn.example/c.jpg" };
+  const desc = fourS(f);
+  expect(desc).toContain("! О.\n(img https://cdn.example/a.png)");
+  expect(desc).toContain("/ Схема.\n(img https://cdn.example/c.jpg)");
+  expect(imageLinks(f)).toEqual(["https://cdn.example/a.png", "https://cdn.example/c.jpg"]);
 });

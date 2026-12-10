@@ -13,11 +13,11 @@ COPY public.person (id, slug, name, "playerId") FROM stdin;
 8	q	Иван Иванов	\N
 \.
 
-COPY public.question (id, number, text, "razdatkaText", "razdatkaPic", answer, zachet, nezachet, comment, source, "takenDown", "packId", "tourId") FROM stdin;
-10	1	Вопрос\\про\nИКС.	Текст	/pics/1/10.png	икс	\N				f	1	100
-11	2	Снят			а					t	1	100
-12	1	Черновой			б					f	2	\N
-13	13	Второй тур			в					f	1	101
+COPY public.question (id, number, text, "razdatkaText", "razdatkaPic", answer, zachet, nezachet, comment, source, "takenDown", "packId", "tourId", "commentPic") FROM stdin;
+10	1	Вопрос\\про\nИКС.	Текст	/pics/1/10.png	икс	\N				f	1	100	/pics/1/10_comment.jpg
+11	2	Снят			а					t	1	100	
+12	1	Черновой			б					f	2	\N	
+13	13	Второй тур			в					f	1	101	
 \.
 
 COPY public.question_authors ("questionId", "personId", alias) FROM stdin;

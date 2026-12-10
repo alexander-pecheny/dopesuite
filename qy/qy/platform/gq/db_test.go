@@ -49,7 +49,7 @@ func TestImportedQuestion(t *testing.T) {
 	}
 	want := Found{TournamentID: 8380, Tournament: "Кубок", Question: question.Question{
 		Text:   question.WithHandout("Вопрос\\про\nИКС.", "Текст\nhttps://gotquestions.online/pics/1/10.png"),
-		Answer: "икс", Author: "Пётр Петров, Ваня",
+		Answer: "икс", Comment: "https://gotquestions.online/pics/1/10_comment.jpg", Author: "Пётр Петров, Ваня",
 	}, Editors: []Editor{{Name: "Пётр Петров", RatingID: 707}}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v\nwant %+v", got, want)

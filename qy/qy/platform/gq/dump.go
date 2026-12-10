@@ -22,7 +22,7 @@ create table questions (
   id integer primary key, pack_id integer not null,
   handout text not null, handout_pic text not null, text text not null, answer text not null,
   zachet text not null, nezachet text not null, comment text not null, source text not null,
-  tour_id integer
+  tour_id integer, answer_pic text not null, comment_pic text not null
 );
 create table people (id integer primary key, name text not null, player_id integer);
 create table question_authors (question_id integer not null, person_id integer not null, alias text not null);
@@ -36,7 +36,7 @@ create index pack_editors_pack on pack_editors(pack_id);
 // copied names the columns read out of each COPY block, in insert order.
 var copied = map[string][]string{
 	"pack":             {"id", "title", `"tIds"`, "published"},
-	"question":         {"id", `"packId"`, `"razdatkaText"`, `"razdatkaPic"`, "text", "answer", "zachet", "nezachet", "comment", "source", `"tourId"`, `"takenDown"`},
+	"question":         {"id", `"packId"`, `"razdatkaText"`, `"razdatkaPic"`, "text", "answer", "zachet", "nezachet", "comment", "source", `"tourId"`, `"takenDown"`, `"answerPic"`, `"commentPic"`},
 	"person":           {"id", "name", `"playerId"`},
 	"question_authors": {`"questionId"`, `"personId"`, "alias"},
 	"tour_editors":     {`"tourId"`, `"personId"`, "alias"},
@@ -95,7 +95,7 @@ func Import(ctx context.Context, db *sql.DB, dump io.Reader) (Counts, error) {
 func inserts(ctx context.Context, tx *sql.Tx) (map[string]*sql.Stmt, error) {
 	queries := map[string]string{
 		"pack":             `insert into packs values (?, ?, ?)`,
-		"question":         `insert into questions values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		"question":         `insert into questions values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		"person":           `insert into people values (?, ?, ?)`,
 		"question_authors": `insert into question_authors values (?, ?, ?)`,
 		"tour_editors":     `insert into tour_editors values (?, ?, ?)`,
@@ -129,7 +129,7 @@ func insertRow(ctx context.Context, ins map[string]*sql.Stmt, table string, row 
 		if !public[pack] || row[11] == "t" {
 			return nil
 		}
-		args, n.Questions = append(anyOf(row[:10]), nullInt(row[10])), n.Questions+1
+		args, n.Questions = append(anyOf(row[:10]), nullInt(row[10]), row[12], row[13]), n.Questions+1
 	case "person":
 		args, n.People = []any{row[0], row[1], nullInt(row[2])}, n.People+1
 	case "question_authors":

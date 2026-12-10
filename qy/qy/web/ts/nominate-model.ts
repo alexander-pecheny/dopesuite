@@ -41,25 +41,31 @@ export function sourceItems(source: string): string[] {
   return lines.map((l) => l.replace(numberedRe, "").trim()).filter(Boolean);
 }
 
-// imageLinks are the handout's lines that link a picture; the preview shows
-// each at its own address.
-export function imageLinks(handout: string): string[] {
-  return handout.split("\n").map((l) => l.trim()).filter((l) => imageLinkRe.test(l));
+// The fields where a line that is a picture's link shows as the picture.
+const PICTURE_FIELDS = ["handout", "answer", "comment"] as const;
+
+// imageLinks are the lines of f that link a picture; the preview shows each at
+// its own address.
+export function imageLinks(f: Record<ParsedField, string>): string[] {
+  return PICTURE_FIELDS.flatMap((k) => f[k].split("\n").map((l) => l.trim()).filter((l) => imageLinkRe.test(l)));
 }
 
+const withPictures = (v: string): string =>
+  v.trim().split("\n").map((l) => (imageLinkRe.test(l.trim()) ? `(img ${l.trim()})` : l)).join("\n");
+
 // fourS writes the form's fields as a 4s card, the text chgksuite's question
-// renderer reads: a picture's link in the handout becomes an (img …), a
-// numbered source field a list of sources, and the author field's "!!Label"
-// override its caption.
+// renderer reads: a picture's link in the handout, answer or comment becomes
+// an (img …), a numbered source field a list of sources, and the author
+// field's "!!Label" override its caption.
 export function fourS(f: Record<ParsedField, string>): string {
   const val = (v: string): string | null => (v.trim() ? v.trim() : null);
-  const handout = f.handout.trim()
-    .split("\n").map((l) => (imageLinkRe.test(l.trim()) ? `(img ${l.trim()})` : l)).join("\n");
+  const pics = (v: string): string | null => val(v) && withPictures(v);
+  const handout = withPictures(f.handout);
   const author = applyOverride(f.author.trim());
   return composeFields({
     question: val(f.text),
     handout: handout ? { kind: "text", text: handout } : null,
-    answer: val(f.answer), zachet: val(f.zachet), nezachet: val(f.nezachet), comment: val(f.comment),
+    answer: pics(f.answer), zachet: val(f.zachet), nezachet: val(f.nezachet), comment: pics(f.comment),
     sources: f.source.trim() ? sourceItems(f.source) : null,
     authors: author.text ? [author.text] : null,
     authorLabel: author.label,

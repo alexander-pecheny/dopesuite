@@ -31,17 +31,17 @@ func Open(path string) (*DB, error) {
 func (d *DB) Question(ctx context.Context, id int64) (Found, error) {
 	var f Found
 	var q question.Question
-	var handout, pic string
+	var handout, pic, answerPic, commentPic string
 	var tour sql.NullInt64
 	var pack int64
 	err := d.db.QueryRowContext(ctx, `
-select q.handout, q.handout_pic, q.text, q.answer, q.zachet, q.nezachet, q.comment, q.source,
+select q.handout, q.handout_pic, q.answer_pic, q.comment_pic, q.text, q.answer, q.zachet, q.nezachet, q.comment, q.source,
        p.title, p.tournament_id, q.tour_id, q.pack_id,
        coalesce((select group_concat(coalesce(nullif(a.alias, ''), pe.name), ', ')
                  from question_authors a join people pe on pe.id = a.person_id
                  where a.question_id = q.id), '')
 from questions q join packs p on p.id = q.pack_id where q.id = ?`, id).Scan(
-		&handout, &pic, &q.Text, &q.Answer, &q.Zachet, &q.Nezachet, &q.Comment, &q.Source,
+		&handout, &pic, &answerPic, &commentPic, &q.Text, &q.Answer, &q.Zachet, &q.Nezachet, &q.Comment, &q.Source,
 		&f.Tournament, &f.TournamentID, &tour, &pack, &q.Author)
 	if errors.Is(err, sql.ErrNoRows) {
 		return f, ErrUnavailable
@@ -49,17 +49,24 @@ from questions q join packs p on p.id = q.pack_id where q.id = ?`, id).Scan(
 	if err != nil {
 		return f, err
 	}
-	if strings.HasPrefix(pic, "/") {
-		pic = site + pic
-	}
-	if pic != "" {
-		handout = strings.TrimSpace(handout + "\n" + pic)
-	}
-	q.Text = question.WithHandout(q.Text, handout)
+	q.Text = question.WithHandout(q.Text, withPicture(handout, pic))
+	q.Answer, q.Comment = withPicture(q.Answer, answerPic), withPicture(q.Comment, commentPic)
 	f.Tournament = strings.TrimSpace(f.Tournament)
 	f.Question = q
 	f.Editors, err = d.editors(ctx, tour, pack)
 	return f, err
+}
+
+// withPicture is a field with the link of its picture, if it has one, as a
+// line of its own: the card draws such a line as the picture.
+func withPicture(field, pic string) string {
+	if pic == "" {
+		return field
+	}
+	if strings.HasPrefix(pic, "/") {
+		pic = site + pic
+	}
+	return strings.TrimSpace(field + "\n" + pic)
 }
 
 // editors are the tour's editors, or the pack's when the tour has none listed.
