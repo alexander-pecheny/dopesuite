@@ -820,6 +820,19 @@ export type Strings = {
       menuTitle: () => string;
       name: () => string;
     };
+    settings: {
+      answer: () => string;
+      authors: () => string;
+      comment: () => string;
+      menuTitle: () => string;
+      name: () => string;
+      question: () => string;
+      selectAll: () => string;
+      selectNone: () => string;
+      showAuthors: () => string;
+      sources: () => string;
+      warnHead: () => string;
+    };
     stats: {
       copyTitle: (title: string) => string;
       done: () => string;

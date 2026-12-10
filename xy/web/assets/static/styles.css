@@ -530,7 +530,7 @@
    inherit their color via currentColor — the reason they replaced the emoji */
 .kcards { display: flex; flex-direction: column; gap: var(--space-2); overflow-y: auto; min-height: var(--space-6); padding: var(--space-1); }
 .kcard {
-  position: relative; /* anchors .kcard-corner */
+  position: relative;
   --kcard-pad-x: var(--space-3);
   padding: var(--space-2) var(--kcard-pad-x);
   border-radius: var(--radius-sm);
@@ -1288,7 +1288,6 @@
   .klist { --klist-title-max: var(--text-sm); --klist-title-min: var(--text-xs-tight); }
   /* phones already densify to 12px; a smaller user-chosen card font still wins */
   .kcard { --kcard-pad-x: var(--space-2); padding-block: var(--space-1); --kcard-title-font: min(var(--kcard-font), var(--text-xs)); }
-  .kcard-corner:has(+ .kcard-title) { top: var(--space-1); }
   .card-detail { --card-pad-y: var(--space-4); --card-pad-x: var(--space-3); }
   .preview-head { padding: var(--space-3) var(--space-4); }
   .preview-body { padding: var(--space-4) var(--space-4); font-size: var(--text-sm); }
@@ -2024,12 +2023,14 @@ body {
 .kcard-versions .ico-lead,
 .kcard-votes .ico-lead { margin-right: 0; }
 
-/* A card's top-right corner: the unread dot, then the comment count. The
-   first row under it keeps clear of it. */
+/* A card's top-right corner: the unread dot, the authors' pills, then the
+   comment count. It floats, so the row beside it (labels or title, each its own
+   formatting context) narrows by exactly the corner's width, however many pills
+   it holds. The negative margin keeps it var(--space-2) from the card's edge. */
 .kcard-corner {
-  position: absolute;
-  top: var(--space-2);
-  right: var(--space-2);
+  float: right;
+  margin-left: var(--space-2);
+  margin-right: calc(var(--space-2) - var(--kcard-pad-x));
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -2037,9 +2038,7 @@ body {
 }
 /* With no label row, the corner sits on the title's first line instead. */
 .kcard-corner:has(+ .kcard-title) { font-size: var(--kcard-title-font); line-height: var(--kcard-title-lh); height: 1lh; }
-.kcard-corner:has(+ .kcard-labels) { top: var(--kcard-pad-x); }
-.kcard-corner + .kcard-labels,
-.kcard-corner + .kcard-title { padding-right: 2.5rem; }
+.kcard-corner > .kcard-author { height: var(--kcard-mark-h); }
 .kcard-comments {
   display: inline-flex;
   align-items: center;
@@ -2382,3 +2381,7 @@ body {
 .xyed-layer-child { padding-left: 20px; }
 .xyed-check input { width: 13px; height: 13px; margin: 0; }
 
+
+/* «Свойства доски»: the field ticks sit under «Выделить всё», their boxes
+   lined up with its label (an 18px box plus the .checkbox gap). */
+.settings-fields { padding-left: calc(18px + var(--space-2)); }

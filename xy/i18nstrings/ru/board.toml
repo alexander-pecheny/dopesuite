@@ -1022,3 +1022,20 @@ sources_name = "источник"
 authors_name = "автор"
 comment_name = "комментарий"
 title = 'Отсутствуют поля: {{.fields}}'
+
+[settings]
+# The ☰ row and the dialog of a board's own settings, shared by its members.
+name = "Свойства доски"
+menu_title = "Настройки доски, общие для всех участников"
+# The group of ticks that decides which empty fields the red chip names.
+warn_head = "Предупреждать об отсутствующих полях"
+# The tick over the group: it reads as what pressing it will do.
+select_all = "Выделить всё"
+select_none = "Снять выделение"
+question = "Вопрос"
+answer = "Ответ"
+sources = "Источник"
+authors = "Автор"
+comment = "Комментарий"
+# A pill with each question author's initials on the board's cards.
+show_authors = "Показывать авторов вопросов"

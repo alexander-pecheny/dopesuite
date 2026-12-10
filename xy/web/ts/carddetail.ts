@@ -18,6 +18,7 @@ import { xySync } from "./sync.js";
 import { chgk4s } from "./chgk/chgk.js";
 import { xyVersions } from "./versions.js";
 import { missingFields, missingTitle } from "./missingfields.js";
+import type { BoardSettings } from "./boardsettings.js";
 import { blankTheme, composeTheme, isFilled, splitTheme, swapSlots, withSlot, type Theme } from "./chgk/themes.js";
 import { xyTypo } from "./typo.js";
 import { parseSession, serializeSession } from "./sessions.js";
@@ -97,6 +98,7 @@ export interface CardDetailState {
   sessions: BoardSession[];
   unread: Record<string, UnreadFlags>;
   defaultAuthor: string;
+  settings: BoardSettings;
 }
 
 // The board's mutation wrappers (board.ts) — every board mutation flows
@@ -1205,7 +1207,7 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
   // version of the list preview). Read-only; double-click jumps back to editing.
   async function renderCardPreview(): Promise<void> {
     const body = ui.previewBody;
-    const gaps = missingFields(draftKind(), versionDesc());
+    const gaps = missingFields(draftKind(), versionDesc(), state().settings.warnOff);
     ui.missing.hidden = !gaps.length;
     ui.missing.textContent = gaps.length ? missingTitle(gaps) : "";
     if (!draft.desc.trim()) { body.replaceChildren(el("p", { class: "pv-empty", text: S.card.preview.empty() })); return; }

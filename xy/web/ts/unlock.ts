@@ -12,6 +12,7 @@ import S from "./i18nstrings.js";
 import { parseDeclaration } from "./seen.js";
 import type { Tester } from "./sessions.js";
 import type { FontFamily } from "./xyimagefonts.js";
+import { type BoardSettings, parseSettings } from "./boardsettings.js";
 
 // Structural mirrors of crypto.ts's DataKey/BoardKeymeta. Deliberately not
 // imported: crypto.ts pulls the vendored scrypt, and this module's whole point
@@ -183,6 +184,8 @@ export interface BoardState {
   votes: Vote[];
   // The board's rating site API token, decrypted; "" for none.
   ratingToken: string;
+  // The board settings, decrypted (boardsettings.ts).
+  settings: BoardSettings;
 }
 // One member's vote on one appeal card: "for" or "against".
 export interface Vote {
@@ -220,6 +223,7 @@ export interface Snapshot {
   session_title_mode?: string;
   votes?: Array<{ card_id: number; user_id: number; value: string }>;
   rating_token?: string | null;
+  settings?: string | null;
   [key: string]: unknown;
 }
 
@@ -385,6 +389,7 @@ export async function decryptSnapshot(
       cardId: v.card_id, userId: v.user_id, value: await crypto.decField(key, v.value),
     }))),
     ratingToken: snap.rating_token ? await crypto.decField(key, snap.rating_token) : "",
+    settings: parseSettings(snap.settings ? await crypto.decField(key, snap.settings) : ""),
   };
   return { state, name };
 }

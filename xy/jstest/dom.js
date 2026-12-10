@@ -176,7 +176,7 @@ export function fakeBoard(state = {}) {
   const st = {
     role: "owner", name: "Доска", lists: [], groups: [], cards: [], labels: [], sessions: [],
     cardLabels: [], cardSessions: [], tourTesters: [], tourDeclarations: [], unread: {}, sizes: {}, defaultAuthor: "",
-    cardTitle: "question", feedDefault: "all", timezone: "", announceCities: null, sessionTitleMode: "", votes: [], ratingToken: "",
+    cardTitle: "question", feedDefault: "all", timezone: "", announceCities: null, sessionTitleMode: "", votes: [], ratingToken: "", settings: { warnOff: [], authors: false },
     ...state,
   };
   const writes = [];

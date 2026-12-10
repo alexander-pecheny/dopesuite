@@ -232,6 +232,7 @@ function applyOpToSnapshot(
     case "patchBoard":
       if (body.name != null) snap.name = body.name;
       if (body.rating_token != null) snap.rating_token = body.rating_token || null;
+      if (body.settings != null) snap.settings = body.settings || null;
       break;
     default:
       break; // comment / no snapshot effect

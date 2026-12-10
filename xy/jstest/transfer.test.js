@@ -34,7 +34,7 @@ function board() {
     cardLabels: [{ cardId: 10, labelId: 3, sessionId: 7 }],
     cardSessions: [{ cardId: 10, sessionId: 7 }],
     sessions: [{ id: 7, meta: JSON.stringify({ key: "s-7", date: "2026-08-01", title: "Тест" }) }],
-    unread: {}, defaultAuthor: "",
+    unread: {}, defaultAuthor: "", settings: { warnOff: [], authors: false },
   };
   const writes = [];
   return {

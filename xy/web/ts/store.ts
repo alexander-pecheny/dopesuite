@@ -36,6 +36,7 @@ export interface OpBody {
   events?: Array<{ type: string; payload: string }>;
   meta?: string;
   rating_token?: string;
+  settings?: string;
   value?: string;
   [key: string]: unknown;
 }

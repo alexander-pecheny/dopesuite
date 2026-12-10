@@ -270,6 +270,8 @@ type boardSnapshot struct {
 	SessionTitleMode string `json:"session_title_mode,omitempty"`
 	// RatingToken is the board's rating site API token, an Envelope (ADR-0021).
 	RatingToken *string `json:"rating_token,omitempty"`
+	// Settings is the board's own settings, an Envelope of JSON (boardsettings.ts).
+	Settings *string `json:"settings,omitempty"`
 	// Votes is every vote on the board's appeal cards.
 	Votes []voteDTO `json:"votes"`
 }
@@ -307,15 +309,13 @@ func (s *server) handleGetBoard(w http.ResponseWriter, r *http.Request) {
 	snap := boardSnapshot{Rev: rev.rev, ID: bid, Role: role, Lists: []listDTO{}, Groups: []groupDTO{}, Cards: []cardDTO{}, Labels: []labelDTO{}, Fonts: []fontFamilyDTO{}, Sessions: []sessionDTO{}, CardLabels: []cardLabelDTO{}, CardSessions: []cardSessionDTO{}, TourTesters: []tourTesterDTO{}, TourDeclarations: []tourDeclarationDTO{}, Unread: map[string]unreadDTO{}, CommentCounts: map[string]int{}}
 
 	var name sql.NullString
-	var token []byte
-	if err := q.QueryRowContext(ctx, `select name, rating_token from boards where id = ?`, bid).Scan(&name, &token); handleErr(w, err) {
+	var token, settings []byte
+	if err := q.QueryRowContext(ctx, `select name, rating_token, settings from boards where id = ?`, bid).Scan(&name, &token, &settings); handleErr(w, err) {
 		return
 	}
 	snap.Name = name.String
-	if token != nil {
-		t := b64(token)
-		snap.RatingToken = &t
-	}
+	snap.RatingToken = optB64(token)
+	snap.Settings = optB64(settings)
 	votes, err := scanVotes(ctx, q, bid, since)
 	if handleErr(w, err) {
 		return
@@ -540,6 +540,7 @@ select distinct ce.card_id `+sqlCardEventsOfOthers+` and ce.board_id = ? and `+s
 type patchBoardRequest struct {
 	Name        *string `json:"name"`         // plaintext new name
 	RatingToken *string `json:"rating_token"` // an Envelope; "" clears
+	Settings    *string `json:"settings"`     // an Envelope; "" clears
 }
 
 func (s *server) handlePatchBoard(w http.ResponseWriter, r *http.Request) {
@@ -567,6 +568,14 @@ func (s *server) handlePatchBoard(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		p.set("rating_token", token)
+	}
+	if req.Settings != nil {
+		settings, err := optBlob(req.Settings)
+		if err != nil {
+			httpError(w, http.StatusBadRequest, "invalid settings")
+			return
+		}
+		p.set("settings", settings)
 	}
 	err := s.withWriteTx(r.Context(), "patch-board", func(ctx context.Context, tx *sql.Tx) error {
 		return p.apply(ctx, tx, "boards", bid)

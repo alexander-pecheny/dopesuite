@@ -129,6 +129,7 @@ test("cached-DK fast path: no overlay, onDK + decrypted onState, mirror written,
   assert.deepEqual(state.lists, [{ id: 1, type: "normal", rank: "a", groupId: 5, title: "d:e:list", commentFirst: false, handoutPage: null, meta: null }]);
   assert.deepEqual(state.votes, []);
   assert.equal(state.ratingToken, "");
+  assert.deepEqual(state.settings, { warnOff: [], authors: false });
   assert.deepEqual(state.groups, [{ id: 5, name: "d:e:group", commentFirst: false, handoutPage: null }]);
   assert.deepEqual(state.cards, [{
     id: 2, listId: 1, kind: "question", rank: "b",

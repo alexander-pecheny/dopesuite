@@ -40,6 +40,9 @@ import { carriesHandouts, counter, exported, isTheme, KIND, ladder, numbered, te
 import { label as kindLabel } from "./kindlabel.js";
 import { xySync } from "./sync.js";
 import { createBoardMembers } from "./boardmembers.js";
+import { DEFAULT_SETTINGS } from "./boardsettings.js";
+import { createBoardSettingsPanel } from "./boardsettingspanel.js";
+import { authorPills } from "./authorpills.js";
 import { create as createAttachments } from "./attachments.js";
 import { boardFonts } from "./boardfonts.js";
 import { createUnlock, listType, tourCommentFirst } from "./unlock.js";
@@ -122,7 +125,7 @@ titleNode.after(importButton);
 // members roster boardmembers.js merges onto it.
 type LiveState = BoardState & MembersState;
 
-const state: LiveState = { role: "editor", name: "", lists: [], groups: [], cards: [], labels: [], fonts: [], sessions: [], cardLabels: [], cardSessions: [], tourTesters: [], tourDeclarations: [], members: [], memberNames: {}, me: null, unread: {}, commentCounts: {}, sizes: { ...xySizes.DEFAULT }, defaultAuthor: "", cardTitle: "question", feedDefault: "all", timezone: "", announceCities: null, sessionTitleMode: "", votes: [], ratingToken: "" };
+const state: LiveState = { role: "editor", name: "", lists: [], groups: [], cards: [], labels: [], fonts: [], sessions: [], cardLabels: [], cardSessions: [], tourTesters: [], tourDeclarations: [], members: [], memberNames: {}, me: null, unread: {}, commentCounts: {}, sizes: { ...xySizes.DEFAULT }, defaultAuthor: "", cardTitle: "question", feedDefault: "all", timezone: "", announceCities: null, sessionTitleMode: "", votes: [], ratingToken: "", settings: { ...DEFAULT_SETTINGS } };
 let dk: DataKey | null = null;
 // Whether that key came out of the cache rather than off the unlock overlay —
 // the Passphrase Check's one question (passcheck.ts).
@@ -300,15 +303,25 @@ function unreadDotFor(u: { mentions?: boolean }, extra: string): HTMLElement {
   return el("span", { class: "unread-dot " + extra + mention, title });
 }
 
-// cardCorner is a card's top-right corner: its unread dot and its comment
-// count, side by side. Null when it has neither.
-function cardCorner(cardId: number): HTMLElement | null {
-  const u = state.unread[cardId];
-  const n = state.commentCounts[cardId] || 0;
+// authorPill is a question author's initials on a colour of their own.
+function authorPill(p: { name: string; initials: string; color: string }): HTMLElement {
+  const pill = el("span", { class: "kcard-chip kcard-author", title: p.name }, el("span", { text: p.initials }));
+  pill.style.background = labelFill(p.color);
+  pill.style.color = labelInk(p.color);
+  return pill;
+}
+
+// cardCorner is a card's top-right corner: its unread dot, its authors when the
+// board shows them, and its comment count, side by side. Null when it has none.
+function cardCorner(card: BoardCard): HTMLElement | null {
+  const u = state.unread[card.id];
+  const n = state.commentCounts[card.id] || 0;
   const dot = u && (u.content || u.comments);
-  if (!dot && !n) return null;
+  const authors = state.settings.authors ? authorPills(card) : [];
+  if (!dot && !n && !authors.length) return null;
   const corner = el("span", { class: "kcard-corner" });
   if (dot) corner.append(unreadDotFor(u, "kcard-unread"));
+  corner.append(...authors.map(authorPill));
   if (n) corner.append(el("span", { class: "kcard-comments", title: S.board.card.commentsTitle(String(n)) }, ...iconed("message-circle", String(n))));
   return corner;
 }
@@ -318,8 +331,9 @@ function cardCorner(cardId: number): HTMLElement | null {
 function refreshCardCorner(cardId: number): void {
   const node = kanban.querySelector(`.kcard[data-card-id="${cardId}"]`);
   if (!node) return;
+  const card = state.cards.find((c) => c.id === cardId);
   node.querySelector(".kcard-corner")?.remove();
-  const corner = cardCorner(cardId);
+  const corner = card && cardCorner(card);
   if (corner) node.prepend(corner);
 }
 
@@ -980,7 +994,7 @@ function labelDot(color: string, title: string): HTMLElement {
 // missingChip is the red chip on a question whose first version leaves a field
 // it should have empty: a letter per field, the names in the tooltip.
 function missingChip(card: BoardCard): HTMLElement | null {
-  const gaps = missingFields(card.kind, xyVersions.versionBody(card.desc, 0));
+  const gaps = missingFields(card.kind, xyVersions.versionBody(card.desc, 0), state.settings.warnOff);
   if (!gaps.length) return null;
   return el("span", { class: "kcard-chip kcard-missing", title: missingTitle(gaps) }, el("span", { text: gaps.map((g) => g.letter).join("") }));
 }
@@ -1126,7 +1140,7 @@ function renderCard(card: BoardCard, number?: string | null): HTMLElement {
   if (missing) labelRow.prepend(missing);
   if (labelRow.children.length) node.append(labelRow);
   node.append(renderCardTitle(card, number));
-  const corner = cardCorner(card.id);
+  const corner = cardCorner(card);
   if (corner) node.prepend(corner);
   node.addEventListener("dragstart", (e) => {
     e.stopPropagation();
@@ -1885,6 +1899,7 @@ registerPanel(
     label: () => { const n = boardMembers.pendingCount(); return n ? S.board.members.menuPending(String(n)) : S.board.members.name(); },
     open: () => boardMembers.open(),
   },
+  createBoardSettingsPanel(board, shell),
   {
     id: "forget-password", menu: "board", needs: "passphrase", icon: "lock", label: S.board.forget.label(), title: S.board.forget.title(),
     // Once the DK is gone the board is ciphertext with no key on this device, so

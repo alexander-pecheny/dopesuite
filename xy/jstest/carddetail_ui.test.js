@@ -40,7 +40,7 @@ function ui() {
 
 function setup(images = []) {
   const card = { id: 5, listId: 1, kind: "question", rank: "a", desc: "(hidden-comment xy-version:)\n? Первая?\n! Раз\n(hidden-comment xy-version: полегче)\n? Вторая?\n! Два", handoutMeta: null, alias: null, createdAt: "2026-01-01" };
-  const state = { name: "Доска", lists: [{ id: 1, title: "Тур", rank: "a", groupId: null }], cards: [card], labels: [], cardLabels: [], cardSessions: [], sessions: [], unread: {}, defaultAuthor: "" };
+  const state = { name: "Доска", lists: [{ id: 1, title: "Тур", rank: "a", groupId: null }], cards: [card], labels: [], cardLabels: [], cardSessions: [], sessions: [], unread: {}, defaultAuthor: "", settings: { warnOff: [], authors: false } };
   const log = [];
   const cd = createCardDetail({
     boardId: 7,

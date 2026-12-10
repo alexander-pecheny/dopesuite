@@ -933,6 +933,11 @@ create index if not exists idx_card_events_board on card_events(board_id, id);
 create index if not exists idx_card_events_card on card_events(card_id);
 alter table card_reads add column activity_read_id integer not null default 0;
 `)},
+	// v38: a board's own settings (which empty fields a card warns about,
+	// whether cards show their authors), an Envelope of JSON like rating_token.
+	{Version: 38, Name: "board settings", Up: schema.Exec(`
+alter table boards add column settings blob;
+`)},
 }
 
 // revTriggers number the changes to a board. Each one increments boards.rev
