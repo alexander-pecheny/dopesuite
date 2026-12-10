@@ -2038,7 +2038,15 @@ body {
 }
 /* With no label row, the corner sits on the title's first line instead. */
 .kcard-corner:has(+ .kcard-title) { font-size: var(--kcard-title-font); line-height: var(--kcard-title-lh); height: 1lh; }
-.kcard-corner > .kcard-author { height: var(--kcard-mark-h); }
+/* One width for every pair of initials, wide enough for «ЩШ», so a column of
+   pills lines up whatever the letters. */
+.kcard-corner > .kcard-author {
+  box-sizing: border-box;
+  height: var(--kcard-mark-h);
+  min-width: 2.5em;
+  padding-inline: 0.1em;
+  text-align: center;
+}
 .kcard-comments {
   display: inline-flex;
   align-items: center;

@@ -334,7 +334,9 @@ function refreshCardCorner(cardId: number): void {
   const card = state.cards.find((c) => c.id === cardId);
   node.querySelector(".kcard-corner")?.remove();
   const corner = card && cardCorner(card);
-  if (corner) node.prepend(corner);
+  if (!corner) return;
+  node.prepend(corner);
+  centreInk(corner, ".kcard-chip");
 }
 
 
