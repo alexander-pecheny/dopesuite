@@ -58,21 +58,24 @@ func (s *server) handleStage1Report(w http.ResponseWriter, r *http.Request, _ ro
 	if err != nil {
 		return err
 	}
-	why := map[int64]string{}
+	why, group := map[int64]string{}, map[int64]int{}
 	for _, t := range o.Ties {
 		for _, id := range t.IDs {
-			why[id] = str.Admin.Stage1.Tied()
+			why[id], group[id] = str.Admin.Stage1.TiedExpert(), groupExpertTie
+			if t.Why == tally.ByPeople {
+				why[id], group[id] = str.Admin.Stage1.TiedPeople(), groupPeopleTie
+			}
 		}
 	}
 	for _, p := range o.Picks {
-		why[p.ID] = whyName(p)
+		why[p.ID], group[p.ID] = whyName(p), pickGroup[p.Why]
 	}
-	slices.SortStableFunc(cands, func(a, b candidate) int {
-		return cmp.Or(cmp.Compare(b.expert, a.expert), cmp.Compare(b.people, a.people), cmp.Compare(a.QY, b.QY))
-	})
-	rows := []ui.Item{ui.Scroll(), headRow(str.Admin.Questions.Number(), str.Admin.Questions.Answer(),
-		str.Admin.Stage1.Expert(), str.Admin.Stage1.People(), str.Admin.Stage1.Shortlist(),
-		str.Admin.Stage1.Author(), str.Admin.Stage1.NominatedBy())}
+	sortBy := r.URL.Query().Get("sort")
+	sortStage1(cands, sortBy, group)
+	rows := []ui.Item{ui.Scroll(), ui.Trow(ui.Hcell(text(str.Admin.Questions.Number())), ui.Hcell(text(str.Admin.Questions.Answer())),
+		sortHead(str.Admin.Stage1.Expert(), sortExpert, sortBy), sortHead(str.Admin.Stage1.People(), sortPeople, sortBy),
+		sortHead(str.Admin.Stage1.Total(), sortTotal, sortBy),
+		ui.Hcell(text(str.Admin.Stage1.Shortlist())), ui.Hcell(text(str.Admin.Stage1.Author())), ui.Hcell(text(str.Admin.Stage1.NominatedBy())))}
 	for _, cd := range cands {
 		note := why[cd.ID]
 		if cd.AuthorDeclined {
@@ -89,7 +92,7 @@ func (s *server) handleStage1Report(w http.ResponseWriter, r *http.Request, _ ro
 		rows = append(rows, ui.Trow(
 			ui.Cell(ui.Button(ui.Href(questionHref(cd.ID)), ui.Ghost, ui.Small(), text(qyLabel(cd.QY)))),
 			ui.Cell(text(clip(cd.Orig.Answer, answerPreview))),
-			ui.Cell(text(strconv.Itoa(cd.expert))), ui.Cell(text(strconv.Itoa(cd.people))),
+			ui.Cell(text(strconv.Itoa(cd.expert))), ui.Cell(text(strconv.Itoa(cd.people))), ui.Cell(text(strconv.Itoa(cd.total()))),
 			ui.Cell(text(note)), authorCell(cd.Question, people), nominatedBy))
 	}
 	base := contestHref(c.Year)
@@ -118,6 +121,68 @@ func (s *server) handleStage1Report(w http.ResponseWriter, r *http.Request, _ ro
 		trail: adminTrail(crumb{base, str.Admin.Contests.Row(y)}, crumb{"", str.Admin.Contest.Stage1()}),
 		body:  append(body, ui.Section(step...), ui.Section(ui.Data("wide", ""), ui.Table(rows...))),
 	})
+}
+
+// The report's default order: the expert jury's sure picks, its tie, the
+// people's sure picks, their tie, the questions pinned by hand, then the rest.
+const (
+	groupExpert = iota
+	groupExpertTie
+	groupPeople
+	groupPeopleTie
+	groupPin
+	groupRest
+)
+
+var pickGroup = map[string]int{tally.ByExpert: groupExpert, tally.ByPeople: groupPeople, tally.ByPin: groupPin}
+
+// The columns the report sorts by, each from the most points down.
+const (
+	sortExpert = "expert"
+	sortPeople = "people"
+	sortTotal  = "total"
+)
+
+var sortKeys = map[string]func(candidate) int{
+	sortExpert: func(c candidate) int { return c.expert },
+	sortPeople: func(c candidate) int { return c.people },
+	sortTotal:  candidate.total,
+}
+
+// sortStage1 orders the report by the column sortBy names, or else in its
+// groups: each group by the jury that decides it, the rest by the total.
+func sortStage1(cands []candidate, sortBy string, group map[int64]int) {
+	by, ok := sortKeys[sortBy]
+	gr := func(c candidate) int {
+		if g, in := group[c.ID]; in {
+			return g
+		}
+		return groupRest
+	}
+	slices.SortStableFunc(cands, func(a, b candidate) int {
+		if ok {
+			return cmp.Or(cmp.Compare(by(b), by(a)), cmp.Compare(b.total(), a.total()), cmp.Compare(a.QY, b.QY))
+		}
+		ga, gb := gr(a), gr(b)
+		key := sortKeys[sortTotal]
+		switch {
+		case ga <= groupExpertTie:
+			key = sortKeys[sortExpert]
+		case ga <= groupPeopleTie:
+			key = sortKeys[sortPeople]
+		}
+		return cmp.Or(cmp.Compare(ga, gb), cmp.Compare(key(b), key(a)), cmp.Compare(b.total(), a.total()), cmp.Compare(a.QY, b.QY))
+	})
+}
+
+// sortHead is a column's head that sorts the report by it; clicked again, it
+// puts the report back in its groups.
+func sortHead(label, key, sortBy string) ui.Item {
+	href := "?sort=" + key
+	if key == sortBy {
+		href, label = "?", label+" ↓"
+	}
+	return ui.Hcell(ui.Button(ui.Href(href), ui.Ghost, ui.Small(), text(label)))
 }
 
 // tieSection is one tie of the shortlist on the admins' report: what is tied,

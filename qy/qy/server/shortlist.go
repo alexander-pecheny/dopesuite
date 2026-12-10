@@ -49,6 +49,8 @@ type candidate struct {
 	expert, people int
 }
 
+func (c candidate) total() int { return c.expert + c.people }
+
 func candidates(ctx context.Context, q store.Querier, c contest.Contest) ([]candidate, error) {
 	qs, err := store.Questions(ctx, q, c.Year, "qy is not null and status = 'approved'")
 	if err != nil {
