@@ -119,7 +119,10 @@ export function centreInk(root: ParentNode, selector: string): void {
     const ink = inks.get(key);
     if (!ink) continue;
     const box = chip.getBoundingClientRect();
-    moves.push([chip, span.getBoundingClientRect().width / 2 - ink.x, box.height / 2 - st.baseline - (ink.top + ink.bottom) / 2]);
+    // A tail below the baseline (the Cyrillic shcha, de) is not where the eye puts a letter's
+    // middle: the capitals are centred, and the tail hangs out of them.
+    const bottom = Math.min(ink.bottom, 0);
+    moves.push([chip, span.getBoundingClientRect().width / 2 - ink.x, box.height / 2 - st.baseline - (ink.top + bottom) / 2]);
   }
   for (const [chip, dx, dy] of moves) {
     chip.style.setProperty("--ink-dx", snap(dx));
