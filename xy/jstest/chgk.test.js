@@ -685,3 +685,10 @@ test("a handout line that starts with a marker survives the fields round trip (i
   assert.deepEqual(parseBlocks(desc).map((b) => b.type), ["question"]);
   assert.equal(chgk4s.splitFields(desc).handout.text, "> раз\n< два\n\\> три");
 });
+
+test("a link with an encoded space stays one link, shown decoded", () => {
+  const runs = chgk4s.parse4sElem("2. https://x.com/subs/Ladies%20First%20%282026%29.html (subtitles), a%20b");
+  assert.deepEqual(runs.filter(([t]) => t === "hyperlink").map(([, v]) => v), ["https://x.com/subs/Ladies%20First%20%282026%29.html"]);
+  assert.ok(runs.map(([, v]) => v).join("").includes("(subtitles), a b"));
+  assert.equal(chgk4s.screenText("https://x.com/a%20b"), "https://x.com/a b");
+});

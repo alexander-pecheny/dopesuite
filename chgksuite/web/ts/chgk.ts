@@ -653,6 +653,16 @@ const IMG_OPEN = "(img";
 const SCREEN_OPEN = "(screen";
 const SC_OPEN = "(sc";
 
+// percentDecode decodes each run of %-escapes, longest first so a short one
+// can't split a long one.
+export function percentDecode(s: string): string {
+  const grs = [...new Set(s.match(/(%[0-9a-fA-F]{2})+/g) || [])].sort((a, b) => b.length - a.length);
+  for (const gr of grs) {
+    try { s = s.split(gr).join(decodeURIComponent(gr)); } catch (_) { /* leave as-is */ }
+  }
+  return s;
+}
+
 function parse4sElemKeep(s: string): Run[] {
   s = s.replace(/\\_/g, UNDERSCORE_PLACEHOLDER).replace(/\\~/g, TILDE_PLACEHOLDER);
 
@@ -669,10 +679,16 @@ function parse4sElemKeep(s: string): Run[] {
     s = res;
   }
 
-  // percent-decode (longest matches first so a short one can't split a long one)
-  const grs = [...new Set(s.match(/(%[0-9a-fA-F]{2})+/g) || [])].sort((a, b) => b.length - a.length);
-  for (const gr of grs) {
-    try { s = s.split(gr).join(decodeURIComponent(gr)); } catch (_) { /* leave as-is */ }
+  // percent-decode outside links: a link decoded here could gain a space and
+  // end there, so it keeps its escapes and is decoded only for showing
+  {
+    let res = "", last = 0;
+    for (const [start, end] of urlSpans(s)) {
+      if (!/^https?:\/\//.test(s.slice(start, end))) continue;
+      res += percentDecode(s.slice(last, start)) + s.slice(start, end);
+      last = end;
+    }
+    s = res + percentDecode(s.slice(last));
   }
 
   const { topart, hidden } = scanDirectives(s);
@@ -759,6 +775,7 @@ function renderRunsForScreen(runs: Run[]): string {
     if (type === "linebreak") res += "\n";
     else if (type === "pagebreak" || type === "img") continue;
     else if (type === "screen") res += typeof val === "string" ? val : val.for_screen;
+    else if (type === "hyperlink") res += percentDecode(val as string);
     else res += val;
   }
   return res;
@@ -1445,7 +1462,7 @@ export function composeFields(f: Partial<CardFields>): string {
 export const chgk4s = {
   parseBlocks, splitMarker, startsBlock, fieldOrder, opensQuestion, numberDirective, questionText, answerText, blockText, previewText, imgName, imgRefs, imageRefs,
   isZeroNumber, numberQuestionCards, themeLabel,
-  removeAccents, removeSquareBrackets, screenText, parse4sElem,
+  removeAccents, removeSquareBrackets, screenText, parse4sElem, percentDecode,
   printRuns, renderRuns, splitList, applyOverride, replaceNoBreak,
   fixTrelloFormatting,
   splitFields, composeFields, parseHandoutBlock, authorBlock, composeAuthors, AUTHOR_LABELS,
