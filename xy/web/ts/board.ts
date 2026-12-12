@@ -1853,7 +1853,7 @@ const passCheck = createPassCheck({
 // Every feature the ☰ and the list ⋯ menus offer lives in its own module and
 // registers here, in menu order (panels.ts). The two menus render the registry.
 const panelModal = modal("panel");
-const shell = createPanelShell(panelModal, { title: q("#panelOverlay .appearance-modal-title"), body: byId("panelBody") });
+const shell = createPanelShell(panelModal, { title: q("#panelOverlay .appearance-modal-title"), body: byId("panelBody"), done: byId("panelClose") });
 const rewrites = createRewrites(board);
 const labelsEditor = createLabelsEditor(board);
 const testerList = createTesterList(board, shell, cardDetail);

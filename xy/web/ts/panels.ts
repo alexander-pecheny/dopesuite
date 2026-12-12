@@ -193,19 +193,36 @@ export function resetPanels(): void { registry.length = 0; }
 // The panel shell: one generic modal (board.dopeui's panelOverlay) that a panel
 // with an el()-built body renders into, so adding such a panel touches no
 // .dopeui, vocab or Go. Title and icon are the panel's; the body is replaced.
+export interface PanelAction { text: string; onclick(): void }
+
 export interface PanelShell {
-  open(spec: { icon: IconName; title: string; body: Node; onClose?(): void }): void;
+  // actions go on the close button's row, styled as it is; done relabels it.
+  open(spec: { icon: IconName; title: string; body: Node; onClose?(): void; actions?: PanelAction[]; done?: string }): void;
   message(text: string): void;
 }
 
-export function createPanelShell(m: Modal, nodes: { title: HTMLElement; body: HTMLElement }): PanelShell {
+export function createPanelShell(m: Modal, nodes: { title: HTMLElement; body: HTMLElement; done: HTMLElement }): PanelShell {
+  const doneText = nodes.done.textContent ?? "";
+  const foot = document.createElement("div");
+  foot.className = "u-row u-justify-end u-gap-sm";
+  nodes.done.replaceWith(foot);
+  foot.append(nodes.done);
   return {
-    open({ icon: name, title, body, onClose }) {
+    open({ icon: name, title, body, onClose, actions = [], done = doneText }) {
       const glyph = icon(name);
       glyph.classList.add("ico-lead");
       nodes.title.replaceChildren(glyph, title);
       m.el.querySelector<HTMLElement>("[role=dialog]")?.setAttribute("aria-label", title);
       nodes.body.replaceChildren(body);
+      nodes.done.textContent = done;
+      foot.replaceChildren(...actions.map(({ text, onclick }) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = nodes.done.className;
+        b.textContent = text;
+        b.addEventListener("click", onclick);
+        return b;
+      }), nodes.done);
       m.open({ onClose });
     },
     message: (text) => m.message(text),

@@ -105,7 +105,7 @@ func TestCardEvents(t *testing.T) {
 	if n := len(feed("boards=" + itoa(board) + "&unread=1").Events); n != 2 {
 		t.Fatalf("unread feed has %d rows, want kept's create and move", n)
 	}
-	mustStatus(t, a.do("POST", "/api/cards/"+kept+"/read", map[string]any{"content_read_id": 0}), 204)
+	mustStatus(t, a.do("POST", "/api/cards/"+kept+"/read", map[string]any{"content_read_id": 0}), 200)
 	if u := getBoardSnapshot(a, itoa(board)).Unread; len(u) != 0 {
 		t.Fatalf("unread after opening = %v", u)
 	}

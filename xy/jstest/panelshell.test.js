@@ -18,7 +18,7 @@ const { createAuthorCountPanel } = await import("../web/assets/static/dist/autho
 const { createTesterList } = await import("../web/assets/static/dist/testerlist.js");
 
 const stack = fakeStack();
-const shell = createPanelShell(createModal("panel", { byId: p.byId, stack }), { title, body: p.node("panelBody") });
+const shell = createPanelShell(createModal("panel", { byId: p.byId, stack }), { title, body: p.node("panelBody"), done: p.node("panelClose") });
 const copied = [];
 const copyPlain = async (t) => { copied.push(t); };
 

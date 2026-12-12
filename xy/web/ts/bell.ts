@@ -6,16 +6,16 @@
 // this device holds a key for (a locked board is left out, since nothing on it
 // could be read), and every event or the unread ones only. A description
 // edit's row opens what changed, before against after, rather than the card.
-// Read tracking is online-only best-effort, never through the outbox.
+// Clicking a row reads what it stands for. Read tracking is online-only
+// best-effort, never through the outbox.
 import { xyApp } from "./app.js";
 import { xyCrypto } from "./crypto.js";
 import { diffView, eventAuthor, eventVerb, renderDescDiff, storeDiffView } from "./timeline.js";
 import { UNREADABLE, commentText, openPayload } from "./eventpayload.js";
 import type { OpenedPayload } from "./eventpayload.js";
-import type { Board } from "./panels.js";
-import type { BoardCard } from "./unlock.js";
+import type { Board, PanelShell } from "./panels.js";
+import type { BoardCard, UnreadFlags } from "./unlock.js";
 import type { DataKey } from "./crypto.js";
-import type { IconName } from "./icons_gen.js";
 import S from "./i18nstrings.js";
 
 // Characters of the comment shown under each notification.
@@ -41,7 +41,7 @@ export interface BellDeps {
   highlightComment(eventId: number): Promise<void>;
   // showPanel opens the board's generic panel modal with a body of its own;
   // closePanel dismisses it, and its onClose runs once it is gone.
-  showPanel(spec: { icon: IconName; title: string; body: Node; onClose?(): void }): void;
+  showPanel(spec: Parameters<PanelShell["open"]>[0]): void;
   closePanel(): void;
 }
 
@@ -76,6 +76,7 @@ interface FeedEvent {
   mention?: boolean;
   mention_reply?: boolean;
   payload?: string;
+  reply_to_id?: number;
   author_user_id?: number | null;
   author_username?: string | null;
   from_list_id?: number;
@@ -90,6 +91,9 @@ interface Feed {
 }
 
 const isCardEvent = (type: string): boolean => type.startsWith("card_");
+// The comment bucket of the unread rule (unread.go): a comment, or a reaction to one.
+const inCommentBucket = (ev: FeedEvent): boolean =>
+  ev.type === "comment" || (ev.type === "reaction" && ev.reply_to_id != null);
 
 // A row: one event, or a folded run of Card Events (newest first).
 interface Row { ev: FeedEvent; run: FeedEvent[] }
@@ -281,6 +285,31 @@ export function createBell(board: Board, ui: BellUI, deps: BellDeps): Bell {
     return l ? dec(keys.get(l.board_id), l.title) : "";
   }
 
+  // markRead reads a row's unread events, card by card. A Card Event has no
+  // content id of its own: any content_read_id reads it. The server answers
+  // with what is still unread on the card.
+  async function markRead(run: readonly FeedEvent[]): Promise<void> {
+    const reads = new Map<number, { content_read_id?: number; comment_read_id?: number }>();
+    for (const ev of run.filter((e) => e.unread)) {
+      const r = reads.get(ev.card_id) ?? {};
+      if (inCommentBucket(ev)) r.comment_read_id = Math.max(r.comment_read_id ?? 0, ev.id);
+      else r.content_read_id = Math.max(r.content_read_id ?? 0, isCardEvent(ev.type) ? 0 : ev.id);
+      reads.set(ev.card_id, r);
+    }
+    const here = run[0].board_id === board.id;
+    await Promise.all([...reads].map(async ([cardId, body]) => {
+      let left: UnreadFlags;
+      try { left = (await jpost(`/api/cards/${cardId}/read`, body)) as UnreadFlags; } catch (_) { return; }
+      if (!here) return;
+      if (left.content || left.comments) board.state.unread[cardId] = left;
+      else delete board.state.unread[cardId];
+    }));
+    if (here && reads.size) {
+      board.render();
+      renderNotifBadge();
+    }
+  }
+
   // openRow goes to what a row is about: the card here, or on its own board.
   function openRow(ev: FeedEvent, live: BoardCard | undefined): void {
     closeNotifPanel();
@@ -314,12 +343,12 @@ export function createBell(board: Board, ui: BellUI, deps: BellDeps): Bell {
     let thenCard = false;
     const body = el("div", { class: "u-col u-gap-md" },
       el("div", { class: "tl-meta", text: opened.author ? `${opened.author} · ${meta}` : meta }),
-      views, diffBox,
-      el("div", { class: "u-row" }, el("button", {
-        class: "btn btn-small", type: "button", text: S.chrome.bell.openCard(),
-        onclick: () => { thenCard = true; deps.closePanel(); },
-      })));
-    deps.showPanel({ icon: "pencil", title, body, onClose: () => { if (thenCard) openRow(ev, live); } });
+      views, diffBox);
+    deps.showPanel({
+      icon: "pencil", title, body, done: S.board.actions.close(),
+      actions: [{ text: S.chrome.bell.openCard(), onclick: () => { thenCard = true; deps.closePanel(); } }],
+      onClose: () => { if (thenCard) openRow(ev, live); },
+    });
   }
 
   // renderRow draws one row, or null for an event whose card the feed did not
@@ -354,6 +383,7 @@ export function createBell(board: Board, ui: BellUI, deps: BellDeps): Bell {
     }
     rowEl.append(bodyWrap);
     if (fc.deleted) return rowEl;
+    rowEl.addEventListener("click", () => { void markRead(run); });
     if (ev.type === "desc_edit") {
       const meta = `${eventAuthor(ev, board.state.me, board.state.memberNames)} · ${new Date(ev.created_at).toLocaleString("ru-RU")}`;
       rowEl.addEventListener("click", () => { void showEdit(ev, deps.cardTitle(card), dk, meta, live); });

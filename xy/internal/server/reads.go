@@ -23,7 +23,8 @@ type markReadRequest struct {
 }
 
 // handleMarkRead advances (never rewinds — see the max() upsert) the caller's
-// read watermarks for a card. Sending 0 for a bucket leaves it untouched.
+// read watermarks for a card. Sending 0 for a bucket leaves it untouched. The
+// answer is what is still unread on the card, for the board's dot and badge.
 func (s *server) handleMarkRead(w http.ResponseWriter, r *http.Request) {
 	uid, cardID, _, ok := s.requireChildAccess(w, r, childCard)
 	if !ok {
@@ -62,7 +63,24 @@ where user_id = ? and card_id = ?`, cardID, uid, cardID)
 	if handleErr(w, err) {
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	u, err := s.cardUnread(r.Context(), uid, cardID)
+	if handleErr(w, err) {
+		return
+	}
+	writeJSON(w, u)
+}
+
+// cardUnread is one card's entry of the snapshot's unread map.
+func (s *server) cardUnread(ctx context.Context, uid, cardID int64) (unreadDTO, error) {
+	var comments, content, mentions, moved int
+	err := s.db.QueryRowContext(ctx, `
+select
+  coalesce(max(case when `+sqlUnreadComment+` then 1 else 0 end), 0),
+  coalesce(max(case when `+sqlUnreadContent+` then 1 else 0 end), 0),
+  coalesce(max(case when `+sqlUnreadComment+` and `+sqlMention("?")+` then 1 else 0 end), 0),
+  exists(select 1 `+sqlCardEventsOfOthers+` and ce.card_id = ? and `+sqlUnreadCardEvent+`)
+`+sqlEventsOfOthers+` and e.card_id = ?`, uid, uid, uid, uid, cardID, uid, uid, cardID).Scan(&comments, &content, &mentions, &moved)
+	return unreadDTO{Content: content == 1 || moved == 1, Comments: comments == 1, Mentions: mentions == 1}, err
 }
 
 // activityEventDTO is one row of the bell feed: another member's event, flagged

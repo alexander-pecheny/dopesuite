@@ -92,7 +92,7 @@ func TestMentions(t *testing.T) {
 
 	// Reading the card clears red and blue together.
 	resp = a.do("POST", "/api/cards/"+cardID+"/read", map[string]any{"comment_read_id": commentID})
-	mustStatus(t, resp, 204)
+	mustStatus(t, resp, 200)
 	if snap := getBoardSnapshot(a, boardID); len(snap.Unread) != 0 {
 		t.Fatalf("A unread after read = %v, want empty", snap.Unread)
 	}

@@ -394,6 +394,8 @@ web/ts/                strict-TS ES-module sources; built by `just build-web` in
                        switches (this board / every board with a cached key; all / unread), kept in
                        localStorage["xy.bell"]; a run of like Card Events folds into one row (foldRows);
                        a desc_edit row opens its diff (timeline.renderDescDiff) in the panel modal
+                       (with «Открыть карточку» beside «Закрыть»); clicking a row reads it
+                       (POST /api/cards/{id}/read, which answers with what is still unread on the card)
     timeline.ts        the card's лента kernel: load/render, comments (drafts with images,
                        replies, выписки), edit diffs, the expanded feed, filters and view
                        prefs; nodes as a TimelineUI record

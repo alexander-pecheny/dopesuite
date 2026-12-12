@@ -68,7 +68,7 @@ func TestReadMarkers(t *testing.T) {
 	}
 
 	// B opens the card A made, which reads its creation (TestCardEvents).
-	mustStatus(t, b.do("POST", "/api/cards/"+cardID+"/read", map[string]any{"content_read_id": 0}), 204)
+	mustStatus(t, b.do("POST", "/api/cards/"+cardID+"/read", map[string]any{"content_read_id": 0}), 200)
 
 	// B comments and edits the description.
 	resp = b.do("POST", "/api/cards/"+cardID+"/comments", map[string]string{"payload": enc("nice question")})
@@ -119,12 +119,22 @@ func TestReadMarkers(t *testing.T) {
 		t.Fatalf("expected one comment + one desc_edit, got %+v", activity)
 	}
 
+	// A reads the edit alone (the bell's row for it): the answer says the
+	// comment is still unread.
+	resp = a.do("POST", "/api/cards/"+cardID+"/read", map[string]any{"content_read_id": descEvID})
+	mustStatus(t, resp, 200)
+	var left unreadDTO
+	a.decode(resp, &left)
+	if left != (unreadDTO{Comments: true}) {
+		t.Fatalf("unread after reading the edit = %+v, want comments only", left)
+	}
+
 	// A marks both buckets read via the max event id seen.
 	resp = a.do("POST", "/api/cards/"+cardID+"/read", map[string]any{
 		"content_read_id": descEvID,
 		"comment_read_id": commentEvID,
 	})
-	mustStatus(t, resp, 204)
+	mustStatus(t, resp, 200)
 
 	if snap := getBoardSnapshot(a, boardID); len(snap.Unread) != 0 {
 		t.Fatalf("card still unread after marking read: %v", snap.Unread)
