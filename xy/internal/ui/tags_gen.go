@@ -351,6 +351,7 @@ var MountFilterBody = Attr{Name: "kind", Value: "filter-body"}
 var MountGallery = Attr{Name: "kind", Value: "gallery"}
 var MountAccentPicks = Attr{Name: "kind", Value: "accent-picks"}
 var MountColorField = Attr{Name: "kind", Value: "color-field"}
+var MountCardReactions = Attr{Name: "kind", Value: "card-reactions"}
 var MountReplaceHits = Attr{Name: "kind", Value: "replace-hits"}
 var MountPanelBody = Attr{Name: "kind", Value: "panel-body"}
 var MountXyimageEditor = Attr{Name: "kind", Value: "xyimage-editor"}

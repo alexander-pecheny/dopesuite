@@ -354,12 +354,12 @@
 }
 
 /* Reaction chips (under a comment / at the card's row), after Telegram and
-   Discord: a filled pill with the emoji and who reacted, mine tinted blue. */
+   Discord: a filled chip with the emoji and who reacted, mine tinted blue. */
 .tl-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-top: var(--space-2); }
 .tl-chip {
   display: inline-flex; align-items: center; gap: var(--space-1); cursor: pointer;
   min-height: 28px; padding: 0 var(--space-2) 0 6px;
-  border: 1px solid transparent; border-radius: 999px;
+  border: 1px solid transparent; border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--text) 8%, transparent);
   color: var(--muted); font: inherit; font-size: var(--text-xs); font-weight: var(--fw-semibold); line-height: 1;
 }
@@ -367,7 +367,6 @@
 .tl-chip-emoji { font-size: var(--text-base); }
 .tl-chip-mine { border-color: color-mix(in srgb, var(--blue) 60%, transparent); background: color-mix(in srgb, var(--blue) 18%, transparent); color: var(--blue); }
 .tl-chip-add { justify-content: center; width: 28px; padding: 0; }
-.tl-card-reactions { margin-bottom: var(--space-2); }
 
 /* Images riding a comment. */
 .tl-comment-img { display: block; max-width: min(240px, 100%); max-height: 180px; border-radius: 6px; margin-top: var(--space-1); cursor: zoom-in; }

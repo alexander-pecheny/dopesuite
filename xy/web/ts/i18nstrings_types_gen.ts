@@ -1048,6 +1048,9 @@ export type Strings = {
     preview: {
       empty: () => string;
     };
+    reactions: {
+      name: () => string;
+    };
     save: {
       saved: () => string;
     };

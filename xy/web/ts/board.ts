@@ -1666,6 +1666,7 @@ timeline = createTimeline({
   },
   ui: {
     timeline: byId("timeline"),
+    cardReactions: byId("cardReactions"),
     cardMessage: byId("cardMessage"),
     commentForm: byId<HTMLFormElement>("commentForm"),
     commentInput: byId<HTMLTextAreaElement>("commentInput"),

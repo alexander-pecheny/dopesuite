@@ -228,6 +228,10 @@ empty = "меток нет"
 # Tooltip of a chip's × in this section.
 remove_title = "Снять метку"
 
+[reactions]
+# The section beside Метки: reactions to the card as a whole.
+name = "Реакции"
+
 [playings]
 # The Тесты section: where the question was played.
 empty = "тестов нет"

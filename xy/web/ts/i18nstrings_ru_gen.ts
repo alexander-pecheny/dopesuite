@@ -1049,6 +1049,9 @@ export const RU: Strings = {
     preview: {
       empty: () => "Пусто.",
     },
+    reactions: {
+      name: () => "Реакции",
+    },
     save: {
       saved: () => "Карточка сохранена.",
     },

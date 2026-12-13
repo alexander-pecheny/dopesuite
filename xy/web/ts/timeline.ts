@@ -116,6 +116,7 @@ export interface TimelineState {
 // The nodes the timeline works on, resolved once by the page (board.ts).
 export interface TimelineUI {
   timeline: HTMLElement;
+  cardReactions: HTMLElement;
   cardMessage: HTMLElement;
   commentForm: HTMLFormElement;
   commentInput: HTMLTextAreaElement;
@@ -605,7 +606,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     // Only when the card changes: a reload of the card already on screen (a
     // posted comment, a new attachment) must not blink, and the timeline may not
     // get shorter under a reader who has scrolled it.
-    if (painted !== cardId) { painted = cardId; tl.replaceChildren(skeleton()); }
+    if (painted !== cardId) { painted = cardId; tl.replaceChildren(skeleton()); ui.cardReactions.replaceChildren(); }
     if (composerCard !== cardId) { composerCard = cardId; clearCommentDraft(); }
     // Refresh the cached server timeline when online, then merge any pending
     // (un-synced) events synthesized from the outbox so offline edits/comments show.
@@ -637,7 +638,6 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     }
     // Newest first: events are oldest→newest (by id); show them reversed.
     const frag = document.createDocumentFragment();
-    frag.append(cardReactionsRow());
     for (const ev of shown(events).reverse()) {
       frag.append(renderEvent(ev, payloads.get(ev.id) ?? UNREADABLE));
     }
@@ -646,6 +646,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     if (born) frag.append(born);
     if (seq !== loadSeq) return; // a newer load owns the timeline now
     tl.replaceChildren(frag);
+    ui.cardReactions.replaceChildren(chipsRow(null, true) ?? "");
   }
 
   // ---- reactions (chips + picker) ----
@@ -707,10 +708,6 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     add.addEventListener("click", () => openReactionPicker(add, targetId));
     row.append(add);
     return row;
-  }
-
-  function cardReactionsRow(): HTMLElement {
-    return el("div", { class: "tl-card-reactions" }, chipsRow(null, true));
   }
 
   // commentImageNodes renders a comment's referenced attachments inline;

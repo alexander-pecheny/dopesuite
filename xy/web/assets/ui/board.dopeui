@@ -138,14 +138,20 @@ page title=@board.page.title kind="board" scripts="dist/board.js dist/timer.js"
       button kind="danger" id="cardDelete" @board.card.delete
     message id="cardMessage"
 
-    label @board.labels.name
-    -- The assigned labels and the add button share ONE row; the "create a new
-    -- label" form is not here at all — board.js detaches it at boot and mounts it
-    -- inside the add-label popup, which is the only place it is wanted.
-    row gap="sm" align="center" wrap
-      mount id="labelPicker" kind="label-picker"
-      mount id="labelAddRow" kind="label-add-row"
-        button kind="ghost" icon="plus" id="labelAddBtn" @board.card.label_add
+    -- Labels and the reactions to the card as a whole, side by side.
+    row gap="lg" align="start" wrap
+      col grow
+        label @board.labels.name
+        -- The assigned labels and the add button share ONE row; the "create a new
+        -- label" form is not here at all — board.js detaches it at boot and mounts it
+        -- inside the add-label popup, which is the only place it is wanted.
+        row gap="sm" align="center" wrap
+          mount id="labelPicker" kind="label-picker"
+          mount id="labelAddRow" kind="label-add-row"
+            button kind="ghost" icon="plus" id="labelAddBtn" @board.card.label_add
+      col grow
+        label @card.reactions.name
+        mount id="cardReactions" kind="card-reactions"
 
     -- Tests: which sittings this question was played at, each with its own
     -- labels. Separate from Labels above: a label there is the author's view, a

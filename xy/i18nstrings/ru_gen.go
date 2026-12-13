@@ -1311,6 +1311,9 @@ var RU = Strings{
 		Preview: CardPreviewStrings{
 			Empty: func() string { return "Пусто." },
 		},
+		Reactions: CardReactionsStrings{
+			Name: func() string { return "Реакции" },
+		},
 		Save: CardSaveStrings{
 			Saved: func() string { return "Карточка сохранена." },
 		},
