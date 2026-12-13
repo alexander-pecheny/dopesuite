@@ -650,6 +650,9 @@ export function createTimeline(deps: TimelineDeps): Timeline {
 
   // ---- reactions (chips + picker) ----
   const QUICK_EMOJI = ["👍", "❤️", "🔥", "😂", "🤔", "👏"];
+  // Up to this many reactors are named on the chip, as Telegram does in small
+  // chats; past it the chip shows the count and the names move to its title.
+  const CHIP_NAMES = 3;
 
   // toggleReaction: my chip off, anything else on. Online-only, like every
   // comment mutation but the comment itself.
@@ -693,12 +696,12 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     const row = el("div", { class: "tl-chips" });
     const names = state().memberNames || {};
     for (const c of chips) {
-      const who = c.authors.map((a) => names[a] || `#${a}`).join(", ");
+      const who = c.authors.map((a) => names[a] || `#${a}`);
       row.append(el("button", {
-        class: "tl-chip" + (c.mineId ? " tl-chip-mine" : ""), type: "button", title: who,
-        text: c.count > 1 ? `${c.emoji} ${c.count}` : c.emoji,
+        class: "tl-chip" + (c.mineId ? " tl-chip-mine" : ""), type: "button", title: who.join(", "),
         onclick: () => { void toggleReaction(targetId, c.emoji); },
-      }));
+      }, el("span", { class: "tl-chip-emoji", text: c.emoji }),
+      el("span", { text: who.length <= CHIP_NAMES ? who.join(", ") : String(c.count) })));
     }
     const add = el("button", { class: "tl-chip tl-chip-add", type: "button", title: S.timeline.reaction.addTitle() }, icon("plus"));
     add.addEventListener("click", () => openReactionPicker(add, targetId));
