@@ -1328,6 +1328,28 @@ create table game_team_names (
 	// results on the wrong teams (memory-v-msk's ОД). Settling every flat Game
 	// again seats each team as itself (flatgame.seatFestNumbers).
 	{Version: 69, Name: "a flat game seats each team as itself", Up: settleFlatGamesBackfill},
+	// v70: a private fest's viewers. The viewer role sees the fest as anyone
+	// sees a public one, and so does whoever holds the fest's view_token, the
+	// secret of its link for viewers (NULL: no link).
+	{Version: 70, Name: "fest viewers and the viewer link", Up: func(db *sql.DB) error {
+		if err := store.AddColumnsIfMissing(db, "fests", []store.ColumnSpec{{Name: "view_token", Type: "TEXT"}}); err != nil {
+			return err
+		}
+		_, err := db.Exec(`
+create table fest_organizers_v70(
+  fest_id integer not null references fests(id) on delete cascade,
+  user_id integer not null references users(id) on delete cascade,
+  role text not null default 'admin' check (role in ('creator','admin','host','game_jury','viewer')),
+  added_at text not null,
+  primary key(fest_id, user_id)
+);
+insert into fest_organizers_v70(fest_id, user_id, role, added_at)
+select fest_id, user_id, role, added_at from fest_organizers;
+drop table fest_organizers;
+alter table fest_organizers_v70 rename to fest_organizers;
+`)
+		return err
+	}},
 }
 
 // overridesToHandRosters keeps every Game's teams playing with whom they play

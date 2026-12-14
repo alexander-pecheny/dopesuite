@@ -8,7 +8,8 @@ func TestNormalize(t *testing.T) {
 		" admin ":   Admin,
 		"host":      Host,
 		"game_jury": GameJury,
-		"viewer":    "",
+		"viewer":    Viewer,
+		"reader":    "",
 		"":          "",
 		"CREATOR":   "", // case-sensitive: stored values are lowercase
 		"creator ":  Creator,
@@ -29,7 +30,7 @@ func TestPredicates(t *testing.T) {
 		Admin:    {manage: true, access: true, del: false, edit: true, assign: true},
 		Host:     {manage: false, access: false, del: false, edit: true, assign: true},
 		GameJury: {manage: false, access: false, del: false, edit: false, assign: true},
-		"viewer": {},
+		Viewer:   {assign: true},
 		"":       {},
 	}
 	for role, w := range cases {
@@ -69,7 +70,7 @@ func TestParseBulkLines(t *testing.T) {
 		t.Errorf("line 2: %+v", out[2])
 	}
 
-	for _, bad := range []string{"noseparator", "alice:viewer", ":admin", "alice:"} {
+	for _, bad := range []string{"noseparator", "alice:reader", ":admin", "alice:"} {
 		if _, err := ParseBulkLines(bad); err == nil {
 			t.Errorf("ParseBulkLines(%q) expected error, got nil", bad)
 		}

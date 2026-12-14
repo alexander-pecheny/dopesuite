@@ -19,7 +19,8 @@ import (
 
 // The access matrix: every level × every caller, on a public and a private
 // fest. Callers are named by their role on the fest; "anon" has no session,
-// "outsider" a session and no role.
+// "outsider" a session and no role, "link" no session and the private fest's
+// link for viewers.
 func newTable(t *testing.T) (*Table, map[string]string) {
 	t.Helper()
 	db, err := sql.Open("sqlite", "file::memory:")
@@ -31,7 +32,7 @@ func newTable(t *testing.T) (*Table, map[string]string) {
 	if _, err := db.Exec(`
 create table users(id integer primary key, username text, telegram_username text, is_system integer default 0);
 create table sessions(id integer primary key, user_id integer, token_hash text unique, created_at text, expires_at text, last_seen_at text);
-create table fests(id integer primary key, slug text unique, is_public integer default 0, created_by integer);
+create table fests(id integer primary key, slug text unique, is_public integer default 0, created_by integer, view_token text);
 create table fest_organizers(fest_id integer, user_id integer, role text, added_at text);
 create table fest_game_hosts(fest_id integer, game_id integer, user_id integer);
 create table fest_venue_hosts(fest_id integer, multifest_venue_id integer, user_id integer);
@@ -39,16 +40,16 @@ create table multifest_venues(id integer primary key, fest_id integer, position 
 create table games(id integer primary key, fest_id integer, slug text, game_type text default 'od', multifest_venue_id integer);
 create table fest_teams(id integer primary key, fest_id integer, name text, city text default '', position real, number integer, deleted integer default 0, multifest_venue_id integer, venue_number integer);
 create table game_participants(game_id integer, participant_id integer, position integer, number integer default 0);
-insert into users(id, username) values (1,'creator'),(2,'admin'),(3,'host'),(4,'outsider');
-insert into fests(id, slug, is_public, created_by) values (10,'open',1,1),(20,'closed',0,1);
-insert into fest_organizers values (10,2,'admin',''),(10,3,'host',''),(20,2,'admin',''),(20,3,'host','');
+insert into users(id, username) values (1,'creator'),(2,'admin'),(3,'host'),(4,'outsider'),(5,'viewer');
+insert into fests(id, slug, is_public, created_by, view_token) values (10,'open',1,1,null),(20,'closed',0,1,'secret');
+insert into fest_organizers values (10,2,'admin',''),(10,3,'host',''),(10,5,'viewer',''),(20,2,'admin',''),(20,3,'host',''),(20,5,'viewer','');
 insert into games(id, fest_id, slug) values (100,10,'g'),(200,20,'g');
 insert into fest_teams(fest_id, name, position, number) values (10,'A',1,1),(20,'B',1,null);`); err != nil {
 		t.Fatal(err)
 	}
 	tokens := map[string]string{}
 	now := time.Now()
-	for uid, name := range map[int64]string{1: "creator", 2: "admin", 3: "host", 4: "outsider"} {
+	for uid, name := range map[int64]string{1: "creator", 2: "admin", 3: "host", 4: "outsider", 5: "viewer"} {
 		tok, err := authcred.CreateSession(t.Context(), db, uid, now)
 		if err != nil {
 			t.Fatal(err)
@@ -69,30 +70,34 @@ func TestAccessMatrix(t *testing.T) {
 
 	const o = 200
 	type row struct {
-		level, fest                          string
-		anon, outsider, host, admin, creator int
+		level, fest                                        string
+		anon, link, outsider, viewer, host, admin, creator int
 	}
 	rows := []row{
-		{"public", "open", o, o, o, o, o},
-		{"public", "closed", o, o, o, o, o},
-		{"session", "open", 401, o, o, o, o},
-		{"publicfest", "open", o, o, o, o, o},
-		{"publicfest", "closed", 404, 404, 404, 404, 404},
-		{"read", "open", o, o, o, o, o},
-		{"read", "closed", 404, 404, o, o, o},
-		{"member", "open", 401, 403, o, o, o},
-		{"member", "closed", 401, 403, o, o, o},
-		{"editor", "closed", 401, 403, o, o, o},
-		{"roster", "closed", 401, 403, 403, o, o},
-		{"manager", "closed", 401, 403, 403, o, o},
-		{"creator", "closed", 401, 403, 403, 403, o},
-		{"numbered", "open", 401, 403, o, o, o},
-		{"numbered", "closed", 401, 403, 409, 409, 409},
+		{"public", "open", o, o, o, o, o, o, o},
+		{"public", "closed", o, o, o, o, o, o, o},
+		{"session", "open", 401, 401, o, o, o, o, o},
+		{"publicfest", "open", o, o, o, o, o, o, o},
+		{"publicfest", "closed", 404, 404, 404, 404, 404, 404, 404},
+		{"read", "open", o, o, o, o, o, o, o},
+		{"read", "closed", 404, o, 404, o, o, o, o},
+		{"member", "open", 401, 401, 403, 403, o, o, o},
+		{"member", "closed", 401, 401, 403, 403, o, o, o},
+		{"editor", "closed", 401, 401, 403, 403, o, o, o},
+		{"roster", "closed", 401, 401, 403, 403, 403, o, o},
+		{"manager", "closed", 401, 401, 403, 403, 403, o, o},
+		{"creator", "closed", 401, 401, 403, 403, 403, 403, o},
+		{"numbered", "open", 401, 401, 403, 403, o, o, o},
+		{"numbered", "closed", 401, 401, 403, 403, 409, 409, 409},
 	}
 	for _, rw := range rows {
-		for caller, want := range map[string]int{"anon": rw.anon, "outsider": rw.outsider, "host": rw.host, "admin": rw.admin, "creator": rw.creator} {
-			req := httptest.NewRequest("POST", "/"+rw.level+"/"+rw.fest+"/games/g", nil)
-			if caller != "anon" {
+		for caller, want := range map[string]int{"anon": rw.anon, "link": rw.link, "outsider": rw.outsider, "viewer": rw.viewer, "host": rw.host, "admin": rw.admin, "creator": rw.creator} {
+			path := "/" + rw.level + "/" + rw.fest + "/games/g"
+			if caller == "link" {
+				path += ViewLinkQuery("secret")
+			}
+			req := httptest.NewRequest("POST", path, nil)
+			if caller != "anon" && caller != "link" {
 				req.AddCookie(&http.Cookie{Name: session.CookieName, Value: tokens[caller]})
 			}
 			rec := httptest.NewRecorder()
@@ -101,6 +106,40 @@ func TestAccessMatrix(t *testing.T) {
 				t.Errorf("%s on %s as %s: %d, want %d (%s)", rw.level, rw.fest, caller, rec.Code, want, rec.Body.String())
 			}
 		}
+	}
+}
+
+// A followed link for viewers leaves a cookie that opens the private fest
+// without the query, a wrong secret opens nothing, and a new link stops the
+// old cookie.
+func TestViewLinkCookie(t *testing.T) {
+	tbl, _ := newTable(t)
+	tbl.Handle("GET /read/{fest}", Read, func(w http.ResponseWriter, r *http.Request, sc Scope) error { return nil })
+	get := func(path string, cookies ...*http.Cookie) *httptest.ResponseRecorder {
+		req := httptest.NewRequest("GET", path, nil)
+		for _, c := range cookies {
+			req.AddCookie(c)
+		}
+		rec := httptest.NewRecorder()
+		tbl.Mux.ServeHTTP(rec, req)
+		return rec
+	}
+	if rec := get("/read/closed" + ViewLinkQuery("wrong")); rec.Code != http.StatusNotFound {
+		t.Fatalf("wrong secret: %d", rec.Code)
+	}
+	rec := get("/read/closed" + ViewLinkQuery("secret"))
+	cookies := rec.Result().Cookies()
+	if rec.Code != http.StatusOK || len(cookies) != 1 {
+		t.Fatalf("link: %d, cookies %v", rec.Code, cookies)
+	}
+	if rec := get("/read/closed", cookies...); rec.Code != http.StatusOK {
+		t.Fatalf("cookie: %d", rec.Code)
+	}
+	if _, err := tbl.Eng.DB.Exec(`update fests set view_token = 'other' where id = 20`); err != nil {
+		t.Fatal(err)
+	}
+	if rec := get("/read/closed", cookies...); rec.Code != http.StatusNotFound {
+		t.Fatalf("old cookie after a new link: %d", rec.Code)
 	}
 }
 

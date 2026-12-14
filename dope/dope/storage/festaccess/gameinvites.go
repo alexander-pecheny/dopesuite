@@ -42,8 +42,8 @@ func (gameScope) IsMember(ctx context.Context, q invitelink.Querier, gameID, use
 	return MayRunGame(ctx, q, festID, gameID, userID, role)
 }
 
-// AddMember runs only for someone IsMember turned away: a stranger to the fest,
-// who becomes a host, or a host limited to other Games, who gets this one too.
+// AddMember runs only for someone IsMember turned away: a stranger to the fest
+// or its viewer, who becomes a host, or a limited host, who gets this one too.
 func (gameScope) AddMember(ctx context.Context, tx invitelink.Tx, gameID, userID int64) error {
 	festID, err := GameFestID(ctx, tx, gameID)
 	if err != nil {
@@ -51,7 +51,7 @@ func (gameScope) AddMember(ctx context.Context, tx invitelink.Tx, gameID, userID
 	}
 	if _, err := tx.ExecContext(ctx, `
 insert into fest_organizers(fest_id, user_id, role, added_at) values(?, ?, ?, ?)
-on conflict(fest_id, user_id) do nothing`, festID, userID, roles.Host, util.UtcNow()); err != nil {
+on conflict(fest_id, user_id) do update set role = excluded.role where role = 'viewer'`, festID, userID, roles.Host, util.UtcNow()); err != nil {
 		return err
 	}
 	_, err = tx.ExecContext(ctx, `

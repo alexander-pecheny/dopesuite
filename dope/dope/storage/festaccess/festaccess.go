@@ -143,7 +143,7 @@ func LoadFestAccessMembers(eng *core.Engine, ctx context.Context, festID int64) 
 }
 
 // festAccessMembersQuery lists a fest's creator and organizers, creator
-// first, then admins, then hosts.
+// first, then admins, then hosts and the jury, then viewers.
 const festAccessMembersQuery = `
 select member.user_id,
        coalesce(nullif(u.username, ''), nullif(u.telegram_username, ''), 'user-' || u.id) as nickname,
@@ -159,7 +159,7 @@ from (
   where o.fest_id = ? and (f.created_by is null or o.user_id <> f.created_by)
 ) member
 join users u on u.id = member.user_id
-order by case member.role when 'creator' then 0 when 'admin' then 1 else 2 end,
+order by case member.role when 'creator' then 0 when 'admin' then 1 when 'viewer' then 3 else 2 end,
          lower(nickname), member.user_id`
 
 // SaveFestAccessTx applies the dashboard's access form: each member's role or

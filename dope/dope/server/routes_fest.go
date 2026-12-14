@@ -7,6 +7,7 @@ import (
 	"dope/dope/domain/games"
 	"dope/dope/domain/view"
 	"dope/dope/export/gameexport"
+	"dope/dope/platform/roles"
 	"dope/dope/storage/festaccess"
 	"dope/dope/web/hostpages"
 	"dope/dope/web/pages"
@@ -42,7 +43,14 @@ func (s *server) fest() *route.Table {
 					return err
 				}
 			}
-			s.renderPublicFestPage(w, r, sc.FestID, sc.Role != "")
+			mayView := sc.Role != ""
+			if !mayView {
+				var err error
+				if mayView, err = route.HoldsViewLink(w, r, s.eng.DB, sc.FestID); err != nil {
+					return err
+				}
+			}
+			s.renderPublicFestPage(w, r, sc.FestID, mayView, roles.IsOrganizer(sc.Role))
 			return nil
 		})
 		t.Handle("GET /fest/{fest}/game/{rest...}", route.Public, s.viewerGamePage)

@@ -12,6 +12,7 @@ import (
 
 	"dope/dope/domain/core"
 	"dope/dope/domain/rooms"
+	"dope/dope/platform/roles"
 	"dope/dope/storage/festaccess"
 	"dope/dope/storage/store"
 	"dope/dope/web/route"
@@ -92,7 +93,7 @@ order by g.position, g.id`, []any{sc.FestID}, func(rows *sql.Rows) (gameRef, err
 	if bouts == nil {
 		bouts = []rooms.RoomBout{}
 	}
-	return roomsPage{Rooms: list, Bouts: bouts, Games: games, Editable: role != ""}, nil
+	return roomsPage{Rooms: list, Bouts: bouts, Games: games, Editable: roles.IsOrganizer(role)}, nil
 }
 
 func (s *server) scopedRoomCreate(w http.ResponseWriter, r *http.Request, sc route.Scope) error {

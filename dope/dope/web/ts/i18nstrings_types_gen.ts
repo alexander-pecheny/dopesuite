@@ -1292,6 +1292,16 @@ export type Strings = {
       teamsSubhead: (n: string) => string;
       title: (venue: string, fest: string) => string;
     };
+    viewLink: {
+      copy: () => string;
+      create: () => string;
+      hint: () => string;
+      off: () => string;
+      offConfirm: () => string;
+      renew: () => string;
+      renewConfirm: () => string;
+      subhead: () => string;
+    };
   };
   imports: {
     ekRestore: {

@@ -52,12 +52,12 @@ func (s *server) RenderIndex(w http.ResponseWriter, r *http.Request) {
 	pages.RenderDoc(w, s.eng.AssetETags, hostpages.IndexDoc(groups, mine))
 }
 
-// renderPublicFestPage is a fest's page as its viewers see it. member says
-// the visitor has a role on the fest.
-func (s *server) renderPublicFestPage(w http.ResponseWriter, r *http.Request, id int64, member bool) {
+// renderPublicFestPage is a fest's page as its viewers see it. mayView says
+// the visitor may see it while it is private, organizer that they run it.
+func (s *server) renderPublicFestPage(w http.ResponseWriter, r *http.Request, id int64, mayView, organizer bool) {
 	detail, public, err := s.loadPublicFestDetail(r.Context(), id)
 	// A private fest's page is its people's alone, as its game pages are.
-	if err == nil && !public && !member {
+	if err == nil && !public && !mayView {
 		err = sql.ErrNoRows
 	}
 	if errors.Is(err, sql.ErrNoRows) {
@@ -69,7 +69,7 @@ func (s *server) renderPublicFestPage(w http.ResponseWriter, r *http.Request, id
 		http.Error(w, dopestrings.Default.Server.Error.Internal(), http.StatusInternalServerError)
 		return
 	}
-	detail.Preview = route.ViewerPreview(r) && member
+	detail.Preview = route.ViewerPreview(r) && organizer
 	pages.RenderDoc(w, s.eng.AssetETags, hostpages.PublicFestDoc(detail))
 }
 

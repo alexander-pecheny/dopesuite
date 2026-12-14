@@ -432,6 +432,18 @@ error_kind_has_games = "Смена типа удалит игры турнира
 # The type changed to a strict synch, and loading its площадки from the site failed.
 kind_import_failed = 'Тип турнира изменился, но площадки с турнирного сайта не загрузились: {{.err}} Загрузите команды на странице «Команды».'
 
+[view_link]
+# A private fest's link for viewers on the dashboard (hostDashViewLinkSection):
+# it opens the fest and every Game without a login.
+subhead = "Ссылка для зрителей"
+hint = "Фест закрыт. По этой ссылке его и все игры смогут смотреть без входа на сайт. Ещё можно дать человеку роль viewer в разделе «Доступ»."
+create = "Создать ссылку"
+copy = "Скопировать"
+renew = "Новая ссылка"
+renew_confirm = "Сделать новую ссылку? Старая перестанет открывать фест."
+off = "Отключить"
+off_confirm = "Отключить ссылку? Фест смогут смотреть только те, у кого есть роль."
+
 [venue]
 # The площадка page (venue_page.go): a venue's teams with their numbers, and
 # the Games it plays.

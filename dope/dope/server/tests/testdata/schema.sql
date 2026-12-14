@@ -98,7 +98,7 @@ CREATE TABLE fest_game_hosts(
 CREATE TABLE "fest_organizers"(
   fest_id integer not null references fests(id) on delete cascade,
   user_id integer not null references users(id) on delete cascade,
-  role text not null default 'admin' check (role in ('creator','admin','host','game_jury')),
+  role text not null default 'admin' check (role in ('creator','admin','host','game_jury','viewer')),
   added_at text not null,
   primary key(fest_id, user_id)
 );
@@ -186,7 +186,7 @@ CREATE TABLE fests(
   start_date text,
   end_date text,
   is_public integer not null default 0
-, kind TEXT NOT NULL DEFAULT 'regular' CHECK (kind in ('regular','synch','multi')), contested INTEGER, venue_rooms integer not null default 0);
+, kind TEXT NOT NULL DEFAULT 'regular' CHECK (kind in ('regular','synch','multi')), contested INTEGER, venue_rooms integer not null default 0, view_token TEXT);
 
 -- table game_assignments
 CREATE TABLE game_assignments(

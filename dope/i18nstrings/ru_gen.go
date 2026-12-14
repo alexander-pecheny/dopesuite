@@ -754,7 +754,9 @@ var RU = Strings{
 		Add: FestaccessAddStrings{
 			CreatorExists:    func() string { return "создатель уже есть в доступе" },
 			NicknameRequired: func() string { return "впишите логин" },
-			RoleInvalid:      func() string { return "выберите роль: админ (admin) или ведущий (host)" },
+			RoleInvalid: func() string {
+				return "выберите роль: админ (admin), ведущий (host) или зритель (viewer)"
+			},
 			UserNotFound: func(name string) string {
 				return fmt.Sprintf("пользователь \"%s\" не найден", name)
 			},
@@ -816,7 +818,7 @@ var RU = Strings{
 				return "Жюри бывает только у синхрона: на обычном фесте нет спорных ответов."
 			},
 			RoleInvalid: func() string {
-				return "роль бывает только такая: админ (admin), ведущий (host) или жюри игры (game_jury)"
+				return "роль бывает только такая: админ (admin), ведущий (host), жюри игры (game_jury) или зритель (viewer)"
 			},
 		},
 	},
@@ -1863,6 +1865,22 @@ var RU = Strings{
 			TeamsSubhead: func(n string) string { return fmt.Sprintf("Команды: %s", n) },
 			Title:        func(venue string, fest string) string { return fmt.Sprintf("%s · %s", venue, fest) },
 		},
+		ViewLink: HostViewLinkStrings{
+			Copy:   func() string { return "Скопировать" },
+			Create: func() string { return "Создать ссылку" },
+			Hint: func() string {
+				return "Фест закрыт. По этой ссылке его и все игры смогут смотреть без входа на сайт. Ещё можно дать человеку роль viewer в разделе «Доступ»."
+			},
+			Off: func() string { return "Отключить" },
+			OffConfirm: func() string {
+				return "Отключить ссылку? Фест смогут смотреть только те, у кого есть роль."
+			},
+			Renew: func() string { return "Новая ссылка" },
+			RenewConfirm: func() string {
+				return "Сделать новую ссылку? Старая перестанет открывать фест."
+			},
+			Subhead: func() string { return "Ссылка для зрителей" },
+		},
 	},
 	Imports: ImportsStrings{
 		EkRestore: ImportsEkRestoreStrings{
@@ -2690,7 +2708,7 @@ var RU = Strings{
 	Roles: RolesStrings{
 		Bulk: RolesBulkStrings{
 			ActionUnknown: func(n string) string {
-				return fmt.Sprintf("строка %s: действие должно быть host, admin, game_jury или remove", n)
+				return fmt.Sprintf("строка %s: действие должно быть host, admin, game_jury, viewer или remove", n)
 			},
 			FormatExpected: func(n string) string { return fmt.Sprintf("строка %s: нужен формат username:role", n) },
 		},

@@ -62,6 +62,11 @@ type hostFestDashData struct {
 	CanDeleteFest         bool
 	IsCreator             bool
 	Invites               []festInvite
+	// ViewLink is the fest's link for viewers ("" while it has none), and
+	// Origin the scheme and host its addresses start with. ViewLinkOpen
+	// unfolds it after the organizer changed it (?view_link=open).
+	ViewLink, Origin string
+	ViewLinkOpen     bool
 	hostDashMessages
 }
 
@@ -103,6 +108,9 @@ func hostFestDashDoc(data hostFestDashData) *dopeui.Doc {
 	}
 	if data.CanManageAccess {
 		page = append(page, hostDashAccessSection(data, ref))
+		if !data.Fest.IsPublic {
+			page = append(page, hostDashViewLinkSection(data, ref))
+		}
 		if len(data.Games)+len(data.MultiFestVenues) > 0 {
 			page = append(page, hostDashInvitesSection(data, ref))
 		}
@@ -240,7 +248,7 @@ func hostDashAccessSection(data hostFestDashData, ref string) *dopeui.Element {
 				dopeui.Hiddenfield(dopeui.Name("bulk_access"), dopeui.Value("1")),
 				dopeui.Field(dopeui.Label(s.Host.Dash.BulkDataLabel()),
 					dopeui.Editor(dopeui.Name("bulk_access_lines"), dopeui.Rows("8"),
-						dopeui.Placeholder("username1:host\nusername2:host\nusername3:admin\nusername4:remove"), dopeui.Required())),
+						dopeui.Placeholder("username1:host\nusername2:admin\nusername3:viewer\nusername4:remove"), dopeui.Required())),
 				dopeui.Row(dopeui.SpaceSM, dopeui.Wrap(),
 					dopeui.Button(dopeui.Submit(), dopeui.Text(s.Host.Dash.BulkApply())),
 					dopeui.Button(dopeui.Data("dialog-close", ""), dopeui.Text(s.Host.Dash.CancelBtn())),
@@ -265,6 +273,7 @@ func hostDashAccessSection(data hostFestDashData, ref string) *dopeui.Element {
 			if data.Kind == multifest.Synch || m.Role == roles.GameJury {
 				options = append(options, roleOption(roles.GameJury, m.Role))
 			}
+			options = append(options, roleOption(roles.Viewer, m.Role))
 			roleCell = dopeui.Cell(dopeui.Selectfield(options...))
 			actionCell = dopeui.Cell(dopeui.Button(dopeui.Danger, dopeui.Submit(), dopeui.Name("delete_"+uid), dopeui.Value("1"),
 				dopeui.Data("confirm", s.Host.Dash.DeleteAccessConfirm(m.Nickname)), dopeui.Text(s.Host.Dash.DeleteBtn())))
@@ -284,6 +293,64 @@ func hostDashAccessSection(data hostFestDashData, ref string) *dopeui.Element {
 		),
 	)
 	return dopeui.Section(sect...)
+}
+
+// hostDashViewLinkSection is a private fest's link for viewers, folded by
+// default: it opens the fest and every Game without a login. An organizer
+// copies it for the fest or for one Game, makes a new one, which stops the
+// old, or turns it off.
+func hostDashViewLinkSection(data hostFestDashData, ref string) *dopeui.Element {
+	s := dopestrings.Default
+	action := "/fest/" + ref + "/view-link"
+	button := func(value, label string, extra ...dopeui.Item) *dopeui.Element {
+		return dopeui.Form(dopeui.Method("post"), dopeui.Action(action),
+			dopeui.Button(append([]dopeui.Item{dopeui.Submit(), dopeui.Name("view_link"), dopeui.Value(value), dopeui.Text(label)}, extra...)...))
+	}
+	body := []dopeui.Item{dopeui.SpaceSM, dopeui.Hint(dopeui.Text(s.Host.ViewLink.Hint()))}
+	if data.ViewLink == "" {
+		body = append(body, dopeui.Row(button("new", s.Host.ViewLink.Create())))
+	} else {
+		query := route.ViewLinkQuery(data.ViewLink)
+		festURL := data.Origin + "/fest/" + ref + query
+		copyBtn := func(url string) *dopeui.Element {
+			return dopeui.Button(dopeui.Data("copy", url), dopeui.Data("copied", s.Host.Invites.CopiedNotice()), dopeui.Text(s.Host.ViewLink.Copy()))
+		}
+		body = append(body, dopeui.Row(dopeui.SpaceSM,
+			dopeui.Textfield(dopeui.Grow(), dopeui.Readonly(), dopeui.Value(festURL), dopeui.Data("select-all", "")), copyBtn(festURL)))
+		if len(data.Games) > 0 {
+			rows := make([]dopeui.Item, 0, len(data.Games))
+			for _, g := range data.Games {
+				rows = append(rows, dopeui.Actionrow(dopeui.Paragraph(dopeui.Grow(), dopeui.Text(g.Title)), copyBtn(data.Origin+g.URL+query)))
+			}
+			body = append(body, dopeui.Actionlist(rows...))
+		}
+		body = append(body, dopeui.Row(dopeui.SpaceSM, dopeui.Wrap(),
+			button("new", s.Host.ViewLink.Renew(), dopeui.Data("confirm", s.Host.ViewLink.RenewConfirm())),
+			button("off", s.Host.ViewLink.Off(), dopeui.Danger, dopeui.Data("confirm", s.Host.ViewLink.OffConfirm()))))
+	}
+	details := []dopeui.Item{dopeui.Summary(dopeui.Text(s.Host.ViewLink.Subhead())), dopeui.Col(body...)}
+	if data.ViewLinkOpen {
+		details = append(details, dopeui.Open())
+	}
+	return dopeui.Section(dopeui.ID("view-link"), dopeui.Details(details...))
+}
+
+// handleHostViewLink makes the fest a new link for viewers (view_link=new) or
+// takes it away (off).
+func (s *Server) handleHostViewLink(w http.ResponseWriter, r *http.Request, sc route.Scope) error {
+	if _, err := s.setViewLink(r.Context(), sc.FestID, r.PostFormValue("view_link") == "new"); err != nil {
+		return err
+	}
+	http.Redirect(w, r, "/fest/"+r.PathValue("fest")+"?view_link=open#view-link", http.StatusSeeOther)
+	return nil
+}
+
+func (s *Server) setViewLink(ctx context.Context, festID int64, on bool) (token string, err error) {
+	_, err = s.commit(ctx, festID, "fest-view-link", nil, func(ctx context.Context, tx *sql.Tx) (core.FestWrite, error) {
+		token, err = festaccess.SetViewLinkTx(ctx, tx, festID, on)
+		return core.FestWrite{Event: "fest:access"}, err
+	})
+	return token, err
 }
 
 // newHostVenue picks the venue a host added to a synch fest leads, since
@@ -360,7 +427,7 @@ func newRoleOptions(data hostFestDashData) []dopeui.Item {
 	if data.Kind == multifest.Synch {
 		out = append(out, dopeui.Option(dopeui.Value(roles.GameJury), dopeui.Text(roles.GameJury)))
 	}
-	return out
+	return append(out, dopeui.Option(dopeui.Value(roles.Viewer), dopeui.Text(roles.Viewer)))
 }
 
 func roleOption(value, current string) *dopeui.Element {
@@ -803,8 +870,13 @@ from fest_teams where fest_id = ? and deleted = 0`, festID).Scan(&numbersAssigne
 	var access []festaccess.HostAccessMember
 	var hostGameIDs, hostVenueIDs map[int64][]int64
 	var invites []festInvite
+	var viewLink string
 	if canManageAccess {
 		if invites, err = s.loadFestInvites(r.Context(), festID, pages.PublicOrigin(r)); err != nil {
+			route.WriteError(w, r, err)
+			return
+		}
+		if viewLink, err = festaccess.ViewToken(r.Context(), s.h.Engine().DB, festID); err != nil {
 			route.WriteError(w, r, err)
 			return
 		}
@@ -871,6 +943,9 @@ from fest_teams where fest_id = ? and deleted = 0`, festID).Scan(&numbersAssigne
 		CanDeleteFest:    canDeleteFest,
 		IsCreator:        canDeleteFest,
 		Invites:          invites,
+		ViewLink:         viewLink,
+		ViewLinkOpen:     r.URL.Query().Get("view_link") == "open",
+		Origin:           pages.PublicOrigin(r),
 		hostDashMessages: msgs,
 	}
 	if ratingID.Valid {

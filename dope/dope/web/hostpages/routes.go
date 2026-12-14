@@ -136,6 +136,7 @@ func (s *Server) buildRoutes() *route.Table {
 		return nil
 	})
 	t.Handle("POST "+fest+"/invites", route.Manager, s.handleHostCreateInvite)
+	t.Handle("POST "+fest+"/view-link", route.Manager, s.handleHostViewLink)
 	for _, kind := range inviteKinds {
 		t.Handle("POST "+fest+"/"+kind.path+"/{id}/revoke", route.Manager, s.handleHostChangeInvite(kind, false))
 		t.Handle("POST "+fest+"/"+kind.path+"/{id}/delete", route.Manager, s.handleHostChangeInvite(kind, true))

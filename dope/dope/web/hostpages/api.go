@@ -46,6 +46,8 @@ func (s *Server) APIRoutes(t *route.Table) {
 	t.Handle("GET "+fest+"/access", route.Manager, s.apiAccess)
 	t.Handle("POST "+fest+"/access", route.Manager, s.apiSaveAccess)
 	t.Handle("GET "+fest+"/invites", route.Manager, s.apiInvites)
+	t.Handle("GET "+fest+"/view-link", route.Manager, s.apiViewLink)
+	t.Handle("POST "+fest+"/view-link", route.Manager, s.apiSetViewLink)
 	t.Handle("POST "+game+"/invites", route.Manager, s.apiCreateInvite)
 	t.Handle("POST "+fest+"/multifest-venues/{venue}/invites", route.Manager, s.apiCreateVenueInvite)
 	t.Handle("POST "+fest+"/jury-invites", route.Manager, s.apiCreateJuryInvite)
@@ -859,4 +861,42 @@ func apiResults(r *http.Request) roster.Results {
 		return roster.ParseResults(value)
 	}
 	return roster.ResultsTeams
+}
+
+// apiViewLink is the fest's link for viewers: the fest page's url, and the
+// query that opens any of its Games' pages as well; both "" while it has none.
+func (s *Server) apiViewLink(w http.ResponseWriter, r *http.Request, sc route.Scope) error {
+	token, err := festaccess.ViewToken(r.Context(), s.h.Engine().DB, sc.FestID)
+	if err != nil {
+		return err
+	}
+	return writeViewLink(w, r, token)
+}
+
+// apiSetViewLink makes a new link for viewers ({"on": true}), which stops
+// the old one, or takes it away ({"on": false}).
+func (s *Server) apiSetViewLink(w http.ResponseWriter, r *http.Request, sc route.Scope) error {
+	var req struct {
+		On bool `json:"on"`
+	}
+	if err := route.DecodeJSON(r, &req); err != nil {
+		return err
+	}
+	token, err := s.setViewLink(r.Context(), sc.FestID, req.On)
+	if err != nil {
+		return err
+	}
+	return writeViewLink(w, r, token)
+}
+
+func writeViewLink(w http.ResponseWriter, r *http.Request, token string) error {
+	out := struct {
+		URL   string `json:"url"`
+		Query string `json:"query"`
+	}{}
+	if token != "" {
+		out.Query = route.ViewLinkQuery(token)
+		out.URL = pages.PublicOrigin(r) + "/fest/" + r.PathValue("fest") + out.Query
+	}
+	return route.JSON(w, out)
 }

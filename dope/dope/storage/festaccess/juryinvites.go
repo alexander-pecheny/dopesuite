@@ -27,18 +27,18 @@ func JuryInvites() invitelink.Links {
 
 type juryScope struct{ gameScope }
 
-// IsMember says the person has a role in the fest already. A link never
-// changes a role: a host who follows it stays a host.
+// IsMember says the person organizes the fest already. A link never
+// changes an organizer's role: a host who follows it stays a host.
 func (juryScope) IsMember(ctx context.Context, q invitelink.Querier, festID, userID int64) (bool, error) {
 	role, err := FestUserRoleFromQuery(ctx, q, festID, userID)
-	return role != "", err
+	return roles.IsOrganizer(role), err
 }
 
-// AddMember makes a stranger to the fest its jury.
+// AddMember makes a stranger to the fest, or its viewer, its jury.
 func (juryScope) AddMember(ctx context.Context, tx invitelink.Tx, festID, userID int64) error {
 	_, err := tx.ExecContext(ctx, `
 insert into fest_organizers(fest_id, user_id, role, added_at) values(?, ?, ?, ?)
-on conflict(fest_id, user_id) do nothing`, festID, userID, roles.GameJury, util.UtcNow())
+on conflict(fest_id, user_id) do update set role = excluded.role where role = 'viewer'`, festID, userID, roles.GameJury, util.UtcNow())
 	return err
 }
 

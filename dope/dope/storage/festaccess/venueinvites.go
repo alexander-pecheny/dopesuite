@@ -36,7 +36,7 @@ func (venueScope) IsMember(ctx context.Context, q invitelink.Querier, venueID, u
 		return false, err
 	}
 	role, err := FestUserRoleFromQuery(ctx, q, festID, userID)
-	if err != nil || role == "" {
+	if err != nil || !roles.IsOrganizer(role) {
 		return false, err
 	}
 	if roles.Normalize(role) != roles.Host {
@@ -51,8 +51,8 @@ select (select count(*) from fest_game_hosts where fest_id = ? and user_id = ?)
 	return limited == 0 || here > 0, err
 }
 
-// AddMember runs only for someone IsMember turned away: a stranger to the fest,
-// who becomes a host, or a limited host, who gets this venue too.
+// AddMember runs only for someone IsMember turned away: a stranger to the fest
+// or its viewer, who becomes a host, or a limited host, who gets this venue too.
 func (venueScope) AddMember(ctx context.Context, tx invitelink.Tx, venueID, userID int64) error {
 	festID, err := VenueFestID(ctx, tx, venueID)
 	if err != nil {
@@ -60,7 +60,7 @@ func (venueScope) AddMember(ctx context.Context, tx invitelink.Tx, venueID, user
 	}
 	if _, err := tx.ExecContext(ctx, `
 insert into fest_organizers(fest_id, user_id, role, added_at) values(?, ?, ?, ?)
-on conflict(fest_id, user_id) do nothing`, festID, userID, roles.Host, util.UtcNow()); err != nil {
+on conflict(fest_id, user_id) do update set role = excluded.role where role = 'viewer'`, festID, userID, roles.Host, util.UtcNow()); err != nil {
 		return err
 	}
 	_, err = tx.ExecContext(ctx, `

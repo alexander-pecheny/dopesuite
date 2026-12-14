@@ -17,19 +17,21 @@ import (
 
 // Canonical fest roles, ordered creator > admin > host. Stored verbatim in the
 // fest_organizers.role column. GameJury stands apart: it rules on a Game's
-// contested answers and edits nothing.
+// contested answers and edits nothing. Viewer only sees a private fest, as
+// anyone sees a public one: they are not one of its organizers.
 const (
 	Creator  = "creator"
 	Admin    = "admin"
 	Host     = "host"
 	GameJury = "game_jury"
+	Viewer   = "viewer"
 )
 
 // Normalize trims and validates a role string, returning "" for anything that
 // is not one of the canonical roles.
 func Normalize(role string) string {
 	switch role = strings.TrimSpace(role); role {
-	case Creator, Admin, Host, GameJury:
+	case Creator, Admin, Host, GameJury, Viewer:
 		return role
 	default:
 		return ""
@@ -52,11 +54,17 @@ func CanDeleteFest(role string) bool {
 	return Normalize(role) == Creator
 }
 
-// CanEditGameTables reports whether the role may edit game tables (any role
-// but the jury's).
-func CanEditGameTables(role string) bool {
+// IsOrganizer reports whether the role is one of the fest's organizers: any
+// role but the viewer's.
+func IsOrganizer(role string) bool {
 	role = Normalize(role)
-	return role != "" && role != GameJury
+	return role != "" && role != Viewer
+}
+
+// CanEditGameTables reports whether the role may edit game tables (an
+// organizer's but the jury's).
+func CanEditGameTables(role string) bool {
+	return IsOrganizer(role) && Normalize(role) != GameJury
 }
 
 // CanJudge reports whether the role may rule on contested answers: an admin's, the
@@ -69,7 +77,7 @@ func CanJudge(role string) bool {
 // creator role is implicit (fest ownership) and never hand-assigned.
 func Assignable(role string) bool {
 	role = Normalize(role)
-	return role == Admin || role == Host || role == GameJury
+	return role == Admin || role == Host || role == GameJury || role == Viewer
 }
 
 // BulkAccessLine is one parsed line of the bulk access-grant textarea.
@@ -113,7 +121,7 @@ func parseBulkLine(line string, lineNo int) (BulkAccessLine, error) {
 	}
 	change := BulkAccessLine{Line: lineNo, Nickname: nickname}
 	switch action {
-	case Admin, Host, GameJury:
+	case Admin, Host, GameJury, Viewer:
 		change.Role = action
 	case "remove":
 		change.Delete = true

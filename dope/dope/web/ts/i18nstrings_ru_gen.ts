@@ -574,7 +574,7 @@ export const RU: Strings = {
     add: {
       creatorExists: () => "создатель уже есть в доступе",
       nicknameRequired: () => "впишите логин",
-      roleInvalid: () => "выберите роль: админ (admin) или ведущий (host)",
+      roleInvalid: () => "выберите роль: админ (admin), ведущий (host) или зритель (viewer)",
       userNotFound: (name: string) => `пользователь "${name}" не найден`,
     },
     bulk: {
@@ -609,7 +609,7 @@ export const RU: Strings = {
     member: {
       creatorProtected: () => "создателя нельзя удалить или изменить",
       juryNeedsSynch: () => "Жюри бывает только у синхрона: на обычном фесте нет спорных ответов.",
-      roleInvalid: () => "роль бывает только такая: админ (admin), ведущий (host) или жюри игры (game_jury)",
+      roleInvalid: () => "роль бывает только такая: админ (admin), ведущий (host), жюри игры (game_jury) или зритель (viewer)",
     },
   },
   gallery: {
@@ -1314,6 +1314,16 @@ shootout: true
       teamsSubhead: (n: string) => `Команды: ${n}`,
       title: (venue: string, fest: string) => `${venue} · ${fest}`,
     },
+    viewLink: {
+      copy: () => "Скопировать",
+      create: () => "Создать ссылку",
+      hint: () => "Фест закрыт. По этой ссылке его и все игры смогут смотреть без входа на сайт. Ещё можно дать человеку роль viewer в разделе «Доступ».",
+      off: () => "Отключить",
+      offConfirm: () => "Отключить ссылку? Фест смогут смотреть только те, у кого есть роль.",
+      renew: () => "Новая ссылка",
+      renewConfirm: () => "Сделать новую ссылку? Старая перестанет открывать фест.",
+      subhead: () => "Ссылка для зрителей",
+    },
   },
   imports: {
     ekRestore: {
@@ -1862,7 +1872,7 @@ shootout: true
   },
   roles: {
     bulk: {
-      actionUnknown: (n: string) => `строка ${n}: действие должно быть host, admin, game_jury или remove`,
+      actionUnknown: (n: string) => `строка ${n}: действие должно быть host, admin, game_jury, viewer или remove`,
       formatExpected: (n: string) => `строка ${n}: нужен формат username:role`,
     },
   },

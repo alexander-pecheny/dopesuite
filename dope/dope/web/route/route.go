@@ -8,6 +8,7 @@ package route
 
 import (
 	"context"
+	"crypto/subtle"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -32,9 +33,9 @@ import (
 )
 
 // Access is what a route asks of its caller, from nothing to the fest's creator.
-// Read is the viewer rule: a public fest, or any role on it. PublicFest is the
-// viewer page rule: the fest itself must be public. Member is the host-page
-// baseline: a session and any role on the fest.
+// Read is the viewer rule: a public fest, any role on it, or its link for
+// viewers. PublicFest is the viewer page rule: the fest itself must be public.
+// Member is the host-page baseline: a session and an organizer's role.
 type Access struct {
 	level    level
 	numbered bool
@@ -175,7 +176,7 @@ func (t *Table) serve(hasFest, hasGame bool, access Access, h Handler) http.Hand
 				return
 			}
 		}
-		if d, err := t.admit(r, access, &sc); err != nil {
+		if d, err := t.admit(w, r, access, &sc); err != nil {
 			WriteError(w, r, err)
 			return
 		} else if d != 0 {
@@ -193,7 +194,7 @@ func (t *Table) serve(hasFest, hasGame bool, access Access, h Handler) http.Hand
 // reports whether the handler may proceed.
 func (t *Table) Admit(w http.ResponseWriter, r *http.Request, access Access, festID, gameID int64) (Scope, bool) {
 	sc := Scope{FestID: festID, GameID: gameID}
-	d, err := t.admit(r, access, &sc)
+	d, err := t.admit(w, r, access, &sc)
 	if err != nil {
 		WriteError(w, r, err)
 		return sc, false
@@ -214,8 +215,9 @@ func (t *Table) refuse(w http.ResponseWriter, r *http.Request, err error, d Deni
 }
 
 // admit resolves the session and the role as far as the access needs, and
-// answers the first reason to refuse.
-func (t *Table) admit(r *http.Request, access Access, sc *Scope) (Denial, error) {
+// answers the first reason to refuse. w is only for the cookie a followed
+// viewer link leaves.
+func (t *Table) admit(w http.ResponseWriter, r *http.Request, access Access, sc *Scope) (Denial, error) {
 	ctx := r.Context()
 	if access.level >= levelSession && access.level != levelPublicFest {
 		sc.User, sc.HasUser = t.Eng.LookupSession(r)
@@ -248,15 +250,17 @@ func (t *Table) admit(r *http.Request, access Access, sc *Scope) (Denial, error)
 		if public {
 			break
 		}
-		// A private fest is invisible to anyone without a role on it.
-		if !sc.HasUser {
-			return NoFest, nil
-		}
-		if sc.Role, err = festaccess.FestUserRoleFromQuery(ctx, t.Eng.DB, sc.FestID, sc.User.UserID); err != nil {
-			return 0, err
+		// A private fest is invisible to anyone without a role on it or its
+		// link for viewers.
+		if sc.HasUser {
+			if sc.Role, err = festaccess.FestUserRoleFromQuery(ctx, t.Eng.DB, sc.FestID, sc.User.UserID); err != nil {
+				return 0, err
+			}
 		}
 		if sc.Role == "" {
-			return NoFest, nil
+			if ok, err := HoldsViewLink(w, r, t.Eng.DB, sc.FestID); err != nil || !ok {
+				return NoFest, err
+			}
 		}
 	default:
 		if !sc.HasUser {
@@ -320,7 +324,7 @@ func (t *Table) admit(r *http.Request, access Access, sc *Scope) (Denial, error)
 func allowed(l level, role string) bool {
 	switch l {
 	case levelMember:
-		return role != ""
+		return roles.IsOrganizer(role)
 	case levelEditor:
 		return roles.CanEditGameTables(role)
 	case levelManager:
@@ -363,6 +367,43 @@ func festVisibility(ctx context.Context, db *sql.DB, festID int64) (exists, publ
 		return false, false, err
 	}
 	return true, isPublic == 1, nil
+}
+
+// viewLinkParam is the query parameter that carries a fest's link for viewers.
+const viewLinkParam = "token"
+
+// viewLinkMaxAge is how long, in seconds, a followed link keeps opening the fest
+// without the parameter: a year.
+const viewLinkMaxAge = 365 * 24 * 60 * 60
+
+// ViewLinkQuery is what a fest's address takes to become its link for viewers.
+func ViewLinkQuery(token string) string {
+	return "?" + url.Values{viewLinkParam: {token}}.Encode()
+}
+
+func viewLinkCookie(festID int64) string { return "dope_view_" + idstr.Format(festID) }
+
+// HoldsViewLink says the request came by the fest's link for viewers: the
+// fest's view_token in the query, or in the cookie a followed link leaves so
+// that the fest's other pages, its API and its stream open too. A new link
+// leaves the old cookies opening nothing.
+func HoldsViewLink(w http.ResponseWriter, r *http.Request, db *sql.DB, festID int64) (bool, error) {
+	var token sql.NullString
+	err := db.QueryRowContext(r.Context(), `select view_token from fests where id = ?`, festID).Scan(&token)
+	if errors.Is(err, sql.ErrNoRows) || err == nil && token.String == "" {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	matches := func(s string) bool { return subtle.ConstantTimeCompare([]byte(s), []byte(token.String)) == 1 }
+	if matches(r.URL.Query().Get(viewLinkParam)) {
+		http.SetCookie(w, &http.Cookie{Name: viewLinkCookie(festID), Value: token.String, Path: "/", MaxAge: viewLinkMaxAge,
+			HttpOnly: true, Secure: session.SecureCookies(), SameSite: http.SameSiteLaxMode})
+		return true, nil
+	}
+	c, err := r.Cookie(viewLinkCookie(festID))
+	return err == nil && matches(c.Value), nil
 }
 
 // ResolveGameID accepts a positive integer (the game id) or a slug and returns
