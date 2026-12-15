@@ -172,10 +172,7 @@ func (p *parser) detectInnerList(e *elem) {
 			return // false positive: a duplicate number matched at the wrong place
 		}
 	}
-	isQuestion := e.Type == "question"
-	low := strings.ToLower(s)
-	// Python: element[0] != "question" or (element[0]=="question" and "duplet" in …) or "blitz" in …
-	if !(!isQuestion || (isQuestion && strings.Contains(low, dupletStem)) || strings.Contains(low, blitzStem)) {
+	if e.Type == "question" && !p.rx.multipart.MatchString(s) {
 		return
 	}
 	positions := make([]int, len(candidate))

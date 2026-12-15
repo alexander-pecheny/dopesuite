@@ -66,6 +66,21 @@ var creditsPatterns = map[string]string{
 	"ro":     `^redactor|mul[țţ]um|recunosc[ăa]to`,
 }
 
+// multipartWords are, per language, what a duplet and a blitz are called, as
+// patterns spelt the way a heading starts. A language without its own uses the
+// Russian words, which every other language takes as well.
+var multipartWords = map[string]struct{ duplet, blitz string }{
+	"ru":     {"Дуплет", "Блиц"},
+	"ua":     {"Дуплет", "Бліц"},
+	"by":     {"Дуплет", "Бліц"},
+	"by_tar": {"Дуплет", "Бліц"},
+	"uz":     {"Duplet", "Blit[sz]"},
+	"en":     {"Duplet", "Blitz"},
+	"az":     {"Duplet", "Blit[sz]"},
+	"sr":     {"Du[bp]let", `\bBlic`}, // \b keeps out "publicista"
+	"ro":     {"Du[bp]let", "Bli(?:tz|[țţ])"},
+}
+
 // questionLabels mirrors common.QUESTION_LABELS — the fields that belong to a
 // question rather than standing on their own in the structure.
 var questionLabels = map[string]bool{
@@ -86,15 +101,10 @@ var zeroPrefixes = []string{"Нулевой вопрос", "Разминочны
 
 // The Russian words the parser looks for or writes, besides the markers in
 // i18n's regexes: questionStub is the label a number on a line of its own
-// becomes, a duplet's or blitz's heading word marks it as a question, and the
-// feminine author label is kept as a 4s label override.
+// becomes, and the feminine author label is kept as a 4s label override.
 const (
 	questionStub         = "Вопрос "
 	tourSuffix           = " тур"
-	dupletWord           = "Дуплет."
-	blitzWord            = "Блиц."
-	dupletStem           = "дуплет"
-	blitzStem            = "блиц"
 	femaleAuthorLabel    = "авторка:"
 	femaleAuthorOverride = "!!Авторка"
 )

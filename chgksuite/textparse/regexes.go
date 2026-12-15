@@ -44,6 +44,9 @@ type regexSet struct {
 	handoutBefore *regexp.Regexp
 	// credits is creditsPatterns for this language, nil for one it lacks.
 	credits *regexp.Regexp
+	// multipart finds a duplet or a blitz named anywhere in a question;
+	// dupletHeading and blitzHeading match the heading word alone.
+	multipart, dupletHeading, blitzHeading *regexp.Regexp
 	// withRussian are the fields whose marker also takes the Russian label.
 	withRussian map[string]*regexp.Regexp
 }
@@ -71,6 +74,15 @@ func newRegexSet(language, labelsFile string) (*regexSet, error) {
 		}
 		s.credits = regexp.MustCompile(`(?i)` + pattern)
 	}
+	ru, own := multipartWords[i18n.DefaultLanguage], multipartWords[language]
+	duplet, blitz := ru.duplet, ru.blitz
+	if own.duplet != "" {
+		duplet += "|" + own.duplet
+		blitz += "|" + own.blitz
+	}
+	s.multipart = regexp.MustCompile(`(?i)` + duplet + "|" + blitz)
+	s.dupletHeading = regexp.MustCompile(`^(?:` + duplet + `)\.$`)
+	s.blitzHeading = regexp.MustCompile(`^(?:` + blitz + `)\.$`)
 	if language != i18n.DefaultLanguage {
 		s.withRussian = withRussian(rx, i18n.MustRegexes(i18n.DefaultLanguage))
 	}

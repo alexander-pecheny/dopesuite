@@ -122,10 +122,10 @@ func (p *parser) dupletBlitzHack() {
 		words := strings.Fields(e.str())
 		hasDuplet, hasBlitz := false, false
 		for _, w := range words {
-			if w == dupletWord {
+			if p.rx.dupletHeading.MatchString(w) {
 				hasDuplet = true
 			}
-			if w == blitzWord {
+			if p.rx.blitzHeading.MatchString(w) {
 				hasBlitz = true
 			}
 		}
