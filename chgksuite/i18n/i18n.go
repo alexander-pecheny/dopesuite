@@ -210,8 +210,9 @@ func MustRegexes(language string) *Regexes {
 // ForRE2 makes a Python pattern one Go can compile and mean the same by.
 //
 // The only systematic difference that bites is whitespace: Python's \s is
-// Unicode-aware and matches the NBSP that .docx text is full of, and Go's is
-// ASCII-only. Every \s therefore takes U+00A0 with it.
+// Unicode-aware and matches the NBSP that .docx text is full of and the hair
+// space some packets put after «№», and Go's is ASCII-only. Every \s therefore
+// takes the Unicode spaces (\p{Z}) with it.
 //
 // Python's $ also matches just before a trailing newline where Go's does not,
 // but every pattern here is applied to one already-trimmed line, so the two are
@@ -238,16 +239,16 @@ func ForRE2(pattern string) string {
 	return out.String()
 }
 
-// re2Escape is the RE2 for the escape \<next>: \s gains U+00A0, anything else
+// re2Escape is the RE2 for the escape \<next>: \s gains \p{Z}, anything else
 // stays as it is.
 func re2Escape(next byte, inClass bool) string {
 	switch {
 	case next != 's':
 		return string([]byte{'\\', next})
 	case inClass:
-		return `\s\x{00a0}`
+		return `\s\p{Z}`
 	default:
-		return `[\s\x{00a0}]`
+		return `[\s\p{Z}]`
 	}
 }
 

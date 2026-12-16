@@ -13,7 +13,7 @@ import (
 //
 // ws is what those \s become, and is what the patterns written out by hand here
 // and in si_regexes.go use.
-const ws = `[\s\x{00a0}]`
+const ws = `[\s\p{Z}]`
 
 // labelledOrder is the set apply_regexes tries, in the order chgksuite tries
 // them: every key except the ones it excludes there ("number", "date2",

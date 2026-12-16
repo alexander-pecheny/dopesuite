@@ -285,10 +285,10 @@ func readOne(name string, data []byte, opt Options) (file, error) {
 	// Field markers differ by language («Вопрос» / «Запитання» / «Пытанне»):
 	// parse in the language the packet is written in.
 	lang := language(text)
-	// written is the text parser's structure: Question finds a question by the
-	// number the packet writes for it there. The credits read the 4s, which
-	// numbers the questions by counting them (a warm-up without a number
-	// would push every number one up).
+	// written is the text parser's structure, with the number the packet writes
+	// for each question. The credits go by those numbers when they add up to the
+	// tournament's; else they read the 4s, which numbers the questions by
+	// counting them.
 	var written fsource.Doc
 	if format != "docx" {
 		written = chgkimport.ParseTextDocIn(text, lang)
@@ -303,8 +303,10 @@ func readOne(name string, data []byte, opt Options) (file, error) {
 			images = res.Images
 		}
 	}
-	doc := fsource.Parse(source, "chgk")
-	f := dropLeadingWarmup(fromDoc(doc, betweenNumbers(written)), opt.Questions)
+	f, ok := fromWritten(written, opt.Questions)
+	if !ok {
+		f = dropLeadingWarmup(fromDoc(fsource.Parse(source, "chgk"), betweenNumbers(written)), opt.Questions)
+	}
 	f.name, f.format, f.language, f.doc, f.images = name, format, lang, written, images
 	return f, nil
 }
@@ -680,7 +682,7 @@ func fromDoc(doc fsource.Doc, uncounted map[int]bool) file {
 			if q, ok := p.Content.(*fsource.Question); warmup || uncounted[seen-1] || ok && text(q.Get("number")) == "0" {
 				continue
 			}
-			f.addQuestion(p, tour, pending)
+			f.addQuestion(p, f.questions+1, tour, pending)
 			pending = nil
 		}
 	}
@@ -705,11 +707,10 @@ func (f *file) openTour(label string, tour int, pending []int) []int {
 	return slices.DeleteFunc(pending, func(i int) bool { return f.paragraphs[i].Tour >= 0 })
 }
 
-// addQuestion numbers the next question: the paragraphs waiting for it, the
+// addQuestion gives the next question its number n: the paragraphs waiting for it, the
 // open tour's range and its author.
-func (f *file) addQuestion(p fsource.Pair, tour int, pending []int) {
-	f.questions++
-	n := f.questions
+func (f *file) addQuestion(p fsource.Pair, n, tour int, pending []int) {
+	f.questions = n
 	for _, i := range pending {
 		f.paragraphs[i].Next = n
 	}
