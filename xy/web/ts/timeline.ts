@@ -1152,10 +1152,21 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   // repo-wide rule for programmatic edits).
   function attachMentionPicker(input: HTMLTextAreaElement | HTMLInputElement): void {
     let popup: { close(): void } | null = null;
+    let items: { btn: HTMLElement; pick(): void }[] = [];
+    let active = -1;
     const closePopup = (): void => { popup?.close(); popup = null; };
+    const setActive = (i: number): void => {
+      active = i;
+      items.forEach(({ btn }, j) => btn.setAttribute("aria-selected", String(j === i)));
+    };
     input.addEventListener("blur", () => setTimeout(closePopup, BLUR_CLOSE_DELAY_MS));
-    input.addEventListener("keydown", (e: Event) => {
-      if ((e as KeyboardEvent).key === "Escape" && popup) { e.stopPropagation(); closePopup(); }
+    input.addEventListener("keydown", (event: Event) => {
+      const e = event as KeyboardEvent;
+      if (!popup || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (e.key === "Escape") { e.stopPropagation(); closePopup(); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); setActive((active + 1) % items.length); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); setActive(active > 0 ? active - 1 : items.length - 1); }
+      else if ((e.key === "Enter" || e.key === "Tab") && active >= 0) { e.preventDefault(); items[active].pick(); }
     });
     input.addEventListener("input", () => {
       closePopup();
@@ -1167,23 +1178,26 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       const names = rosterNames().filter((n) => n.toLowerCase().startsWith(token.toLowerCase()) && n !== token);
       if (!names.length) return;
       const list = el("div", { class: "menu-dropdown menu-fixed mention-menu" });
-      for (const name of names.slice(0, MAX_MENTION_SUGGESTIONS)) list.append(mentionItem(name, caret, token));
+      items = names.slice(0, MAX_MENTION_SUGGESTIONS).map((name) => mentionItem(name, caret, token));
+      list.append(...items.map(({ btn }) => btn));
+      // A name already typed in full is left alone: @ann must not turn into @anna on Enter.
+      setActive(rosterNames().includes(token) ? -1 : 0);
       popup = anchorPopup(list, input, { align: "start", onClose: () => { popup = null; } });
     });
 
     // mentionItem replaces the "@token" before the caret with "@name ".
-    function mentionItem(name: string, caret: number, token: string): HTMLElement {
+    function mentionItem(name: string, caret: number, token: string): { btn: HTMLElement; pick(): void } {
       const btn = el("button", { class: "menu-item", type: "button", text: "@" + name });
-      // pointerdown + preventDefault, so the textarea never blurs (the
-      // suggestWrap trick) and the insert lands in one undo step.
-      btn.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
+      const pick = (): void => {
         input.setSelectionRange(caret - token.length - 1, caret);
         input.focus();
         document.execCommand("insertText", false, "@" + name + " ");
         closePopup();
-      });
-      return btn;
+      };
+      // pointerdown + preventDefault, so the textarea never blurs (the
+      // suggestWrap trick) and the insert lands in one undo step.
+      btn.addEventListener("pointerdown", (e) => { e.preventDefault(); pick(); });
+      return { btn, pick };
     }
   }
   attachMentionPicker(ui.commentInput);

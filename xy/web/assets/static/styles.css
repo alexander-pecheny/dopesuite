@@ -382,6 +382,7 @@
 /* The @-name hint under a comment box: body-mounted (anchorPopup), and the
    thread reply box lives in a modal, so it outranks --z-modal. */
 .menu-dropdown.menu-fixed.mention-menu { z-index: var(--z-modal-dropdown); }
+.mention-menu .menu-item[aria-selected="true"] { background: var(--hover-bg); }
 
 .notif-panel {
   position: absolute;
