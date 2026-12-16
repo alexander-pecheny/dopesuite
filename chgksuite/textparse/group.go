@@ -2,10 +2,12 @@ package textparse
 
 import (
 	"code.pecheny.me/pecheny/dopesuite/chgksuite/typo"
+	"strings"
 )
 
 // group joins every untyped line to a field and gives every answer a question.
-// A question runs up to its answer; a run of untyped lines that ends at an
+// A question runs up to its answer or, when the packet gives none, up to the
+// next question heading with a number; a run of untyped lines that ends at an
 // answer is its question; any other run continues the field before it or
 // stays untyped, which later makes it meta.
 func (p *parser) group(in []*elem) []*elem {
@@ -15,7 +17,7 @@ func (p *parser) group(in []*elem) []*elem {
 		switch {
 		case e.Type == "question":
 			q := &elem{"question", e.Content}
-			for i++; i < len(in) && !endsQuestion[in[i].Type]; i++ {
+			for i++; i < len(in) && !endsQuestion[in[i].Type] && !p.numberedHeading(in[i]); i++ {
 				appendLine(q, in[i].str())
 			}
 			out = append(out, q)
@@ -49,6 +51,14 @@ func (p *parser) group(in []*elem) []*elem {
 var endsQuestion = map[string]bool{
 	"answer": true, "leadcomment": true,
 	"battle": true, "tour": true, "tourrev": true, "editor": true, "date": true,
+}
+
+func (p *parser) numberedHeading(e *elem) bool {
+	if e.Type != "question" {
+		return false
+	}
+	n, _ := p.questionNumber(e.str())
+	return strings.TrimSpace(n) != ""
 }
 
 func (p *parser) placeRun(out, run []*elem, next string) []*elem {

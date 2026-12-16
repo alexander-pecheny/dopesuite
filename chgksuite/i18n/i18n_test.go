@@ -59,10 +59,10 @@ func TestRussianMarkersMatch(t *testing.T) {
 
 func TestForRE2(t *testing.T) {
 	cases := [][2]string{
-		{`a\sb`, `a[\s\x{00a0}]b`},
-		{`[0-9\s]*`, `[0-9\s\x{00a0}]*`},
+		{`a\sb`, `a[\s\p{Z}]b`},
+		{`[0-9\s]*`, `[0-9\s\p{Z}]*`},
 		{`\\s`, `\\s`},
-		{`[\]]\s`, `[\]][\s\x{00a0}]`},
+		{`[\]]\s`, `[\]][\s\p{Z}]`},
 	}
 	for _, c := range cases {
 		if got := i18n.ForRE2(c[0]); got != c[1] {
