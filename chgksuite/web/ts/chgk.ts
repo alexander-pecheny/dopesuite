@@ -474,12 +474,7 @@ function* iterHttpUrlSpans(s: string): Generator<[number, number]> {
   let i = 0;
   while (i < s.length) {
     if (s.startsWith("http://", i) || s.startsWith("https://", i)) {
-      let j = i + 1, bracketLevel = 0;
-      while (j < s.length && !(/\s/.test(s[j]) || (s[j] === ")" && bracketLevel === 0))) {
-        if (s[j] === "(") bracketLevel++;
-        else if (s[j] === ")" && bracketLevel > 0) bracketLevel--;
-        j++;
-      }
+      const j = linkEnd(s, i);
       const end = [",", ".", ";"].includes(s[j - 1]) ? j - 1 : j;
       yield [i, end];
       i = j;
@@ -492,6 +487,25 @@ function* iterHttpUrlSpans(s: string): Generator<[number, number]> {
 // when nobody typed the "https://". A source pasted out of somebody else's
 // document is full of those.
 const RE_URL = /(?:[a-z][\w-]+:(?:\/{1,3}|[a-z0-9%])|www\d{0,3}[.]|[a-z0-9.\-]+[.][a-z]{2,4}\/)[^\s()<>]*/g;
+
+// A link typed without "https://": a www host, or a domain with a path. It is
+// still a link, and the preview and the exports point it at https.
+const BARE_LINK = /^(?:www\d{0,3}[.]|[a-z0-9.\-]+[.][a-z]{2,4}\/)/;
+const HTTP_LINK = /^https?:\/\//;
+function isLink(s: string): boolean { return HTTP_LINK.test(s) || BARE_LINK.test(s); }
+export function linkHref(s: string): string { return HTTP_LINK.test(s) ? s : "https://" + s; }
+
+// linkEnd is where a link starting at i runs out: at whitespace or at a ")"
+// that closes a bracket opened before the link.
+function linkEnd(s: string, i: number): number {
+  let j = i + 1, bracketLevel = 0;
+  while (j < s.length && !(/\s/.test(s[j]) || (s[j] === ")" && bracketLevel === 0))) {
+    if (s[j] === "(") bracketLevel++;
+    else if (s[j] === ")" && bracketLevel > 0) bracketLevel--;
+    j++;
+  }
+  return j;
+}
 
 // urlSpans ports iter_url_spans: the http scan merged with the RE_URL matches,
 // sorted and overlapping ones welded together. Everything that treats a link as
@@ -608,17 +622,13 @@ export function scanDirectives(s: string): { topart: number[]; hidden: HiddenSpa
       topart.push(i);
       topart.push(i + "(LINEBREAK)".length);
     }
-    if (s.startsWith("http://", i) || s.startsWith("https://", i)) {
-      topart.push(i);
-      let j = i + 1, bracketLevel = 0;
-      while (j < s.length && !(/\s/.test(s[j]) || (s[j] === ")" && bracketLevel === 0))) {
-        if (s[j] === "(") bracketLevel++;
-        else if (s[j] === ")" && bracketLevel > 0) bracketLevel--;
-        j++;
+    const http = s.startsWith("http://", i) || s.startsWith("https://", i);
+    if (http || (/[a-z0-9]/.test(s[i]) && !(i > 0 && /[\p{L}\p{N}._@/\\-]/u.test(s[i - 1])))) {
+      const j = linkEnd(s, i);
+      if (http || BARE_LINK.test(s.slice(i, j))) {
+        topart.push(i, [",", ".", ";"].includes(s[j - 1]) ? j - 1 : j);
+        i = j;
       }
-      if ([",", ".", ";"].includes(s[j - 1])) topart.push(j - 1);
-      else topart.push(j);
-      i = j;
     }
     i++;
   }
@@ -684,7 +694,7 @@ function parse4sElemKeep(s: string): Run[] {
   {
     let res = "", last = 0;
     for (const [start, end] of urlSpans(s)) {
-      if (!/^https?:\/\//.test(s.slice(start, end))) continue;
+      if (!isLink(s.slice(start, end))) continue;
       res += percentDecode(s.slice(last, start)) + s.slice(start, end);
       last = end;
     }
@@ -740,7 +750,7 @@ function parse4sElemKeep(s: string): Run[] {
         part[0] = "screen";
         continue;
       }
-      if (part[1].startsWith("http://") || part[1].startsWith("https://")) part[0] = "hyperlink";
+      if (isLink(part[1])) part[0] = "hyperlink";
       // chgksuite compares four characters with this three-character opener,
       // so the branch never fires; kept as it is for parity.
       if (part[1].length > SC_OPEN.length && part[1].slice(0, SC_OPEN.length + 1) === SC_OPEN) {
@@ -1462,7 +1472,7 @@ export function composeFields(f: Partial<CardFields>): string {
 export const chgk4s = {
   parseBlocks, splitMarker, startsBlock, fieldOrder, opensQuestion, numberDirective, questionText, answerText, blockText, previewText, imgName, imgRefs, imageRefs,
   isZeroNumber, numberQuestionCards, themeLabel,
-  removeAccents, removeSquareBrackets, screenText, parse4sElem, percentDecode,
+  removeAccents, removeSquareBrackets, screenText, parse4sElem, percentDecode, linkHref,
   printRuns, renderRuns, splitList, applyOverride, replaceNoBreak,
   fixTrelloFormatting,
   splitFields, composeFields, parseHandoutBlock, authorBlock, composeAuthors, AUTHOR_LABELS,

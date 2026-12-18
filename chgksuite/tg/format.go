@@ -71,7 +71,7 @@ func (f *formatter) replaceChars(s string) string {
 
 // hyperlink is _format_html_hyperlink: the URL is both the target and the text.
 func (f *formatter) hyperlink(url string) string {
-	href := escapeHTML(inline.URLQuote(url), true)
+	href := escapeHTML(inline.LinkTarget(url), true)
 	text := strings.ReplaceAll(escapeHTML(url, false), "_", "&#95;")
 	if !f.opts.DisableAsterisks {
 		text = strings.ReplaceAll(text, "*", "&#42;")

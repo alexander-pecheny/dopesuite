@@ -7,15 +7,28 @@ import "testing"
 // an imported source is full of links somebody pasted without the https://
 // (issue #82).
 
-func TestProtocollessURLKeepsItsUnderscores(t *testing.T) {
-	const src = "Источник: en.wikipedia.org/wiki/Dawes_Road_Cemetery"
-	runs := Parse4sElem(src)
-	if got := plain(runs); got != src {
-		t.Errorf("got %q, want %q", got, src)
+func TestProtocollessURLIsOneLink(t *testing.T) {
+	runs := Parse4sElem("Источник: en.wikipedia.org/wiki/Dawes_Road_Cemetery.")
+	want := []Run{{Kind: "", Text: "Источник: "}, {Kind: "hyperlink", Text: "en.wikipedia.org/wiki/Dawes_Road_Cemetery"}, {Kind: "", Text: "."}}
+	if len(runs) != len(want) {
+		t.Fatalf("got %#v", runs)
 	}
-	for _, r := range runs {
-		if r.Kind == "italic" {
-			t.Errorf("the path turned italic: %#v", runs)
+	for i := range want {
+		if runs[i].Kind != want[i].Kind || runs[i].Text != want[i].Text {
+			t.Errorf("run %d: got %#v, want %#v", i, runs[i], want[i])
+		}
+	}
+	if got := LinkTarget(runs[1].Text); got != "https://en.wikipedia.org/wiki/Dawes_Road_Cemetery" {
+		t.Errorf("target %q", got)
+	}
+}
+
+func TestTextThatOnlyLooksLikeALinkStaysText(t *testing.T) {
+	for _, src := range []string{"т.е. так", "mail me@example.com/x", "1.5/2", "example.com без пути"} {
+		for _, r := range Parse4sElem(src) {
+			if r.Kind == "hyperlink" {
+				t.Errorf("%q: %#v", src, r)
+			}
 		}
 	}
 }

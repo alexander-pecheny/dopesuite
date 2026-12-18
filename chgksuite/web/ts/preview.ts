@@ -69,7 +69,7 @@ export function renderRich(text: string, imgMap: Map<string, string>, opts: Rich
       continue;
     }
     if (type === "hyperlink") {
-      frag.append(el("a", { class: "pv-link", href: val, target: "_blank", rel: "noopener noreferrer", text: chgk4s.percentDecode(val as string) }));
+      frag.append(el("a", { class: "pv-link", href: chgk4s.linkHref(val as string), target: "_blank", rel: "noopener noreferrer", text: chgk4s.percentDecode(val as string) }));
       continue;
     }
     if (!type) { frag.append(markUnprintable(nb(val as string))); continue; }

@@ -161,7 +161,11 @@ func (e *exporter) format(s string) (string, error) {
 		case "":
 			b.WriteString(r.Text)
 		case "hyperlink":
-			b.WriteString("<" + r.Text + ">")
+			if inline.HasScheme(r.Text) {
+				b.WriteString("<" + r.Text + ">")
+			} else {
+				b.WriteString("[" + r.Text + "](" + inline.LinkTarget(r.Text) + ")")
+			}
 		case "screen":
 			b.WriteString(r.ForScreen)
 		case "italic":

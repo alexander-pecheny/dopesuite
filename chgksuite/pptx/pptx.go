@@ -381,7 +381,7 @@ func (e *exporter) addHyperlinkRuns(s *slidePart, p *paragraph, text, url string
 		e.addRuns(p, text, "")
 		return
 	}
-	quoted := inline.URLQuote(url)
+	quoted := inline.LinkTarget(url)
 	relID := s.addRel(relHyperlink, quoted, true)
 	for _, r := range e.addRuns(p, text, "") {
 		r.hyperlink, r.hyperlinkRelID = quoted, relID

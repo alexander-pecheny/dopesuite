@@ -1258,7 +1258,12 @@
    separated from the text and never covers it — including on mobile, where an
    overlaid pencil used to obscure the question. */
 .pv-edit {
-  display: inline-block;
+  /* A flex box centres the pencil by geometry; inline, it hung off the button's
+     own baseline, which sat lower on iOS. vertical-align: middle then puts the
+     button's centre on the middle of the line's x-height. */
+  display: inline-flex;
+  align-items: center;
+  height: 1.65em;
   /* The design system's on-colour for --action-bg, which is the fill below.
      Left to the UA the glyph came out blue on iOS Safari; `buttontext` fixed
      that but resolves through the UA's own palette, and iOS renders it black
@@ -1268,10 +1273,9 @@
   border: 1px solid var(--action-border);
   background: var(--action-bg);
   border-radius: var(--radius-sm);
-  padding: 0.05em 0.35em;
+  padding: 0 0.35em;
   margin-right: 0.4em;
   font-size: 0.8em;
-  line-height: 1.4;
   cursor: var(--cursor-action);
   vertical-align: middle;
 }

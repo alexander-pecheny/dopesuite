@@ -304,7 +304,7 @@ func tokenize(s string) []Run {
 			p.Text = ""
 			continue
 		}
-		if strings.HasPrefix(p.Text, "http://") || strings.HasPrefix(p.Text, "https://") {
+		if isLink(p.Text) {
 			p.Kind = "hyperlink"
 		}
 		if len([]rune(p.Text)) > len(scOpen) && strings.HasPrefix(p.Text, scOpen) {
@@ -427,28 +427,63 @@ func scanDirectives(r []rune) (topart []int, hidden [][2]int) {
 		if hasPrefixAt(r, i, "(LINEBREAK)") {
 			topart = append(topart, i, i+len("(LINEBREAK)"))
 		}
-		if hasPrefixAt(r, i, "http://") || hasPrefixAt(r, i, "https://") {
-			topart = append(topart, i)
-			j := i + 1
-			bracket := 0
-			for j < len(r) && !(isSpace(r[j]) || (r[j] == ')' && bracket == 0)) {
-				if r[j] == '(' {
-					bracket++
-				} else if r[j] == ')' && bracket > 0 {
-					bracket--
+		http := hasPrefixAt(r, i, "http://") || hasPrefixAt(r, i, "https://")
+		if http || (isBareLinkStart(r[i]) && (i == 0 || !isLinkRune(r[i-1]))) {
+			j := linkEnd(r, i)
+			if http || reBareLink.MatchString(string(r[i:j])) {
+				end := j
+				if r[j-1] == ',' || r[j-1] == '.' || r[j-1] == ';' {
+					end = j - 1
 				}
-				j++
+				topart = append(topart, i, end)
+				i = j
 			}
-			if j-1 >= 0 && (r[j-1] == ',' || r[j-1] == '.' || r[j-1] == ';') {
-				topart = append(topart, j-1)
-			} else {
-				topart = append(topart, j)
-			}
-			i = j
 		}
 		i++
 	}
 	return topart, hidden
+}
+
+// reBareLink is a link typed without "https://": a www host, or a domain with
+// a path (chgk.ts BARE_LINK). It is still a link, and the exports point it at https.
+var reBareLink = regexp.MustCompile(`^(?:www\d{0,3}[.]|[a-z0-9.\-]+[.][a-z]{2,4}/)`)
+
+func isBareLinkStart(c rune) bool { return c >= 'a' && c <= 'z' || c >= '0' && c <= '9' }
+
+func isLinkRune(c rune) bool {
+	return unicode.IsLetter(c) || unicode.IsDigit(c) || strings.ContainsRune("._@/\\-", c)
+}
+
+// linkEnd is where a link starting at i runs out: at whitespace or at a ")"
+// that closes a bracket opened before the link.
+func linkEnd(r []rune, i int) int {
+	j := i + 1
+	bracket := 0
+	for j < len(r) && !(isSpace(r[j]) || (r[j] == ')' && bracket == 0)) {
+		if r[j] == '(' {
+			bracket++
+		} else if r[j] == ')' && bracket > 0 {
+			bracket--
+		}
+		j++
+	}
+	return j
+}
+
+// HasScheme says whether a link spells out its http:// or https://.
+func HasScheme(s string) bool {
+	return strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "https://")
+}
+
+func isLink(s string) bool { return HasScheme(s) || reBareLink.MatchString(s) }
+
+// LinkTarget is the address a hyperlink run points at: its text, given https
+// when it was typed without a scheme, and URL-quoted.
+func LinkTarget(s string) string {
+	if !HasScheme(s) {
+		s = "https://" + s
+	}
+	return URLQuote(s)
 }
 
 // DropHidden removes every hidden comment from raw 4s, markup and all, for a

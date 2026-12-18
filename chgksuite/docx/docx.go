@@ -212,7 +212,7 @@ func (e *exporter) addContent(p *para, text, kind string, o textOpts) {
 // addHyperlink appends a <w:hyperlink> wrapping a Hyperlink-styled run, and
 // records the external relationship (URL-quoted target).
 func (e *exporter) addHyperlink(p *para, urlText string) {
-	relID := e.externalRel(inline.URLQuote(urlText))
+	relID := e.externalRel(inline.LinkTarget(urlText))
 	inner := runXML(urlText, `<w:rPr><w:rStyle w:val="Hyperlink"/>`+szXML(p.sz)+`</w:rPr>`)
 	p.runs = append(p.runs, `<w:hyperlink r:id="`+relID+`">`+inner+`</w:hyperlink>`)
 }

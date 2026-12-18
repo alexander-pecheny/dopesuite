@@ -207,10 +207,8 @@ test("parse4sElem tags the inline directives", () => {
 // underscores in a wiki path are part of the address, not italic markers, and an
 // imported source is full of links somebody pasted without the https:// (#82).
 test("a link without its protocol keeps its underscores instead of going italic", () => {
-  const src = "Источник: en.wikipedia.org/wiki/Dawes_Road_Cemetery";
-  const runs = parse4sElem(src);
-  assert.equal(runs.filter((r) => r[0] === "").map((r) => r[1]).join(""), src);
-  assert.equal(runs.filter((r) => r[0] === "italic").length, 0);
+  const runs = parse4sElem("Источник: en.wikipedia.org/wiki/Dawes_Road_Cemetery");
+  assert.deepEqual(runs.filter(([, v]) => v), [["", "Источник: "], ["hyperlink", "en.wikipedia.org/wiki/Dawes_Road_Cemetery"]]);
 });
 
 test("the gluing leaves a protocol-less link alone and picks up after it", () => {
@@ -691,4 +689,14 @@ test("a link with an encoded space stays one link, shown decoded", () => {
   assert.deepEqual(runs.filter(([t]) => t === "hyperlink").map(([, v]) => v), ["https://x.com/subs/Ladies%20First%20%282026%29.html"]);
   assert.ok(runs.map(([, v]) => v).join("").includes("(subtitles), a b"));
   assert.equal(chgk4s.screenText("https://x.com/a%20b"), "https://x.com/a b");
+});
+
+test("a link typed without https:// is still a link, pointed at https", () => {
+  const runs = chgk4s.parse4sElem("Источник: en.wikipedia.org/wiki/Bill_Gothard.");
+  assert.deepEqual(runs.filter(([t]) => t), [["hyperlink", "en.wikipedia.org/wiki/Bill_Gothard"]]);
+  assert.equal(chgk4s.linkHref("en.wikipedia.org/wiki/Bill_Gothard"), "https://en.wikipedia.org/wiki/Bill_Gothard");
+  assert.equal(chgk4s.linkHref("http://x.org/a"), "http://x.org/a");
+  for (const s of ["т.е. так", "mail me@example.com/x", "1.5/2", "example.com без пути"]) {
+    assert.ok(!chgk4s.parse4sElem(s).some(([t]) => t === "hyperlink"), s);
+  }
 });
