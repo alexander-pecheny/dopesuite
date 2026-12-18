@@ -1,6 +1,6 @@
 name: release chgksuite-app
 
-# A pre-release of the desktop app (chgksuite v2) for Windows, macOS and Linux,
+# A release of the desktop app (chgksuite v2) for Windows, macOS and Linux,
 # cut by pushing a tag such as `chgksuite-app/2026.10.19`. Each build ships the
 # pinned typst release beside the app (chgksuite-app/justfile). The Mac apps are
 # signed and notarised only when the Developer ID secrets exist.
@@ -173,5 +173,5 @@ jobs:
         run: |
           sha256sum *.zip > SHA256SUMS
           gh release create "${GITHUB_REF_NAME}" *.zip SHA256SUMS --repo "${GITHUB_REPOSITORY}" \
-            --title "${GITHUB_REF_NAME}" --prerelease \
-            --notes "chgksuite v2, a preview build for Windows, macOS and Linux."
+            --title "${GITHUB_REF_NAME}" --latest=false \
+            --notes "chgksuite v2 for Windows, macOS and Linux."
