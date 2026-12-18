@@ -185,7 +185,7 @@ async function askLanguage() {
   if (!m) return log("Ошибка: язык меток не совпадает с выбранным.");
   const [, labels, chosen] = m;
   const answer = await modal({
-    title: `Метки полей в пакете на другом языке: ${languageName(labels)}, а выбран ${languageName(chosen)}. Как разобрать пакет?`,
+    title: `Метки полей в пакете на другом языке: ${languageName(labels)}, а выбран ${languageName(chosen)}. Как распарсить пакет?`,
     ok: `Как ${languageName(labels)}`,
     alt: `Как ${languageName(chosen)}`,
   });
