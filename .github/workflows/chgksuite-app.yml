@@ -172,6 +172,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum *.zip > SHA256SUMS
+          # A tag with a suffix, such as chgksuite-app/2026.12.19-rc1, is a
+          # pre-release, which only apps on a pre-release offer.
+          case "${GITHUB_REF_NAME#chgksuite-app/}" in
+            *-*) pre=--prerelease ;;
+            *) pre= ;;
+          esac
           gh release create "${GITHUB_REF_NAME}" *.zip SHA256SUMS --repo "${GITHUB_REPOSITORY}" \
-            --title "${GITHUB_REF_NAME}" --latest=false \
+            --title "${GITHUB_REF_NAME}" --latest=false $pre \
             --notes "chgksuite v2 for Windows, macOS and Linux."

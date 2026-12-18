@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -50,7 +51,9 @@ func newUpdates(app *application.App, path string) *updates {
 		close(u.done)
 		return u
 	}
-	gh, err := github.New(github.Config{Repository: releaseRepo, TagPrefix: releaseTag, Prerelease: true, ChecksumAsset: "SHA256SUMS"})
+	// Only an app on a pre-release, such as 2026.12.19-rc1, offers pre-releases.
+	prerelease := strings.Contains(version, "-")
+	gh, err := github.New(github.Config{Repository: releaseRepo, TagPrefix: releaseTag, Prerelease: prerelease, ChecksumAsset: "SHA256SUMS"})
 	if err == nil {
 		err = u.up.Init(updater.Config{CurrentVersion: version, Providers: []updater.Provider{gh}, Window: updater.WindowNone})
 	}

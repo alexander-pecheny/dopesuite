@@ -63,7 +63,8 @@ one per server the user has added.
   into it. The version is stamped from `CHGKSUITE_VERSION`; a "dev" build
   never updates. A second release on one day is tagged `<date>.2`.
 - A tag `chgksuite-app/<date>` makes `.github/workflows/chgksuite-app.yml`
-  publish a GitHub release. The icon is `icon.png`, from the Python
+  publish a GitHub release, and `chgksuite-app/<date>-rc1` a pre-release,
+  which only an app on a pre-release offers. The icon is `icon.png`, from the Python
   chgksuite. The Mac app uses `icon-mac.png`, the same picture on Apple's
   icon grid (an 824 px rounded square on a 1024 px canvas), because macOS 26
   puts any other shape inside a grey rounded square.

@@ -52,4 +52,4 @@ require (
 	modernc.org/sqlite v1.50.0 // indirect
 )
 
-replace github.com/wailsapp/wails/v3 => code.pecheny.me/pecheny/wails/v3 v3.0.0-20261019153355-d73831f9cca1
+replace github.com/wailsapp/wails/v3 => code.pecheny.me/pecheny/wails/v3 v3.0.0-20261218151042-de475690b330
