@@ -67,18 +67,20 @@
   src: url("/static/fonts/jetbrains-mono-var.woff2") format("woff2");
 }
 
-/* The five body faces a reader may set the site in instead (xy: Профиль → the
-   font picker; menu.js writes data-font on <html> before first paint). Each is a
-   variable upstream with its Russian faults fixed and both of fonts-fixing's
-   spacing models run over it — the stress anchors Plex and Inter never drew, the
-   Cyrillic kerning Literata had only for its Latin — then cut to the same
-   400..700 and the same coverage as Noto Sans above. scripts/bodyfonts.py builds
-   all ten files and says what each upstream was missing.
+/* The seven body faces a reader may set the site in instead (xy: Профиль → the
+   font picker; menu.js writes data-font on <html> before first paint). Each is an
+   upstream with its Russian faults fixed and both of fonts-fixing's spacing
+   models run over it — the stress anchors Plex, Inter and Nebula Sans never
+   drew, the Cyrillic kerning Literata had only for its Latin — then cut to the
+   same 400..700 and the same coverage as Noto Sans above. N Sans Fix is the one
+   static face (Nebula Sans has no variable cut), so it is a file per weight the
+   kit names. scripts/bodyfonts.py builds all twenty files and says what each
+   upstream was missing.
 
    They cost NOTHING to a reader who keeps the default: a face is fetched when
    text is set in it, and nothing is until --font-sans names it. That is also why
    the preload of the body font is menu.js's and not the page's — a
-   <link rel=preload> in the head cannot know which of the six to ask for.
+   <link rel=preload> in the head cannot know which of the eight to ask for.
 
    `size-adjust` is what makes switching a change of face and not a change of
    size. Two fonts at one font-size read as the same size when their X-HEIGHTS
@@ -178,6 +180,78 @@
   font-weight: 400 700;
   font-display: swap;
   src: url("/static/fonts/stix-two-text-fix-italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Commissioner Fix";
+  size-adjust: 107.3%;
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/static/fonts/commissioner-fix.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Commissioner Fix";
+  size-adjust: 107.3%;
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/static/fonts/commissioner-fix-italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "N Sans Fix";
+  size-adjust: 100.9%;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/static/fonts/n-sans-fix.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "N Sans Fix";
+  size-adjust: 100.9%;
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/static/fonts/n-sans-fix-italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "N Sans Fix";
+  size-adjust: 100.9%;
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/static/fonts/n-sans-fix-600.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "N Sans Fix";
+  size-adjust: 100.9%;
+  font-style: italic;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/static/fonts/n-sans-fix-600-italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "N Sans Fix";
+  size-adjust: 100.9%;
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/static/fonts/n-sans-fix-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "N Sans Fix";
+  size-adjust: 100.9%;
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/static/fonts/n-sans-fix-700-italic.woff2") format("woff2");
 }
 
 :root {
@@ -634,6 +708,14 @@ html[data-font="inter-fix-ra"] {
 
 html[data-font="ibm-plex-sans-fix"] {
   --font-sans: "IBM Plex Sans Fix", "Noto Sans", Arial, sans-serif;
+}
+
+html[data-font="commissioner-fix"] {
+  --font-sans: "Commissioner Fix", "Noto Sans", Arial, sans-serif;
+}
+
+html[data-font="n-sans-fix"] {
+  --font-sans: "N Sans Fix", "Noto Sans", Arial, sans-serif;
 }
 
 /* A serif choice keeps Noto Sans behind it like the rest — one fallback, the one

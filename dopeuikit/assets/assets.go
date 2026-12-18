@@ -1,6 +1,6 @@
 // Package assets embeds DopeUIKit's shared static resources: core.css (the
 // shared design system) and the variable web fonts — Noto Sans roman+italic,
-// JetBrains Mono, and the five body faces a reader may switch to instead of Noto
+// JetBrains Mono, and the seven body faces a reader may switch to instead of Noto
 // Sans (roman+italic each, fetched only by a browser whose reader has). Apps
 // concatenate core.css ahead of their own CSS layer and overlay the fonts at
 // /static/fonts/.

@@ -15,7 +15,7 @@ The shipped binaries embed third-party work under its own terms:
 | the Noto fallback faces typst uses where Noto Sans has no glyph (every Noto family for a script Noto Sans lacks, listed in `scripts/fallbackfonts.json`), static instances made by `scripts/fallbackfonts.py` | `chgksuite/fallbackfont/fonts/` | OFL-1.1 — `licenses/OFL-1.1.txt` |
 | GNU Unifont and Unifont Upper 17.0.05, cut down by `scripts/fallbackfonts.py` to the characters no Noto face has | `chgksuite/fallbackfont/fonts/` | OFL-1.1 — `licenses/OFL-1.1.txt` (dual-licensed; also GPLv2+ with the font embedding exception) |
 | JetBrains Mono | `dopeuikit/assets/fonts/` | OFL-1.1 — `licenses/OFL-1.1.txt` |
-| the body faces a reader may switch to, each rebuilt from its upstream by `scripts/bodyfonts.py`: Inter Fix RA (Inter + Raveo), IBM Plex Sans Fix and IBM Plex Serif Fix (IBM Plex), Literata Fix (Literata), STIX Two Text Fix (STIX Two) | `dopeuikit/assets/fonts/` | OFL-1.1 — `licenses/OFL-1.1.txt` |
+| the body faces a reader may switch to, each rebuilt from its upstream by `scripts/bodyfonts.py`: Inter Fix RA (Inter + Raveo), IBM Plex Sans Fix and IBM Plex Serif Fix (IBM Plex), Literata Fix (Literata), STIX Two Text Fix (STIX Two), Commissioner Fix (Commissioner), N Sans Fix (Nebula Sans, itself built on Adobe's Source Sans; renamed because its license reserves the names Nebula and Source) | `dopeuikit/assets/fonts/` | OFL-1.1 — `licenses/OFL-1.1.txt` |
 | @noble/hashes | `xy/web/assets/static/vendor/` | MIT — `licenses/MIT-noble-hashes.txt` |
 | QR Code generator library (Project Nayuki), made an ES module | `dopeuikit/assets/ts/vendor/qrcodegen.ts` | MIT — `licenses/MIT-qrcodegen.txt` |
 

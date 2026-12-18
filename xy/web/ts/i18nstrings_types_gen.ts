@@ -1876,8 +1876,10 @@ export type Strings = {
       tzLabel: () => string;
     };
     font: {
+      commissioner: () => string;
       inter: () => string;
       literata: () => string;
+      nSans: () => string;
       name: () => string;
       noto: () => string;
       plexSans: () => string;

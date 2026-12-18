@@ -15,6 +15,8 @@ export type FontPref =
   | "noto"
   | "inter-fix-ra"
   | "ibm-plex-sans-fix"
+  | "commissioner-fix"
+  | "n-sans-fix"
   | "literata-fix"
   | "ibm-plex-serif-fix"
   | "stix-two-text-fix";
@@ -22,6 +24,8 @@ export const FONTS: readonly FontPref[] = [
   "noto",
   "inter-fix-ra",
   "ibm-plex-sans-fix",
+  "commissioner-fix",
+  "n-sans-fix",
   "literata-fix",
   "ibm-plex-serif-fix",
   "stix-two-text-fix",
@@ -35,6 +39,8 @@ const ROMAN: Record<FontPref, string> = {
   "noto": "/static/fonts/noto-sans-var.woff2",
   "inter-fix-ra": "/static/fonts/inter-fix-ra.woff2",
   "ibm-plex-sans-fix": "/static/fonts/ibm-plex-sans-fix.woff2",
+  "commissioner-fix": "/static/fonts/commissioner-fix.woff2",
+  "n-sans-fix": "/static/fonts/n-sans-fix.woff2",
   "literata-fix": "/static/fonts/literata-fix.woff2",
   "ibm-plex-serif-fix": "/static/fonts/ibm-plex-serif-fix.woff2",
   "stix-two-text-fix": "/static/fonts/stix-two-text-fix.woff2",

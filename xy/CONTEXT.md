@@ -115,7 +115,7 @@ Which kind of Timeline entry a reader sees in the лента when a Card opens. 
 _Avoid_: feed filter and view mode. The narrowing is temporary; only the default is a preference.
 
 **Interface Font**:
-Which of the Kit's six body faces the whole site is set in, for one reader. The choices are Noto Sans, or one of the five that fix what their upstream versions do to Russian: Inter Fix RA, IBM Plex Sans Fix, Literata Fix, IBM Plex Serif Fix and STIX Two Text Fix. It belongs to the reader rather than to the device, so it is stored on the account as `users.ui_font`, the same way a Feed Default is. The browser keeps a copy only because the font has to be on the page before it paints. It has nothing to do with a Board, and no export ever sees it: a PDF is typeset in the fonts the handout pipeline embeds, whatever the reader happens to be reading in.
+Which of the Kit's eight body faces the whole site is set in, for one reader. The choices are Noto Sans, or one of the seven that fix what their upstream versions do to Russian: Inter Fix RA, IBM Plex Sans Fix, Commissioner Fix, N Sans Fix, Literata Fix, IBM Plex Serif Fix and STIX Two Text Fix. It belongs to the reader rather than to the device, so it is stored on the account as `users.ui_font`, the same way a Feed Default is. The browser keeps a copy only because the font has to be on the page before it paints. It has nothing to do with a Board, and no export ever sees it: a PDF is typeset in the fonts the handout pipeline embeds, whatever the reader happens to be reading in.
 _Avoid_: theme, which means light and dark and belongs to the Kit; and card font, which is the size of a Card's text on the board and is a Board Size.
 
 **4s**:

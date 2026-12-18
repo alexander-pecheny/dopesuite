@@ -132,9 +132,9 @@ func xyPrecache() (urls []string, version string) {
 		hashFile(p)
 	}
 	// The shell is what every install downloads, so it carries the default body
-	// face and the mono and nothing else: the five a reader may switch to (the
-	// profile's font picker) are ~1.3 MB together, and precaching them would hand
-	// every reader five faces to save one of them a fetch. A reader who does pick
+	// face and the mono and nothing else: the seven a reader may switch to (the
+	// profile's font picker) are ~1.8 MB together, and precaching them would hand
+	// every reader seven faces to save one of them a fetch. A reader who does pick
 	// one fetches it once, and the runtime static rule caches it from there.
 	addDir("dopeuikit/assets/fonts", "/static/fonts/", func(name string) bool {
 		return !strings.HasPrefix(name, "noto-") && !strings.HasPrefix(name, "jetbrains-")

@@ -769,6 +769,8 @@ var uiFonts = map[string]bool{
 	"noto":               true,
 	"inter-fix-ra":       true,
 	"ibm-plex-sans-fix":  true,
+	"commissioner-fix":   true,
+	"n-sans-fix":         true,
 	"literata-fix":       true,
 	"ibm-plex-serif-fix": true,
 	"stix-two-text-fix":  true,

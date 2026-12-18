@@ -90,9 +90,11 @@ card_lines = '{{.n}} {{plural .n "строка" "строки" "строк"}}'
 name = "Шрифт интерфейса"
 # Option: the default face.
 noto = "Noto Sans (по умолчанию)"
-# Options: the five alternatives, sans first, then serif.
+# Options: the seven alternatives, sans first, then serif.
 inter = "Inter Fix RA"
 plex_sans = "IBM Plex Sans Fix"
+commissioner = "Commissioner Fix"
+n_sans = "N Sans Fix"
 literata = "Literata Fix"
 plex_serif = "IBM Plex Serif Fix"
 stix = "STIX Two Text Fix"

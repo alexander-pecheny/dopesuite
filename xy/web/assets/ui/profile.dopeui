@@ -25,6 +25,8 @@ page title=@profile.title kind="sheet" scripts="dist/profile.js"
         option value="noto" @profile.font.noto
         option value="inter-fix-ra" @profile.font.inter
         option value="ibm-plex-sans-fix" @profile.font.plex_sans
+        option value="commissioner-fix" @profile.font.commissioner
+        option value="n-sans-fix" @profile.font.n_sans
         option value="literata-fix" @profile.font.literata
         option value="ibm-plex-serif-fix" @profile.font.plex_serif
         option value="stix-two-text-fix" @profile.font.stix

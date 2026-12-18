@@ -15,7 +15,7 @@ chrome, CSS layer).
   fonts API. `kit` registers the core through the same `ui.Options` the apps use
   — it is the first overlay. Apps import `kit`, never `ui` directly.
 - `assets/` — `core.css` + `fonts/` (Noto Sans and JetBrains Mono woff2, plus the
-  five body faces a reader may switch to — `scripts/bodyfonts.py`); `kit` is
+  seven body faces a reader may switch to — `scripts/bodyfonts.py`); `kit` is
   their API (`kit.CoreCSS`, `kit.Fonts`).
 - `ui/uigen/`, `cmd/uigen/` — codegen for the typed builder (core + overlay modes).
 - `cmd/uic/` — compile one `.dopeui` file to HTML on stdout (kit core vocabulary).

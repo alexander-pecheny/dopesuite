@@ -23,7 +23,7 @@ TMP = ROOT / ".tmp"
 # fonts-fixing (code.pecheny.me/pecheny/fonts-fixing) holds the fixes and the two
 # models, and its fonts/ holds faces already built there.
 FIXING_URL = "https://code.pecheny.me/pecheny/fonts-fixing.git"
-FIXING_COMMIT = "6ab0f113860aac8c429e7a2ae1449b7db4778fcb"
+FIXING_COMMIT = "5a9a735a74ead8fa6b991c629d2bd5dbf891290a"
 
 DOWNLOAD_TIMEOUT = 180  # seconds
 
@@ -34,7 +34,9 @@ def fetch(name: str, url: str, digest: str) -> bytes:
     if cache.exists():
         data = cache.read_bytes()
     else:
-        data = urllib.request.urlopen(url, timeout=DOWNLOAD_TIMEOUT).read()
+        # nebulasans.com answers 403 to Python's own User-Agent.
+        request = urllib.request.Request(url, headers={"User-Agent": "curl/8"})
+        data = urllib.request.urlopen(request, timeout=DOWNLOAD_TIMEOUT).read()
         cache.parent.mkdir(exist_ok=True)
         cache.write_bytes(data)
     got = hashlib.sha256(data).hexdigest()

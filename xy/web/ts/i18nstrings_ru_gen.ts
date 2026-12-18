@@ -1915,8 +1915,10 @@ ${usage}
       tzLabel: () => "Часовой пояс тестов",
     },
     font: {
+      commissioner: () => "Commissioner Fix",
       inter: () => "Inter Fix RA",
       literata: () => "Literata Fix",
+      nSans: () => "N Sans Fix",
       name: () => "Шрифт интерфейса",
       noto: () => "Noto Sans (по умолчанию)",
       plexSans: () => "IBM Plex Sans Fix",
