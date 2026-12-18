@@ -87,6 +87,7 @@ func (u *updates) look() {
 		u.mu.Unlock()
 		return
 	}
+	// sloplint: ignore[error-only-printed] nobody waits on the daily look; «Проверить обновления» retries and shows the error.
 	if _, err := u.ask(); err != nil {
 		log.Printf("update check: %v", err)
 	}
