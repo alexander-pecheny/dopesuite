@@ -234,6 +234,7 @@ var advanced = map[string]bool{
 	"image_bottom_space_row_ratio": true,
 	"replace_no_break_hyphens":     true,
 	"replace_no_break_spaces":      true,
+	"russian_labels":               true,
 	"single_number_line_handling":  true,
 	"smaller_source_and_author":    true,
 	"stop_if_no_stats":             true,

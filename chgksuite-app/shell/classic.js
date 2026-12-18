@@ -43,7 +43,10 @@ const setValue = (f, v) => { saved.values[f.name] = v; save(); renderRun(); };
 function flagRow(f) {
   const v = value(f);
   if (f.bool) {
-    const box = el("input", { type: "checkbox", checked: v === "true" });
+    // Russian is the language russian_labels adds, so it means nothing then.
+    const language = current().flags.find((x) => x.name === "language");
+    const disabled = f.name === "russian_labels" && language && value(language) === "ru";
+    const box = el("input", { type: "checkbox", checked: v === "true", disabled });
     box.onchange = () => setValue(f, String(box.checked));
     return el("label", { className: "checkbox", title: f.usage }, box, f.caption);
   }
