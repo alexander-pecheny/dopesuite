@@ -65,6 +65,9 @@ app arch=arch():
     if [ "{{version}}" != dev ]; then
         plutil -replace CFBundleShortVersionString -string "{{version}}" "$app/Contents/Info.plist"
         plutil -replace CFBundleVersion -string "{{version}}" "$app/Contents/Info.plist"
+    else
+        plutil -replace CFBundleShortVersionString -string "dev build $(git rev-parse --short HEAD) $(date '+%Y-%m-%d %H:%M')" "$app/Contents/Info.plist"
+        plutil -remove CFBundleVersion "$app/Contents/Info.plist"
     fi
     cp ../LICENSE ../NOTICE "$app/Contents/Resources/"
     cp build/typst-$target/LICENSE "$app/Contents/Resources/typst-LICENSE"
