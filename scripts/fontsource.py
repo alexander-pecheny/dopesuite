@@ -23,7 +23,7 @@ TMP = ROOT / ".tmp"
 # fonts-fixing (code.pecheny.me/pecheny/fonts-fixing) holds the fixes and the two
 # models, and its fonts/ holds faces already built there.
 FIXING_URL = "https://code.pecheny.me/pecheny/fonts-fixing.git"
-FIXING_COMMIT = "5a9a735a74ead8fa6b991c629d2bd5dbf891290a"
+FIXING_COMMIT = "7fc19ad8aee932e649058ad6a288a5ece8666b33"
 
 DOWNLOAD_TIMEOUT = 180  # seconds
 

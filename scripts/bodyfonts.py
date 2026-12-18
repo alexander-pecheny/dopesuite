@@ -330,50 +330,20 @@ def patch_commissioner(font: TTFont, italic: bool) -> str:
     return "nothing to repair"
 
 
-def misplaced_acutes(font: TTFont, codepoints) -> dict[str, int]:
-    """The glyphs among `codepoints` drawn the same as a Latin letter but anchored
-    elsewhere, each with that Latin letter's anchor x."""
-    from acutefix import ACUTE, find_mark_bases
-    from fontTools.pens.recordingPen import DecomposingRecordingPen
-
-    cmap, gs = font.getBestCmap(), font.getGlyphSet()
-
-    def outline(name):
-        pen = DecomposingRecordingPen(gs)
-        gs[name].draw(pen)
-        return repr(pen.value)
-
-    latin = {outline(cmap[cp]): cmap[cp] for cp in range(ord("a"), ord("z") + 1)}
-    anchors = {}
-    for sub in find_mark_bases(font, cmap[ACUTE]):
-        cls = sub.MarkArray.MarkRecord[sub.MarkCoverage.glyphs.index(cmap[ACUTE])].Class
-        for name, record in zip(sub.BaseCoverage.glyphs, sub.BaseArray.BaseRecord):
-            if record.BaseAnchor[cls]:
-                anchors.setdefault(name, record.BaseAnchor[cls].XCoordinate)
-    wrong = {}
-    for cp in codepoints:
-        name = cmap.get(cp)
-        twin = latin.get(outline(name))
-        if name in anchors and twin in anchors and anchors[name] != anchors[twin]:
-            wrong[name] = anchors[twin]
-    return wrong
-
-
 def patch_nsans(font: TTFont, italic: bool) -> str:
-    from acutefix import LOWER, add_acute_anchors, capital_anchor_y, recenter_acute
+    from acutefix import LOWER, add_acute_anchors, capital_anchor_y, match_latin_twins
 
     # а е о у (and the italic's и) are drawn as their Latin twins but anchored
     # apart from them: by a few units in the roman, at x=-29 in the italic, which
     # sets the acute over the previous letter. This goes first: the capitals' new
     # anchors are mirrored from their lowercase.
-    wrong = misplaced_acutes(font, LOWER)
-    recenter_acute(font, LOWER, center=lambda gs, name: wrong.get(name))
+    moved = match_latin_twins(font, LOWER)
     # The lowercase anchors are the designer's, and the capitals' mark anchor
     # stays theirs so the two cases hang the acute alike. No `cyrl` script to
     # teach: without one, shapers fall back to DFLT, which runs `mark`.
     anchors = add_acute_anchors(font, point_at_center=False, upper_y=capital_anchor_y(font))
     rename(font, "Nebula Sans", "N Sans Fix")
-    return f"moved {' '.join(wrong) or '0'}  anchors +{' '.join(anchors) or '0'}"
+    return f"moved {' '.join(moved) or '0'}  anchors +{' '.join(anchors) or '0'}"
 
 
 # ---- the faces ---------------------------------------------------------------
