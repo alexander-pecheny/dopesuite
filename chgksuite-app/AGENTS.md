@@ -44,7 +44,7 @@ one per server the user has added.
   `lastdir`, and the CLI keeps the bot tokens in `telegram.toml` and the
   channels it resolved in `resolve.db`, which `spec` offers as suggestions.
 - The CLI never asks a question, since agents run it unattended. Where it
-  needs an answer it exits with a code of its own (`exitNoStats`,
+  needs an answer it exits with a code of its own (`exitNoStats`, `exitWrongLanguage`,
   `exitNoToken` in its `main.go`), and the tab asks and runs it again with the
   answer as a flag (`questions` in `shell/classic.js`).
 - This module needs cgo and stays out of the root

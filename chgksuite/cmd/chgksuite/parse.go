@@ -35,6 +35,7 @@ func parseCmd(args []string) error {
 	labelsFile := fs.String("labels_file", "", "a labels TOML of your own, in place of the language's")
 	language := fs.String("language", override("language", i18n.DefaultLanguage), "which labels and field markers to read the packet by: "+strings.Join(i18n.Languages(), ", "))
 	russianLabels := fs.Bool("russian_labels", false, "also read the Russian field labels, which a translation may keep")
+	stopIfWrongLanguage := fs.Bool("stop_if_wrong_language", true, "refuse a packet whose labels are in another language than --language")
 	quotes := fs.String("typography_quotes", override("typography_quotes", "on"), "quotes: on, off or smart (a packet that already types « » is left alone)")
 	accents := fs.String("typography_accents", override("typography_accents", "on"), "stress marks: on, off, light (homoglyphs only) or smart")
 	dashes := fs.String("typography_dashes", override("typography_dashes", "on"), "dashes: on|off")
@@ -70,19 +71,20 @@ func parseCmd(args []string) error {
 	}
 	for _, in := range fs.Args() {
 		out, err := parseFile(in, parseArgs{
-			game:               *game,
-			encoding:           *encoding,
-			defaultAuthor:      *defaultAuthor,
-			numbers:            *numbers,
-			preserveFormatting: *preserveFormatting,
-			singleNumberLines:  *singleNumberLines,
-			tourNumbersAsWords: *tourNumbersAsWords == "on",
-			linksOld:           *linksOld == "old",
-			noImagePrefix:      *noImagePrefix,
-			addTS:              *addTS == "on",
-			language:           *language,
-			labelsFile:         *labelsFile,
-			russianLabels:      *russianLabels,
+			game:                *game,
+			encoding:            *encoding,
+			defaultAuthor:       *defaultAuthor,
+			numbers:             *numbers,
+			preserveFormatting:  *preserveFormatting,
+			singleNumberLines:   *singleNumberLines,
+			tourNumbersAsWords:  *tourNumbersAsWords == "on",
+			linksOld:            *linksOld == "old",
+			noImagePrefix:       *noImagePrefix,
+			addTS:               *addTS == "on",
+			language:            *language,
+			labelsFile:          *labelsFile,
+			russianLabels:       *russianLabels,
+			stopIfWrongLanguage: *stopIfWrongLanguage,
 			typo: typo.Options{
 				Whitespace: *whitespace == "on",
 				Quotes:     typo.Mode(*quotes),
@@ -104,7 +106,7 @@ func parseCmd(args []string) error {
 type parseArgs struct {
 	game, encoding, defaultAuthor, numbers, singleNumberLines string
 	preserveFormatting, tourNumbersAsWords, linksOld          bool
-	noImagePrefix, addTS, russianLabels                       bool
+	noImagePrefix, addTS, russianLabels, stopIfWrongLanguage  bool
 	language, labelsFile                                      string
 	typo                                                      typo.Options
 }
@@ -175,6 +177,16 @@ func readSource(in, game string, a parseArgs) (string, []docxread.Image, error) 
 	}
 }
 
+// A wrongLanguageError is --stop_if_wrong_language refusing a packet.
+// chgksuite-app reads both languages out of its message, offers to parse in
+// the packet's own, and runs again.
+type wrongLanguageError struct{ labels, chosen string }
+
+func (e wrongLanguageError) Error() string {
+	return fmt.Sprintf("the labels are in %s, not %s; parse it with --language %s, or with --stop_if_wrong_language=false to read it as %s anyway",
+		e.labels, e.chosen, e.labels, e.chosen)
+}
+
 func parseText(text, game, in string, a parseArgs) (fsource.Doc, error) {
 	switch game {
 	case "si":
@@ -191,7 +203,10 @@ func parseText(text, game, in string, a parseArgs) (fsource.Doc, error) {
 			text = typo.EscapeUnderscoresExceptURLs(text, false)
 		}
 		if likely := textparse.LikelyLanguage(text, a.language); likely != "" {
-			warn("%s: the labels are in %s, not %s; parse it with --language %s", filepath.Base(in), likely, a.language, likely)
+			if a.stopIfWrongLanguage {
+				return nil, wrongLanguageError{likely, a.language}
+			}
+			warn("%s: the labels are in %s, not %s", filepath.Base(in), likely, a.language)
 		}
 		return textparse.Parse(text, textparse.Options{
 			SingleNumberLines:  a.singleNumberLines,

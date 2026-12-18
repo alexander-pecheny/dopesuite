@@ -97,6 +97,9 @@ func main() {
 		if errors.Is(err, errNoToken) {
 			os.Exit(exitNoToken)
 		}
+		if errors.As(err, new(wrongLanguageError)) {
+			os.Exit(exitWrongLanguage)
+		}
 		os.Exit(1)
 	}
 }
@@ -117,3 +120,7 @@ const (
 // exitNoMember is `credits` or `question` given a --member the archive has no
 // packet under.
 const exitNoMember = 7
+
+// exitWrongLanguage is `parse` refusing a packet whose labels are in another
+// language, which chgksuite-app then asks about.
+const exitWrongLanguage = 8

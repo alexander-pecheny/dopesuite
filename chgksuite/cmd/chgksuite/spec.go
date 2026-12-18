@@ -237,6 +237,7 @@ var advanced = map[string]bool{
 	"single_number_line_handling":  true,
 	"smaller_source_and_author":    true,
 	"stop_if_no_stats":             true,
+	"stop_if_wrong_language":       true,
 	"template":                     true,
 	"tgaccount":                    true,
 	"token":                        true,

@@ -139,7 +139,10 @@ function render() {
   renderRun();
 }
 
+let lastLine = "";
+
 function log(text) {
+  lastLine = text;
   const out = $("classic-log");
   const stick = out.scrollTop + out.clientHeight >= out.scrollHeight - 4;
   out.append(text + "\n");
@@ -157,28 +160,56 @@ Events.On("classic:prompt", async (ev) => {
   if (answer === null) call("Stop");
   else call("Send", answer);
 });
-// The codes `compose telegram` stops on for want of an answer (exitNoStats and
-// exitNoToken in the CLI's main.go). The CLI never asks, since agents run it
+// The codes the CLI stops on for want of an answer (exitNoStats, exitNoToken
+// and exitWrongLanguage in its main.go). The CLI never asks, since agents run it
 // unattended, so the question is asked here and the run is repeated with the
 // answer added.
+const exitWrongLanguage = 8;
 const questions = {
   5: { text: "В пакете нет статистики взятий. Всё равно опубликовать?", ok: "Опубликовать", extra: () => ["--stop_if_no_stats=false"] },
   6: { text: "Нужен токен бота от @BotFather. Он сохранится, и в следующий раз спрашивать не придётся.", ok: "Запустить", secret: true, extra: (v) => ["--token", v] },
 };
 
+// The names of the languages `parse --language` takes, for exitWrongLanguage.
+const languages = {
+  ru: "русский", en: "английский", ua: "украинский", by: "белорусский", by_tar: "белорусский (тарашкевица)",
+  uz: "узбекский", uz_cyr: "узбекский (кириллица)", kz_cyr: "казахский", az: "азербайджанский", sr: "сербский", ro: "румынский",
+};
+const languageName = (code) => languages[code] ?? code;
+
+// askLanguage answers exitWrongLanguage, whose message names the language the
+// labels are in and the one chosen. Parsing in the packet's own language also
+// changes the form, which remembers the language between runs.
+async function askLanguage() {
+  const m = lastLine.match(/the labels are in (\S+), not (\S+);/);
+  if (!m) return log("Ошибка: язык меток не совпадает с выбранным.");
+  const [, labels, chosen] = m;
+  const answer = await modal({
+    title: `Метки полей в пакете на другом языке: ${languageName(labels)}, а выбран ${languageName(chosen)}. Как разобрать пакет?`,
+    ok: `Как ${languageName(labels)}`,
+    alt: `Как ${languageName(chosen)}`,
+  });
+  if (answer === null) return;
+  if (answer === "alt") return run(extra.concat(["--stop_if_wrong_language=false"]));
+  setValue(current().flags.find((f) => f.name === "language"), labels);
+  render();
+  run(extra);
+}
+
 let extra = [];
 
 // modal asks one thing in the kit's dialog: a question, and a field when an
 // answer is to be typed (secret hides it). It resolves to the answer, "" for a
-// plain yes, or null when cancelled.
-function modal({ title, ok, input = false, secret = false }) {
+// plain yes, "alt" for the alt button, or null when cancelled.
+function modal({ title, ok, alt, input = false, secret = false }) {
   return new Promise((resolve) => {
     const dialog = el("dialog", { className: "modal-dialog" });
     const field = input ? el("input", { type: secret ? "password" : "text", autocomplete: "off", className: "input", required: true }) : null;
     const cancel = el("button", { type: "button", className: "btn", textContent: "Отмена" });
     const submit = el("button", { type: "submit", className: "btn btn-primary", textContent: ok });
+    const other = alt ? [el("button", { type: "button", className: "btn", textContent: alt, onclick: () => { answer = "alt"; dialog.close(); } })] : [];
     const form = el("form", { className: "u-col u-gap-md", method: "dialog" },
-      el("h2", { textContent: title }), ...(field ? [field] : []), el("div", { className: "modal-actions" }, cancel, submit));
+      el("h2", { textContent: title }), ...(field ? [field] : []), el("div", { className: "modal-actions" }, cancel, ...other, submit));
     let answer = null;
     cancel.onclick = () => dialog.close();
     form.onsubmit = () => { answer = field ? field.value.trim() : ""; };
@@ -199,6 +230,7 @@ Events.On("classic:done", (ev) => {
   running = false;
   renderRun();
   if (questions[code]) return ask(questions[code]);
+  if (code === exitWrongLanguage) return askLanguage();
   log(code ? `Ошибка: ${error}` : "Готово.");
 });
 
