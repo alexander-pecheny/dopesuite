@@ -9,7 +9,8 @@ import (
 
 // TestReadsLabels writes a question with every field under the labels a
 // language's own exports print, and again under the Russian ones a translated
-// package may keep, and requires the parser to read each field back.
+// package may keep, read with Options.RussianLabels. The parser must read each
+// field back.
 func TestReadsLabels(t *testing.T) {
 	russian, err := i18n.LabelsFor(i18n.DefaultLanguage, "")
 	if err != nil {
@@ -20,19 +21,21 @@ func TestReadsLabels(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		t.Run(lang+"/own", func(t *testing.T) { readsLabels(t, lang, own, own) })
-		t.Run(lang+"/russian", func(t *testing.T) { readsLabels(t, lang, own, russian) })
+		t.Run(lang+"/own", func(t *testing.T) { readsLabels(t, Options{Language: lang}, own, own) })
+		t.Run(lang+"/russian", func(t *testing.T) {
+			readsLabels(t, Options{Language: lang, RussianLabels: true}, own, russian)
+		})
 	}
 }
 
-func readsLabels(t *testing.T, lang string, own, labels i18n.Labels) {
+func readsLabels(t *testing.T, opts Options, own, labels i18n.Labels) {
 	fields := []string{"answer", "zachet", "nezachet", "comment", "source", "author"}
-	text := questionLine(lang, own.Field("question")) + " Text of the question.\n"
+	text := questionLine(opts.Language, own.Field("question")) + " Text of the question.\n"
 	for _, f := range fields {
 		text += labels.Field(f) + ": " + f + " value\n"
 	}
 	var q *fsource.Question
-	for _, p := range Parse(text, Options{Language: lang}) {
+	for _, p := range Parse(text, opts) {
 		if got, ok := p.Content.(*fsource.Question); ok {
 			q = got
 		}

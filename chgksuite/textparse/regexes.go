@@ -51,11 +51,9 @@ type regexSet struct {
 	withRussian map[string]*regexp.Regexp
 }
 
-// russianFallback are the fields a translated package may still label in
-// Russian, which every other language reads as well as its own.
-var russianFallback = []string{"handout", "answer", "zachet", "nezachet", "comment", "author", "source", "editor"}
-
-func newRegexSet(language, labelsFile string) (*regexSet, error) {
+// newRegexSet builds a language's markers. With russianLabels, each marker
+// also takes the Russian label, for a translation that kept some of them.
+func newRegexSet(language, labelsFile string, russianLabels bool) (*regexSet, error) {
 	rx, err := i18n.LoadRegexes(language)
 	if err != nil {
 		return nil, err
@@ -83,7 +81,7 @@ func newRegexSet(language, labelsFile string) (*regexSet, error) {
 	s.multipart = regexp.MustCompile(`(?i)` + duplet + "|" + blitz)
 	s.dupletHeading = regexp.MustCompile(`^(?:` + duplet + `)\.$`)
 	s.blitzHeading = regexp.MustCompile(`^(?:` + blitz + `)\.$`)
-	if language != i18n.DefaultLanguage {
+	if russianLabels && language != i18n.DefaultLanguage {
 		s.withRussian = withRussian(rx, i18n.MustRegexes(i18n.DefaultLanguage))
 	}
 	for _, name := range labelledOrder {
@@ -108,7 +106,7 @@ func (s *regexSet) field(name string) *regexp.Regexp {
 
 func withRussian(own, ru *i18n.Regexes) map[string]*regexp.Regexp {
 	out := map[string]*regexp.Regexp{}
-	for _, name := range russianFallback {
+	for _, name := range labelledOrder {
 		switch a, b := own.Get(name), ru.Get(name); {
 		case a != nil && b != nil:
 			out[name] = regexp.MustCompile(`(?:` + a.String() + `)|(?:` + b.String() + `)`)
@@ -122,11 +120,11 @@ func withRussian(own, ru *i18n.Regexes) map[string]*regexp.Regexp {
 // mustRegexSet is newRegexSet for a language the command has already checked
 // against i18n.Known; an unknown one falls back to the default set rather than
 // leaving the parser with no markers at all.
-func mustRegexSet(language, labelsFile string) *regexSet {
-	if s, err := newRegexSet(language, labelsFile); err == nil {
+func mustRegexSet(language, labelsFile string, russianLabels bool) *regexSet {
+	if s, err := newRegexSet(language, labelsFile, russianLabels); err == nil {
 		return s
 	}
-	s, err := newRegexSet(i18n.DefaultLanguage, "")
+	s, err := newRegexSet(i18n.DefaultLanguage, "", false)
 	if err != nil {
 		panic(err)
 	}

@@ -147,6 +147,9 @@ type Options struct {
 	// LabelsFile is --labels_file: a labels TOML of one's own, which the
 	// handout rewrite reads its printed handout label from.
 	LabelsFile string
+	// RussianLabels is --russian_labels: every marker also reads the Russian
+	// label, for a translation that kept some of them.
+	RussianLabels bool
 	// Typo are the --typography_* switches. The zero value is every knob off,
 	// so a caller that wants chgksuite's defaults says so.
 	Typo typo.Options
@@ -161,7 +164,7 @@ func Parse(text string, opts Options) fsource.Doc {
 		// ChgkParser.__init__: English is typed with the quotes it wants.
 		t.Quotes = typo.Off
 	}
-	p := &parser{opts: t, now: time.Now(), rx: mustRegexSet(opts.Language, opts.LabelsFile)}
+	p := &parser{opts: t, now: time.Now(), rx: mustRegexSet(opts.Language, opts.LabelsFile, opts.RussianLabels)}
 	return p.parse(text, opts)
 }
 

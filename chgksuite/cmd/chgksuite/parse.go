@@ -34,6 +34,7 @@ func parseCmd(args []string) error {
 	addTS := fs.String("add_ts", override("add_ts", "off"), "append a timestamp to the output filename: on|off")
 	labelsFile := fs.String("labels_file", "", "a labels TOML of your own, in place of the language's")
 	language := fs.String("language", override("language", i18n.DefaultLanguage), "which labels and field markers to read the packet by: "+strings.Join(i18n.Languages(), ", "))
+	russianLabels := fs.Bool("russian_labels", false, "also read the Russian field labels, which a translation may keep")
 	quotes := fs.String("typography_quotes", override("typography_quotes", "on"), "quotes: on, off or smart (a packet that already types « » is left alone)")
 	accents := fs.String("typography_accents", override("typography_accents", "on"), "stress marks: on, off, light (homoglyphs only) or smart")
 	dashes := fs.String("typography_dashes", override("typography_dashes", "on"), "dashes: on|off")
@@ -81,6 +82,7 @@ func parseCmd(args []string) error {
 			addTS:              *addTS == "on",
 			language:           *language,
 			labelsFile:         *labelsFile,
+			russianLabels:      *russianLabels,
 			typo: typo.Options{
 				Whitespace: *whitespace == "on",
 				Quotes:     typo.Mode(*quotes),
@@ -102,13 +104,13 @@ func parseCmd(args []string) error {
 type parseArgs struct {
 	game, encoding, defaultAuthor, numbers, singleNumberLines string
 	preserveFormatting, tourNumbersAsWords, linksOld          bool
-	noImagePrefix, addTS                                      bool
+	noImagePrefix, addTS, russianLabels                       bool
 	language, labelsFile                                      string
 	typo                                                      typo.Options
 }
 
 func (a parseArgs) siOptions() textparse.SIOptions {
-	return textparse.SIOptions{Typo: a.typo, Language: a.language, LabelsFile: a.labelsFile}
+	return textparse.SIOptions{Typo: a.typo, Language: a.language, LabelsFile: a.labelsFile, RussianLabels: a.russianLabels}
 }
 
 // parseFile reads one packet and writes its 4s beside it, returning the name.
@@ -188,6 +190,9 @@ func parseText(text, game, in string, a parseArgs) (fsource.Doc, error) {
 			}
 			text = typo.EscapeUnderscoresExceptURLs(text, false)
 		}
+		if likely := textparse.LikelyLanguage(text, a.language); likely != "" {
+			warn("%s: the labels are in %s, not %s; parse it with --language %s", filepath.Base(in), likely, a.language, likely)
+		}
 		return textparse.Parse(text, textparse.Options{
 			SingleNumberLines:  a.singleNumberLines,
 			DefaultAuthor:      defaultAuthorFor(a.defaultAuthor, in),
@@ -195,6 +200,7 @@ func parseText(text, game, in string, a parseArgs) (fsource.Doc, error) {
 			Typo:               a.typo,
 			Language:           a.language,
 			LabelsFile:         a.labelsFile,
+			RussianLabels:      a.russianLabels,
 		}), nil
 	default:
 		return nil, fmt.Errorf("unknown game %q", game)

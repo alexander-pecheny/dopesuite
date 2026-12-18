@@ -28,6 +28,8 @@ type SIOptions struct {
 	Typo       typo.Options
 	Language   string
 	LabelsFile string
+	// RussianLabels is Options.RussianLabels.
+	RussianLabels bool
 }
 
 // ParseTroika reads a troika package.
@@ -62,7 +64,7 @@ type siParser struct {
 }
 
 func newSI(troika bool, o SIOptions) *siParser {
-	return &siParser{troika: troika, typo: o.Typo, rx: mustRegexSet(o.Language, o.LabelsFile)}
+	return &siParser{troika: troika, typo: o.Typo, rx: mustRegexSet(o.Language, o.LabelsFile, o.RussianLabels)}
 }
 
 func (p *siParser) parse(text string) fsource.Doc {

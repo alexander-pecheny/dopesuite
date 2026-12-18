@@ -1,0 +1,17 @@
+# The packages whose translators left some labels in Russian. TestTranslations
+# parses them with Options.RussianLabels, and every other package without.
+2022-2023_VI.uz_cyr
+2023-2024_I.ua
+2023-2024_II.by
+2023-2024_II.en
+2023-2024_II.sr
+2023-2024_IV.kz_cyr
+2023-2024_V.kz_cyr
+2023-2024_VI.by
+2024-2025_III.uz_cyr
+2024-2025_V.by
+2024-2025_V.kz_cyr
+2024-2025_V.ro
+2024-2025_VI.by
+2024-2025_VI.ua
+2025-2026_IV.ro

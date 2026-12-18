@@ -60,12 +60,15 @@ func (p *parser) stripLabels() {
 // questionNumber returns the (?P<number>…) group of the question regex, and
 // whether it matched and was non-empty.
 func (p *parser) questionNumber(s string) (string, bool) {
-	m := p.rx.field("question").FindStringSubmatch(s)
-	if m == nil {
-		return "", false
+	re := p.rx.field("question")
+	m := re.FindStringSubmatch(s)
+	// With the Russian labels, each alternative has a number group of its own.
+	for i, name := range re.SubexpNames() {
+		if name == "number" && m != nil && m[i] != "" {
+			return m[i], true
+		}
 	}
-	n := m[p.rx.field("question").SubexpIndex("number")]
-	return n, n != ""
+	return "", false
 }
 
 func replaceFirst(re *regexp.Regexp, s, with string) string {
