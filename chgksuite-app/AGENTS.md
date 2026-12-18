@@ -58,8 +58,8 @@ one per server the user has added.
 - The app updates itself (`update.go`, on Wails' updater with the tag prefix,
   CalVer and multi-file installs our fork added). When it opens it looks at
   the GitHub releases tagged `chgksuite-app/`, at most once a day
-  (`update.json` beside `servers.json`), and a newer one becomes a button in
-  the strip that downloads it, checks it against `SHA256SUMS` and restarts
+  (`update.json` beside `servers.json`); the strip's «Проверить обновления»
+  looks at once. A newer one becomes a button in the strip that downloads it, checks it against `SHA256SUMS` and restarts
   into it. The version is stamped from `CHGKSUITE_VERSION`; a "dev" build
   never updates. A second release on one day is tagged `<date>.2`.
 - A tag `chgksuite-app/<date>` makes `.github/workflows/chgksuite-app.yml`

@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -15,8 +16,9 @@ import (
 )
 
 // The app updates itself from its GitHub releases. It looks when it opens, in
-// the background and at most once a day. A release it finds is remembered, so
-// the strip offers it on every start until it is installed.
+// the background and at most once a day, and whenever the user asks. A release
+// it finds is remembered, so the strip offers it on every start until it is
+// installed.
 
 const (
 	releaseRepo  = "alexander-pecheny/dopesuite"
@@ -39,15 +41,20 @@ type updateState struct {
 }
 
 type updates struct {
-	up    *updater.Updater
-	path  string
-	done  chan struct{}
+	up   *updater.Updater
+	path string
+	done chan struct{}
+	// off is why this build cannot update, or nil.
+	off error
+
+	mu    sync.Mutex
 	found string
 }
 
 func newUpdates(app *application.App, path string) *updates {
 	u := &updates{up: app.Updater, path: path, done: make(chan struct{})}
 	if version == "dev" {
+		u.off = errors.New("сборка для разработки не обновляется")
 		close(u.done)
 		return u
 	}
@@ -59,6 +66,7 @@ func newUpdates(app *application.App, path string) *updates {
 	}
 	if err != nil {
 		log.Printf("updates off: %v", err)
+		u.off = err
 		close(u.done)
 		return u
 	}
@@ -74,28 +82,52 @@ func (u *updates) look() {
 		_ = json.Unmarshal(data, &st)
 	}
 	if st.CheckedFor == version && time.Since(st.CheckedAt) < checkEvery {
+		u.mu.Lock()
 		u.found = st.Available
+		u.mu.Unlock()
 		return
 	}
+	if _, err := u.ask(); err != nil {
+		log.Printf("update check: %v", err)
+	}
+}
+
+// ask looks at the releases now, and remembers what it found.
+func (u *updates) ask() (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), checkTimeout)
 	defer cancel()
 	rel, err := u.up.Check(ctx)
 	if err != nil {
-		log.Printf("update check: %v", err)
-		return
+		return "", err
 	}
-	st = updateState{CheckedAt: time.Now(), CheckedFor: version}
+	st := updateState{CheckedAt: time.Now(), CheckedFor: version}
 	if rel != nil {
-		st.Available, u.found = rel.Version, rel.Version
+		st.Available = rel.Version
 	}
 	if data, err := json.Marshal(st); err == nil {
 		_ = os.WriteFile(u.path, data, stateMode)
 	}
+	u.mu.Lock()
+	u.found = st.Available
+	u.mu.Unlock()
+	return st.Available, nil
+}
+
+// check is the strip's «Проверить обновления»: it looks now, whenever the
+// last look was, and returns the version it found, or "".
+func (u *updates) check() (string, error) {
+	<-u.done
+	if u.off != nil {
+		return "", u.off
+	}
+	return u.ask()
 }
 
 // available waits for the look and returns the version it found, or "".
 func (u *updates) available() string {
 	<-u.done
+	u.mu.Lock()
+	defer u.mu.Unlock()
 	return u.found
 }
 

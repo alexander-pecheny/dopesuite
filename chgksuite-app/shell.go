@@ -118,6 +118,9 @@ const installTimeout = 10 * time.Minute
 // none. It returns once the day's look at the releases is over.
 func (s *Shell) AvailableUpdate() string { return s.updates.available() }
 
+// CheckUpdate looks at the releases now and returns the version found, or "".
+func (s *Shell) CheckUpdate() (string, error) { return s.updates.check() }
+
 // Update installs that version and restarts into it.
 func (s *Shell) Update() error {
 	ctx, cancel := context.WithTimeout(context.Background(), installTimeout)

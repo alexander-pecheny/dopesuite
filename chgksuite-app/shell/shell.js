@@ -46,14 +46,51 @@ async function select(id) {
   render();
 }
 
-// A newer release, when the app found one, is a button that installs it and
-// restarts into it.
-call("AvailableUpdate").then((v) => {
-  if (!v) return;
-  const b = $("update");
-  const label = `Обновиться до версии ${v}`;
-  b.textContent = label;
+// The strip's last button checks for a newer release. Once one is found, by
+// that or by the daily look, it installs it and restarts into it.
+const updateButton = $("update");
+const noUpdateShown = 3000;
+
+const checkLabel = "Проверить обновления";
+
+function offerCheck() {
+  const b = updateButton;
+  b.className = "btn btn-xs";
+  b.textContent = checkLabel;
+  b.disabled = false;
   b.hidden = false;
+  b.onclick = check;
+}
+
+// check shows what it found for a few seconds, on a button that can be
+// pressed again.
+let resetLabel;
+async function check() {
+  const b = updateButton;
+  clearTimeout(resetLabel);
+  b.disabled = true;
+  b.title = "";
+  b.textContent = "Проверяю…";
+  try {
+    const v = await call("CheckUpdate");
+    if (v) return offerUpdate(v);
+    b.textContent = "Обновлений нет";
+  } catch (err) {
+    b.textContent = "Не удалось проверить";
+    b.title = err.message ?? String(err);
+  }
+  b.disabled = false;
+  resetLabel = setTimeout(() => { b.textContent = checkLabel; }, noUpdateShown);
+}
+
+function offerUpdate(v) {
+  const b = updateButton;
+  const label = `Обновиться до версии ${v}`;
+  b.className = "btn btn-primary btn-xs";
+  b.textContent = label;
+  b.disabled = false;
+  b.hidden = false;
+  b.title = "";
   b.onclick = async () => {
     b.disabled = true;
     b.textContent = "Обновляю…";
@@ -65,7 +102,9 @@ call("AvailableUpdate").then((v) => {
       b.title = `Не получилось: ${err.message ?? err}`;
     }
   };
-});
+}
+
+call("AvailableUpdate").then((v) => (v ? offerUpdate(v) : offerCheck()));
 
 $("add").onsubmit = async (e) => {
   e.preventDefault();
