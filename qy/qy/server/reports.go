@@ -12,6 +12,7 @@ import (
 
 	"qy/qy/domain/contest"
 	"qy/qy/domain/tally"
+	"qy/qy/storage/store"
 	"qy/qy/web/route"
 	"qy/qy/web/ui"
 )
@@ -92,7 +93,7 @@ func (s *server) handleStage1Report(w http.ResponseWriter, r *http.Request, _ ro
 		rows = append(rows, ui.Trow(
 			ui.Cell(ui.Button(ui.Href(questionHref(cd.ID)), ui.Ghost, ui.Small(), text(qyLabel(cd.QY)))),
 			ui.Cell(text(clip(cd.Orig.Answer, answerPreview))),
-			ui.Cell(text(strconv.Itoa(cd.expert))), ui.Cell(text(strconv.Itoa(cd.people))), ui.Cell(text(strconv.Itoa(cd.total()))),
+			likesCell(cd, store.Expert, cd.expert), likesCell(cd, store.People, cd.people), ui.Cell(text(cd.total().String())),
 			ui.Cell(text(note)), authorCell(cd.Question, people), nominatedBy))
 	}
 	base := contestHref(c.Year)
@@ -123,6 +124,24 @@ func (s *server) handleStage1Report(w http.ResponseWriter, r *http.Request, _ ro
 	})
 }
 
+// likesCell is a jury's points for a question, with a button that shows which
+// juror gave how many.
+func likesCell(cd candidate, kind string, l likes) ui.Item {
+	if len(l) == 0 {
+		return ui.Cell(text(l.String()))
+	}
+	who := []ui.Item{ui.SpaceSM}
+	for _, k := range l {
+		name := k.juror
+		if k.anonymous {
+			name = str.Admin.Stage1.AnonymousJuror(name)
+		}
+		who = append(who, ui.Row(ui.SpaceMD, ui.JustifyBetween, ui.Paragraph(text(name)), ui.Strong(text(strconv.Itoa(k.points)))))
+	}
+	return ui.Cell(ui.Row(ui.SpaceXS, ui.AlignCenter, ui.Paragraph(text(l.String())),
+		ui.Reveal(ui.ID("likes-"+kind+"-"+idstr.Format(cd.ID)), ui.Label(str.Admin.Stage1.WhoLiked()), ui.Col(who...))))
+}
+
 // The report's default order: the expert jury's sure picks, its tie, the
 // people's sure picks, their tie, the questions pinned by hand, then the rest.
 const (
@@ -144,9 +163,9 @@ const (
 )
 
 var sortKeys = map[string]func(candidate) int{
-	sortExpert: func(c candidate) int { return c.expert },
-	sortPeople: func(c candidate) int { return c.people },
-	sortTotal:  candidate.total,
+	sortExpert: func(c candidate) int { return c.expert.points() },
+	sortPeople: func(c candidate) int { return c.people.points() },
+	sortTotal:  func(c candidate) int { return c.total().points() },
 }
 
 // sortStage1 orders the report by the column sortBy names, or else in its
@@ -161,7 +180,7 @@ func sortStage1(cands []candidate, sortBy string, group map[int64]int) {
 	}
 	slices.SortStableFunc(cands, func(a, b candidate) int {
 		if ok {
-			return cmp.Or(cmp.Compare(by(b), by(a)), cmp.Compare(b.total(), a.total()), cmp.Compare(a.QY, b.QY))
+			return cmp.Or(cmp.Compare(by(b), by(a)), cmp.Compare(b.total().points(), a.total().points()), cmp.Compare(a.QY, b.QY))
 		}
 		ga, gb := gr(a), gr(b)
 		key := sortKeys[sortTotal]
@@ -171,7 +190,7 @@ func sortStage1(cands []candidate, sortBy string, group map[int64]int) {
 		case ga <= groupPeopleTie:
 			key = sortKeys[sortPeople]
 		}
-		return cmp.Or(cmp.Compare(ga, gb), cmp.Compare(key(b), key(a)), cmp.Compare(b.total(), a.total()), cmp.Compare(a.QY, b.QY))
+		return cmp.Or(cmp.Compare(ga, gb), cmp.Compare(key(b), key(a)), cmp.Compare(b.total().points(), a.total().points()), cmp.Compare(a.QY, b.QY))
 	})
 }
 

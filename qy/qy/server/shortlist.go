@@ -2,6 +2,10 @@ package qyserver
 
 import (
 	"context"
+	"database/sql"
+	"fmt"
+	"slices"
+	"strconv"
 
 	"qy/qy/domain/contest"
 	"qy/qy/domain/tally"
@@ -11,59 +15,76 @@ import (
 // The shortlist is computed from the likes whenever it is asked for, until an
 // admin freezes it; from then on the shortlist table is what it is.
 
-// likeCounts is each question's points from the expert and the people's jury:
-// one for a like, more for a juror's favourite.
-func likeCounts(ctx context.Context, q store.Querier, year int) (map[int64][2]int, error) {
-	rows, err := q.QueryContext(ctx, `
-select l.question_id, j.kind, sum(case when l.favourite = 1 then ? else 1 end) from likes l
+// like is one juror's like and its points: one, or more for their favourite.
+type like struct {
+	juror     string
+	anonymous bool
+	points    int
+}
+
+// likes are what a question got from a jury, the most points first.
+type likes []like
+
+func (l likes) points() int {
+	n := 0
+	for _, k := range l {
+		n += k.points
+	}
+	return n
+}
+
+// String is the points, with the jurors in brackets when a favourite makes the
+// two differ.
+func (l likes) String() string {
+	if l.points() == len(l) {
+		return strconv.Itoa(len(l))
+	}
+	return fmt.Sprintf("%d (%d)", l.points(), len(l))
+}
+
+// likesByKind is each jury's likes, question by question.
+func likesByKind(ctx context.Context, q store.Querier, year int) (map[string]map[int64]likes, error) {
+	out := map[string]map[int64]likes{store.Expert: {}, store.People: {}}
+	err := scanRows(ctx, q, `
+select l.question_id, j.kind, j.name, j.anonymous, case when l.favourite = 1 then ? else 1 end as points from likes l
 join users u on u.id = l.user_id
 join jurors j on j.year = ? and `+store.JurorIsUser+`
 join questions qq on qq.id = l.question_id and qq.year = ?
-group by l.question_id, j.kind`, tally.FavouritePoints, year, year)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := map[int64][2]int{}
-	for rows.Next() {
+order by points desc, j.name collate nocase`, []any{tally.FavouritePoints, year, year}, func(rows *sql.Rows) error {
 		var id int64
 		var kind string
-		var n int
-		if err := rows.Scan(&id, &kind, &n); err != nil {
-			return nil, err
+		var k like
+		if err := rows.Scan(&id, &kind, &k.juror, &k.anonymous, &k.points); err != nil {
+			return err
 		}
-		c := out[id]
-		if kind == store.Expert {
-			c[0] = n
-		} else {
-			c[1] = n
-		}
-		out[id] = c
-	}
-	return out, rows.Err()
+		out[kind][id] = append(out[kind][id], k)
+		return nil
+	})
+	return out, err
 }
 
 // candidate is a numbered, approved question with its likes.
 type candidate struct {
 	store.Question
-	expert, people int
+	expert, people likes
 }
 
-func (c candidate) total() int { return c.expert + c.people }
+func (c candidate) total() likes {
+	return slices.Concat(c.expert, c.people)
+}
 
 func candidates(ctx context.Context, q store.Querier, c contest.Contest) ([]candidate, error) {
 	qs, err := store.Questions(ctx, q, c.Year, "qy is not null and status = 'approved'")
 	if err != nil {
 		return nil, err
 	}
-	counts, err := likeCounts(ctx, q, c.Year)
+	liked, err := likesByKind(ctx, q, c.Year)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]candidate, len(qs))
 	for i, qq := range qs {
-		n := counts[qq.ID]
-		out[i] = candidate{qq, n[0], n[1]}
+		out[i] = candidate{qq, liked[store.Expert][qq.ID], liked[store.People][qq.ID]}
 	}
 	return out, nil
 }
@@ -72,7 +93,7 @@ func computeShortlist(c contest.Contest, cands []candidate, marks []tally.Ballot
 	in := make([]tally.Candidate, len(cands))
 	for i, cd := range cands {
 		in[i] = tally.Candidate{
-			ID: cd.ID, QY: cd.QY, Expert: cd.expert, People: cd.people,
+			ID: cd.ID, QY: cd.QY, Expert: cd.expert.points(), People: cd.people.points(),
 			Excluded: cd.AuthorDeclined || cd.Pin == "remove",
 			Pinned:   cd.Pin == "add",
 		}

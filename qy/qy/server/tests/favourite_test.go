@@ -14,11 +14,11 @@ import (
 // be their favourite, worth three points instead of one.
 
 // expertPoints is the expert jury's points for the question with answer a on
-// the admins' first-stage report.
+// the admins' first-stage report, as it is shown.
 func expertPoints(t *testing.T, w *world, a string) string {
 	t.Helper()
 	page := w.get(w.admin, "/admin/contest/2026/stage1", http.StatusOK)
-	m := regexp.MustCompile(`(?s)` + regexp.QuoteMeta(a) + `.*?<td[^>]*>(\d+)</td>`).FindStringSubmatch(page)
+	m := regexp.MustCompile(`(?s)` + regexp.QuoteMeta(a) + `.*?>(\d+(?: \(\d+\))?)</`).FindStringSubmatch(page)
 	if m == nil {
 		t.Fatalf("no row for %s on the report", a)
 	}
@@ -69,8 +69,18 @@ func TestAJurorsFavouriteIsWorthThreeLikes(t *testing.T) {
 		t.Fatal("the liked tab should offer both liked questions and no favourite")
 	}
 	w.post(ex1, "/2026/vote", url.Values{"portion": {"liked"}, "like": {ida, idb}, "favourite": {idb}}, http.StatusSeeOther)
-	if pa, pb := expertPoints(t, w, a), expertPoints(t, w, b); pa != "2" || pb != "3" {
-		t.Errorf("points: %s %s, %s %s; want 2 and 3", a, pa, b, pb)
+	if pa, pb := expertPoints(t, w, a), expertPoints(t, w, b); pa != "2" || pb != "3 (1)" {
+		t.Errorf("points: %s %s, %s %s; want 2 and 3 (1)", a, pa, b, pb)
+	}
+
+	// The eye button by the points opens who gave them.
+	report := w.get(w.admin, "/admin/contest/2026/stage1", http.StatusOK)
+	who := regexp.MustCompile(`(?s)popovertarget="likes-expert-` + idb + `".*?<div[^>]*id="likes-expert-` + idb + `"[^>]*>(.*?)</td>`).FindStringSubmatch(report)
+	if who == nil || !strings.Contains(who[1], "ex1") || !strings.Contains(who[1], "<strong>3</strong>") || strings.Contains(who[1], "ex2") {
+		t.Errorf("%s's points should be shown as three from ex1 alone: %q", b, who)
+	}
+	if strings.Contains(report, "likes-people-") {
+		t.Error("a jury that gave no points should have no button")
 	}
 
 	// Unliking the favourite takes its points; a favourite must be liked.

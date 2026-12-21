@@ -210,3 +210,27 @@ textarea[data-autogrow] {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
+
+/* A line of text in a row is spaced by the row's gap. */
+.u-row > p {
+  margin: 0;
+}
+
+/* What an eye button opens (web/ui expandReveal): under its button, or in the
+   middle of the screen in a browser that cannot anchor it there. */
+.reveal {
+  width: max-content;
+  max-width: calc(100vw - var(--space-4));
+  padding: var(--space-3);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+
+@supports (position-area: bottom) {
+  .reveal {
+    inset: auto;
+    margin: var(--space-1);
+    position-area: bottom span-right;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}

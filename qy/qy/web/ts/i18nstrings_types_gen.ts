@@ -220,6 +220,7 @@ export type Strings = {
       title: () => string;
     };
     stage1: {
+      anonymousJuror: (name: string) => string;
       author: () => string;
       byExpert: () => string;
       byExpertTiebreak: () => string;
@@ -255,6 +256,7 @@ export type Strings = {
       unfreezeConfirm: () => string;
       unfreezePublished: () => string;
       unsettled: () => string;
+      whoLiked: () => string;
     };
     suggestions: {
       accept: () => string;

@@ -305,8 +305,9 @@ var RU = Strings{
 			Title: func() string { return "Сайт" },
 		},
 		Stage1: AdminStage1Strings{
-			Author:   func() string { return "Автор" },
-			ByExpert: func() string { return "По экспертному жюри" },
+			AnonymousJuror: func(name string) string { return fmt.Sprintf("%s (анонимно)", name) },
+			Author:         func() string { return "Автор" },
+			ByExpert:       func() string { return "По экспертному жюри" },
 			ByExpertTiebreak: func() string {
 				return "По экспертному жюри, после дополнительного тура"
 			},
@@ -326,7 +327,7 @@ var RU = Strings{
 			FreezeTitle: func() string { return "Утвердить шорт-лист" },
 			Frozen:      func(date string) string { return fmt.Sprintf("Шорт-лист утверждён %s.", date) },
 			Lead: func(favourite int, expert int, people int) string {
-				return fmt.Sprintf("Каждая отметка жюри даёт вопросу очко, а любимый вопрос члена жюри получает от него %d %s. В шорт-лист попадают %d %s с наибольшим числом очков экспертного жюри, затем %d %s народного жюри из остальных. Если на границе прохода у нескольких вопросов поровну очков, их проход решает дополнительный тур: экспертное жюри оценивает их по десятибалльной шкале, итоги подводятся по сумме рангов.", favourite, core.Plural("ru", favourite, "очко", "очка", "очков"), expert, core.Plural("ru", expert, "вопрос", "вопроса", "вопросов"), people, core.Plural("ru", people, "лучший вопрос", "лучших вопроса", "лучших вопросов"))
+				return fmt.Sprintf("Каждая отметка жюри даёт вопросу очко, а любимый вопрос члена жюри получает от него %d %s. В шорт-лист попадают %d %s с наибольшим числом очков экспертного жюри, затем %d %s народного жюри из остальных. Если на границе прохода у нескольких вопросов поровну очков, их проход решает дополнительный тур: экспертное жюри оценивает их по десятибалльной шкале, итоги подводятся по сумме рангов. Если очков больше, чем проголосовавших, число проголосовавших указано в скобках.", favourite, core.Plural("ru", favourite, "очко", "очка", "очков"), expert, core.Plural("ru", expert, "вопрос", "вопроса", "вопросов"), people, core.Plural("ru", people, "лучший вопрос", "лучших вопроса", "лучших вопросов"))
 			},
 			MoreNominators: func(n string) string { return fmt.Sprintf("и ещё %s", n) },
 			NoTournament:   func() string { return "У вопроса не указан турнир." },
@@ -368,6 +369,7 @@ var RU = Strings{
 			Unsettled: func() string {
 				return "Шорт-лист можно утвердить, когда разрешены все ничьи."
 			},
+			WhoLiked: func() string { return "Кто дал очки" },
 		},
 		Suggestions: AdminSuggestionsStrings{
 			Accept:     func() string { return "Принять" },

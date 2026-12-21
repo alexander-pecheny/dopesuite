@@ -274,6 +274,10 @@ func Toggle(items ...Item) *Element {
 	return base.New("toggle", items...)
 }
 
+func Reveal(items ...Item) *Element {
+	return base.New("reveal", items...)
+}
+
 // Prop constructors.
 
 func Exclusive() Attr {

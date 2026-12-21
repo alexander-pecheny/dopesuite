@@ -38,6 +38,16 @@
         }
       ],
       "children": "text"
+    },
+    {
+      "name": "reveal",
+      "props": [
+        {
+          "name": "label",
+          "required": true
+        }
+      ],
+      "children": "any"
     }
   ]
 }

@@ -28,6 +28,7 @@ func mustApp() *base.App {
 		// and value the kit's own does not carry (dope extends it the same way).
 		ExtendProps: map[string][]base.PropSpec{"checkbox": {{Name: "name"}, {Name: "value"}}},
 		Expand: map[string]base.ExpandFunc{
+			"reveal":   expandReveal,
 			"richtext": expandRichtext,
 			"checkbox": expandCheckbox,
 			"toggle":   expandToggle,
@@ -51,6 +52,24 @@ func mustApp() *base.App {
 // exists: everything else in the vocabulary escapes its text.
 func expandRichtext(c *base.ExpandCtx, p *base.Element) []base.Node {
 	return []base.Node{base.El("div", []base.Attr{base.ClassAttr("richtext")}, c.Nodes(p.Block)...)}
+}
+
+// expandReveal is a small eye button and the popover it opens, which holds the
+// children. The browser opens and closes it, so it needs no script.
+func expandReveal(c *base.ExpandCtx, p *base.Element) []base.Node {
+	id, _ := base.Get(p, "id")
+	label, _ := base.Get(p, "label")
+	eye, _ := icons.Body("eye")
+	return []base.Node{
+		base.El("button", []base.Attr{base.ClassAttr("btn", "btn-ghost", "btn-xs"), base.At("type", "button"),
+			base.At("popovertarget", id), base.At("aria-label", label), base.At("title", label)}, iconSVG("ico", eye)),
+		base.El("div", []base.Attr{base.ClassAttr("popover", "reveal"), base.At("id", id), base.At("popover", "auto")}, c.Nodes(p.Block)...),
+	}
+}
+
+func iconSVG(class, body string) base.Node {
+	return base.Raw(`<svg class="` + class + `" viewBox="0 0 24 24" fill="none" stroke="currentColor" ` +
+		`stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` + body + `</svg>`)
 }
 
 func expandCheckbox(c *base.ExpandCtx, p *base.Element) []base.Node {
@@ -81,8 +100,7 @@ func expandToggle(c *base.ExpandCtx, p *base.Element) []base.Node {
 	kids := []base.Node{boxInput(p, typ)}
 	if name, ok := base.Get(p, "icon"); ok {
 		if body, found := icons.Body(name); found {
-			kids = append(kids, base.Raw(`<svg class="ico ico-lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" `+
-				`stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">`+body+`</svg>`))
+			kids = append(kids, iconSVG("ico ico-lead", body))
 		}
 	}
 	kids = append(kids, &base.Element{Tag: "span", Inline: c.Items(p.Inline)})
