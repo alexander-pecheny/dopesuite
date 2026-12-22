@@ -249,7 +249,8 @@ func tokenize(s string) []Run {
 			p.Text = ProcessEsc(strings.TrimSpace(body[len(hiddenComment) : len(body)-1]))
 			continue
 		}
-		if strings.HasPrefix(p.Text, "_") && strings.HasSuffix(p.Text, "_") {
+		// A run of bare underscores is a blank to fill in, ___ed, and no emphasis.
+		if strings.HasPrefix(p.Text, "_") && strings.HasSuffix(p.Text, "_") && strings.Trim(p.Text, "_") != "" {
 			pr := []rune(p.Text)
 			j := 1
 			for j < len(pr) && pr[j] == '_' && pr[len(pr)-j-1] == '_' {
