@@ -73,7 +73,7 @@ func TestAJurorDownloadsTheQuestionsTheyLiked(t *testing.T) {
 		t.Fatalf("download: %d %q", res.Code, res.Header().Get("Content-Disposition"))
 	}
 	doc := documentXML(t, res.Body.Bytes())
-	for _, want := range []string{"Понравившиеся вопросы", "Вопрос про альфу.", "бета", "Любимый вопрос"} {
+	for _, want := range []string{"Понравившиеся вопросы", "Вопрос про альфу.", "бета"} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("the document has no %q", want)
 		}
@@ -81,8 +81,9 @@ func TestAJurorDownloadsTheQuestionsTheyLiked(t *testing.T) {
 	if strings.Contains(doc, "гамма") || strings.Contains(doc, "Алиса") {
 		t.Error("the document should hold only the liked questions, without their authors")
 	}
-	if fav, alpha, beta := strings.Index(doc, "Любимый вопрос"), strings.Index(doc, "Вопрос про альфу."), strings.Index(doc, "Вопрос про бету."); fav > beta || fav < alpha && alpha < beta {
-		t.Error("the line that marks the favourite should stand right above it")
+	betaQY := "QY" + strconv.Itoa(w.count(`select qy from questions where json_extract(orig, '$.answer') = 'бета'`))
+	if strings.Count(doc, "★") != 1 || !strings.Contains(doc, betaQY+" ★") {
+		t.Errorf("the favourite's number should carry the one star, %s ★", betaQY)
 	}
 	w.get(w.user("bob"), "/2026/vote/liked.docx", http.StatusForbidden)
 }

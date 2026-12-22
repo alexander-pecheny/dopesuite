@@ -828,10 +828,9 @@ var RU = Strings{
 			DocTitle: func(year string) string {
 				return fmt.Sprintf("Вопрос года %s. Понравившиеся вопросы", year)
 			},
-			Download:      func() string { return "Скачать .docx" },
-			Empty:         func() string { return "Вы пока не отметили ни одного вопроса." },
-			Favourite:     func() string { return "Любимый" },
-			FavouriteMark: func() string { return "★ Любимый вопрос" },
+			Download:  func() string { return "Скачать .docx" },
+			Empty:     func() string { return "Вы пока не отметили ни одного вопроса." },
+			Favourite: func() string { return "Любимый" },
 			Lead: func(n int) string {
 				return fmt.Sprintf("Здесь все вопросы, которые вам понравились. Один из них можно выбрать любимым: он получит от вас %d %s, остальные по одному.", n, core.Plural("ru", n, "очко", "очка", "очков"))
 			},

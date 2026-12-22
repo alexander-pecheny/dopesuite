@@ -39,8 +39,11 @@ func (s *server) handleLikedDocx(w http.ResponseWriter, r *http.Request, sc rout
 	return err
 }
 
+// favouriteStar follows the favourite's number in the .docx.
+const favouriteStar = "★"
+
 // likedDocx is the jury's copy of every question the juror liked, in QY
-// order, the favourite under a line that says so.
+// order, the favourite with a star by its number.
 func (s *server) likedDocx(ctx context.Context, c contest.Contest, j juror) ([]byte, error) {
 	qs, err := likedQuestions(ctx, s.db, c, j)
 	if err != nil {
@@ -53,12 +56,12 @@ func (s *server) likedDocx(ctx context.Context, c contest.Contest, j juror) ([]b
 	doc := fsource.Doc{{Type: "heading", Content: str.Vote.Liked.DocTitle(strconv.Itoa(c.Year))}}
 	images := map[string][]byte{}
 	for _, q := range qs {
-		if q.ID == fav {
-			doc = append(doc, fsource.Pair{Type: "meta", Content: "__" + str.Vote.Liked.FavouriteMark() + "__"})
-		}
 		fq, err := s.docxQuestion(ctx, q, images)
 		if err != nil {
 			return nil, err
+		}
+		if q.ID == fav {
+			fq.Set("number", qyLabel(q.QY)+" "+favouriteStar)
 		}
 		doc = append(doc, fsource.Pair{Type: "Question", Content: fq})
 	}

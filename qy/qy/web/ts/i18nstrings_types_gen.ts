@@ -590,7 +590,6 @@ export type Strings = {
       download: () => string;
       empty: () => string;
       favourite: () => string;
-      favouriteMark: () => string;
       lead: (n: number) => string;
       noFavourite: () => string;
       tab: () => string;
