@@ -25,6 +25,10 @@ import (
 type juror struct {
 	userID int64
 	kind   string
+	// preview is an admin off the juries, who reads the pages as an expert
+	// juror. Their likes are saved, but every count joins the jurors table,
+	// so they count nowhere.
+	preview bool
 }
 
 // yearJuror is the contest of the page's year and the caller's place on its
@@ -35,7 +39,10 @@ func (s *server) yearJuror(r *http.Request, sc route.Scope) (contest.Contest, ju
 		return c, juror{}, err
 	}
 	kind, err := store.JurorKind(r.Context(), s.db, c.Year, sc.User.UserID)
-	return c, juror{sc.User.UserID, kind}, err
+	if kind == "" && sc.IsAdmin {
+		return c, juror{sc.User.UserID, store.Expert, true}, err
+	}
+	return c, juror{userID: sc.User.UserID, kind: kind}, err
 }
 
 // postedIDs reads the ids a form posted under name.
@@ -147,6 +154,9 @@ func (s *server) handleVotePage(w http.ResponseWriter, r *http.Request, sc route
 	}
 	if err != nil {
 		return err
+	}
+	if j.preview {
+		v.body = append([]ui.Item{ui.Section(hint(str.Vote.Page.AdminPreview()))}, v.body...)
 	}
 	return s.ok(w, r, v)
 }
@@ -313,7 +323,8 @@ func (s *server) likedBody(ctx context.Context, c contest.Contest, j juror) ([]u
 	if len(qs) == 0 {
 		return []ui.Item{ui.Section(lead...), ui.Section(ui.Empty(text(str.Vote.Liked.Empty())))}, nil
 	}
-	head := ui.Section(append(lead, answersToggle())...)
+	download := ui.Button(ui.Href(yearPath(c.Year, likedDocxPage)), ui.Small(), ui.Ghost, ui.IconFileDown, text(str.Vote.Liked.Download()))
+	head := ui.Section(append(lead, ui.Row(ui.SpaceSM, ui.Wrap(), download, answersToggle()))...)
 	form := []ui.Item{
 		ui.Hiddenfield(ui.Name("portion"), ui.Value(likedTab)),
 		ui.Row(favouriteToggle("", str.Vote.Liked.NoFavourite(), fav == 0, nil))}

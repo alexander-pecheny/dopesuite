@@ -305,8 +305,11 @@ export type Strings = {
       liked: () => string;
       likes: () => string;
       noJurors: () => string;
+      notVoted: () => string;
       people: () => string;
       portion: (n: string) => string;
+      progress: () => string;
+      progressLead: () => string;
       question: (qy: string, answer: string) => string;
       score: (question: string, score: string) => string;
       scored: () => string;
@@ -583,13 +586,17 @@ export type Strings = {
     };
     like: () => string;
     liked: {
+      docTitle: (year: string) => string;
+      download: () => string;
       empty: () => string;
       favourite: () => string;
+      favouriteMark: () => string;
       lead: (n: number) => string;
       noFavourite: () => string;
       tab: () => string;
     };
     page: {
+      adminPreview: () => string;
       closed: (from: string, to: string) => string;
       notJuror: () => string;
       nothingYet: () => string;

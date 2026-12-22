@@ -41,6 +41,8 @@ func TestTheAdminsSeeHowEachJurorVoted(t *testing.T) {
 			t.Errorf("the votes page lacks %q", want)
 		}
 	}
+	// The rows of the first stage's table, past the one of who voted where.
+	page = page[strings.Index(page, "Первый этап"):]
 	ex := page[strings.Index(page, "Эксперт Один"):]
 	ex = ex[:strings.Index(ex, "</tr>")]
 	if !strings.Contains(ex, ">2<") || !strings.Contains(ex, qy(beta)) {

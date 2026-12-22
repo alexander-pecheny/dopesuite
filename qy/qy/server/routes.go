@@ -90,10 +90,11 @@ func routes(s *server) *http.ServeMux {
 	// GET /{year}/nominate and the like would clash with GET /static/ in the
 	// mux, so a year's pages are picked out of the catch-all here.
 	yearPages := map[string]http.HandlerFunc{
-		nominatePage: pages.Serve(route.LoggedIn, s.handleNominatePage),
-		votePage:     pages.Serve(route.LoggedIn, s.handleVotePage),
-		finalPage:    pages.Serve(route.LoggedIn, s.handleJuryPage),
-		popularPage:  pages.Serve(route.LoggedIn, s.handlePopularPage),
+		nominatePage:  pages.Serve(route.LoggedIn, s.handleNominatePage),
+		votePage:      pages.Serve(route.LoggedIn, s.handleVotePage),
+		likedDocxPage: pages.Serve(route.LoggedIn, s.handleLikedDocx),
+		finalPage:     pages.Serve(route.LoggedIn, s.handleJuryPage),
+		popularPage:   pages.Serve(route.LoggedIn, s.handlePopularPage),
 	}
 	public := pages.Serve(route.Public, s.handlePublic)
 	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {

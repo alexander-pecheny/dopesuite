@@ -82,7 +82,7 @@ func yearPageOf(p string) string {
 	if y == 0 {
 		return ""
 	}
-	for _, page := range []string{nominatePage, votePage, finalPage, popularPage} {
+	for _, page := range []string{nominatePage, votePage, likedDocxPage, finalPage, popularPage} {
 		if p == yearPath(y, page) {
 			return page
 		}

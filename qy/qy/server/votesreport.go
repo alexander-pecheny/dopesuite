@@ -60,6 +60,14 @@ func (s *server) handleVotesReport(w http.ResponseWriter, r *http.Request, _ rou
 	if len(jurors) == 0 {
 		body = append(body, ui.Section(hint(str.Admin.Votes.NoJurors())))
 	} else {
+		open, err := s.portionsOpen(r.Context(), s.db, c, total)
+		if err != nil {
+			return err
+		}
+		if open > 0 {
+			body = append(body, ui.Section(subhead(str.Admin.Votes.Progress()), hint(str.Admin.Votes.ProgressLead()),
+				ui.Table(progressRows(c, jurors, open)...)))
+		}
 		stage1 := []ui.Item{subhead(str.Admin.Votes.Stage1())}
 		if total > 1 {
 			stage1 = append(stage1, votesPortionTabs(c, total, k))
@@ -167,6 +175,34 @@ func likesRows(c contest.Contest, jurors []jurorVotes) []ui.Item {
 		}
 		liked := byPortion(c, j.liked, func(q store.Question) int { return q.QY }, func(q store.Question) string { return qyLink(q, qyName(q)) })
 		rows = append(rows, ui.Trow(jurorCell(j), ui.Cell(text(strconv.Itoa(len(j.liked)))), fav, liked))
+	}
+	return rows
+}
+
+// progressRows are how many questions each juror liked in each open portion,
+// so the admins see whom to remind.
+func progressRows(c contest.Contest, jurors []jurorVotes, open int) []ui.Item {
+	head := []string{str.Admin.Votes.Juror()}
+	for k := 1; k <= open; k++ {
+		head = append(head, strconv.Itoa(k))
+	}
+	rows := []ui.Item{ui.Scroll(), headRow(head...)}
+	for _, j := range jurors {
+		liked := make([]int, open+1)
+		for _, q := range j.liked {
+			if k := c.Portion(q.QY); k <= open {
+				liked[k]++
+			}
+		}
+		cells := []ui.Item{jurorCell(j)}
+		for _, n := range liked[1:] {
+			mark := str.Admin.Votes.NotVoted()
+			if n > 0 {
+				mark = strconv.Itoa(n)
+			}
+			cells = append(cells, ui.Cell(text(mark)))
+		}
+		rows = append(rows, ui.Trow(cells...))
 	}
 	return rows
 }

@@ -432,8 +432,13 @@ var RU = Strings{
 			Liked:    func() string { return "Отмеченные вопросы" },
 			Likes:    func() string { return "Отмечено" },
 			NoJurors: func() string { return "Жюри этого года ещё не назначено." },
+			NotVoted: func() string { return "—" },
 			People:   func() string { return "Народное жюри" },
 			Portion:  func(n string) string { return fmt.Sprintf("Порция %s:", n) },
+			Progress: func() string { return "Кто проголосовал" },
+			ProgressLead: func() string {
+				return "Сколько вопросов каждый член жюри отметил в открытых порциях. Прочерк значит, что в порции нет ни одной отметки."
+			},
 			Question: func(qy string, answer string) string { return fmt.Sprintf("%s (%s)", qy, answer) },
 			Score:    func(question string, score string) string { return fmt.Sprintf("%s: %s", question, score) },
 			Scored:   func() string { return "Оценено" },
@@ -820,8 +825,13 @@ var RU = Strings{
 		},
 		Like: func() string { return "Нравится" },
 		Liked: VoteLikedStrings{
-			Empty:     func() string { return "Вы пока не отметили ни одного вопроса." },
-			Favourite: func() string { return "Любимый" },
+			DocTitle: func(year string) string {
+				return fmt.Sprintf("Вопрос года %s. Понравившиеся вопросы", year)
+			},
+			Download:      func() string { return "Скачать .docx" },
+			Empty:         func() string { return "Вы пока не отметили ни одного вопроса." },
+			Favourite:     func() string { return "Любимый" },
+			FavouriteMark: func() string { return "★ Любимый вопрос" },
 			Lead: func(n int) string {
 				return fmt.Sprintf("Здесь все вопросы, которые вам понравились. Один из них можно выбрать любимым: он получит от вас %d %s, остальные по одному.", n, core.Plural("ru", n, "очко", "очка", "очков"))
 			},
@@ -829,6 +839,9 @@ var RU = Strings{
 			Tab:         func() string { return "Понравившиеся" },
 		},
 		Page: VotePageStrings{
+			AdminPreview: func() string {
+				return "Вы не в жюри этого года, но вы администратор, поэтому видите страницу так, как её видит экспертное жюри. Ваши отметки нигде не учитываются."
+			},
 			Closed: func(from string, to string) string {
 				return fmt.Sprintf("Первый этап и фактчек идут с %s по %s.", from, to)
 			},
