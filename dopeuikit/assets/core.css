@@ -968,6 +968,17 @@ a.list-row:hover { background: var(--hover-bg); }
   font-weight: var(--fw-semibold);
 }
 
+/* A table of short values to scan, a line a row. */
+.data-table-compact {
+  font-size: var(--text-xs);
+}
+
+.data-table-compact th,
+.data-table-compact td {
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
 /* A column as narrow as its widest cell, such as a number under a one-word
    caption; the other columns share the rest of the table. */
 .data-table .col-fit {

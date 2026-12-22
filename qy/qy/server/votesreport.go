@@ -25,7 +25,6 @@ import (
 // jurorVotes is one juror and what they gave.
 type jurorVotes struct {
 	name, kind string
-	anonymous  bool
 	liked      []store.Question // in QY order
 	favourite  store.Question   // the zero question for none
 	scores     []jurorScore     // in QY order
@@ -129,11 +128,16 @@ func jurorCell(j jurorVotes) ui.Item {
 	if j.kind == store.People {
 		kind = str.Admin.Votes.People()
 	}
-	items := []ui.Item{ui.SpaceXS, ui.Strong(text(j.name)), hint(kind)}
-	if j.anonymous {
-		items = append(items, hint(str.Admin.Votes.Anonymous()))
+	return ui.Cell(ui.Col(ui.SpaceXS, ui.Strong(text(j.name)), hint(kind)))
+}
+
+// jurorLine is a juror in one line: the name and the jury's letter.
+func jurorLine(j jurorVotes) ui.Item {
+	jury := str.Admin.Votes.ExpertLetter()
+	if j.kind == store.People {
+		jury = str.Admin.Votes.PeopleLetter()
 	}
-	return ui.Cell(ui.Col(items...))
+	return ui.Cell(text(j.name + " " + jury))
 }
 
 // qyLink is a question as an inline link: its number and its answer.
@@ -186,7 +190,7 @@ func progressRows(c contest.Contest, jurors []jurorVotes, open int) []ui.Item {
 	for k := 1; k <= open; k++ {
 		head = append(head, strconv.Itoa(k))
 	}
-	rows := []ui.Item{ui.Scroll(), headRow(head...)}
+	rows := []ui.Item{ui.Scroll(), ui.Compact(), headRow(head...)}
 	for _, j := range jurors {
 		liked := make([]int, open+1)
 		for _, q := range j.liked {
@@ -194,7 +198,7 @@ func progressRows(c contest.Contest, jurors []jurorVotes, open int) []ui.Item {
 				liked[k]++
 			}
 		}
-		cells := []ui.Item{jurorCell(j)}
+		cells := []ui.Item{jurorLine(j)}
 		for _, n := range liked[1:] {
 			mark := str.Admin.Votes.NotVoted()
 			if n > 0 {
@@ -240,7 +244,7 @@ func (s *server) jurorVotes(ctx context.Context, c contest.Contest) ([]jurorVote
 		byID[q.ID] = q
 	}
 	rows, err := s.db.QueryContext(ctx, `
-select j.telegram_username, j.name, j.kind, j.anonymous, coalesce(u.id, 0)
+select j.telegram_username, j.name, j.kind, coalesce(u.id, 0)
 from jurors j left join users u on `+store.JurorIsUser+`
 where j.year = ?
 order by j.kind = 'people', j.name collate nocase`, c.Year)
@@ -254,7 +258,7 @@ order by j.kind = 'people', j.name collate nocase`, c.Year)
 		var key string
 		var j jurorVotes
 		var user int64
-		if err := rows.Scan(&key, &j.name, &j.kind, &j.anonymous, &user); err != nil {
+		if err := rows.Scan(&key, &j.name, &j.kind, &user); err != nil {
 			rows.Close()
 			return nil, err
 		}

@@ -296,8 +296,8 @@ export type Strings = {
     };
     votes: {
       allPortions: () => string;
-      anonymous: () => string;
       expert: () => string;
+      expertLetter: () => string;
       favourite: () => string;
       final: () => string;
       juror: () => string;
@@ -307,6 +307,7 @@ export type Strings = {
       noJurors: () => string;
       notVoted: () => string;
       people: () => string;
+      peopleLetter: () => string;
       portion: (n: string) => string;
       progress: () => string;
       progressLead: () => string;

@@ -468,7 +468,11 @@ func expandTable(c *ExpandCtx, p *Element) []Node {
 	if len(bodyRows) > 0 {
 		kids = append(kids, El("tbody", nil, bodyRows...))
 	}
-	table := El("table", RootAttrs([]string{"data-table"}, p), kids...)
+	classes := []string{"data-table"}
+	if Flag(p, "compact") {
+		classes = append(classes, "data-table-compact")
+	}
+	table := El("table", RootAttrs(classes, p), kids...)
 	if Flag(p, "scroll") {
 		return one(El("div", []Attr{ClassAttr("table-scroll")}, table))
 	}

@@ -1046,6 +1046,10 @@
         {
           "name": "scroll",
           "kind": "bare"
+        },
+        {
+          "name": "compact",
+          "kind": "bare"
         }
       ],
       "children": [

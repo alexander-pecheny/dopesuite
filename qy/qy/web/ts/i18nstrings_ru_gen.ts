@@ -297,8 +297,8 @@ export const RU: Strings = {
     },
     votes: {
       allPortions: () => "Все порции",
-      anonymous: () => "Анонимно",
       expert: () => "Экспертное жюри",
+      expertLetter: () => "Э",
       favourite: () => "Любимый",
       final: () => "Финал",
       juror: () => "Член жюри",
@@ -308,6 +308,7 @@ export const RU: Strings = {
       noJurors: () => "Жюри этого года ещё не назначено.",
       notVoted: () => "—",
       people: () => "Народное жюри",
+      peopleLetter: () => "Н",
       portion: (n: string) => `Порция ${n}:`,
       progress: () => "Кто проголосовал",
       progressLead: () => "Сколько вопросов каждый член жюри отметил в открытых порциях. Прочерк значит, что в порции нет ни одной отметки.",
