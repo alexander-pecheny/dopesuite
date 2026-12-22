@@ -3,21 +3,16 @@ package handout
 import (
 	"bytes"
 	"context"
-	"embed"
 	"fmt"
 	"os"
 	"path/filepath"
 	"sync"
 
 	"code.pecheny.me/pecheny/dopesuite/chgksuite/fallbackfont"
+	"code.pecheny.me/pecheny/dopesuite/chgksuite/handout/assets"
 )
 
-//go:embed assets/NotoSans-Regular.ttf assets/NotoSans-Bold.ttf assets/NotoSans-Italic.ttf assets/NotoSans-BoldItalic.ttf
-var fontFS embed.FS
-
-var fontNames = []string{
-	"NotoSans-Regular.ttf", "NotoSans-Bold.ttf", "NotoSans-Italic.ttf", "NotoSans-BoldItalic.ttf",
-}
+var fontNames = assets.FontNames
 
 // fontFileMode is for the bundled fonts, which are not secret.
 const (
@@ -39,7 +34,7 @@ var bundledFontDir = sync.OnceValues(func() (string, error) {
 		return "", err
 	}
 	for _, n := range fontNames {
-		b, err := fontFS.ReadFile("assets/" + n)
+		b, err := assets.Font(n)
 		if err != nil {
 			return "", err
 		}
@@ -154,7 +149,7 @@ func prepare(ctx context.Context, hndt string, images map[string][]byte, a Args,
 func BundledFonts() ([][]byte, error) {
 	out := make([][]byte, 0, len(fontNames))
 	for _, n := range fontNames {
-		b, err := fontFS.ReadFile("assets/" + n)
+		b, err := assets.Font(n)
 		if err != nil {
 			return nil, err
 		}
@@ -167,16 +162,6 @@ func BundledFonts() ([][]byte, error) {
 // CLI (which can only take a path).
 func BundledFontDir() (string, error) { return bundledFontDir() }
 
-// RegularFont is the bundled Noto Sans Regular, for an exporter that has to
-// measure text the way it will be set.
-func RegularFont() []byte {
-	b, err := fontFS.ReadFile("assets/NotoSans-Regular.ttf")
-	if err != nil {
-		panic(err) // embedded at build time
-	}
-	return b
-}
-
 // BundledFontNames lists the embedded Noto Sans faces by file name, in the
 // order BundledFonts returns them.
 func BundledFontNames() []string { return append([]string(nil), fontNames...) }
@@ -188,7 +173,7 @@ func BundledFontNames() []string { return append([]string(nil), fontNames...) }
 func BundledFontFile(name string) ([]byte, bool) {
 	for _, n := range fontNames {
 		if n == name {
-			b, err := fontFS.ReadFile("assets/" + n)
+			b, err := assets.Font(n)
 			return b, err == nil
 		}
 	}

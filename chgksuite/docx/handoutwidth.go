@@ -9,7 +9,7 @@ import (
 	"golang.org/x/image/font/sfnt"
 	"golang.org/x/image/math/fixed"
 
-	"code.pecheny.me/pecheny/dopesuite/chgksuite/handout"
+	"code.pecheny.me/pecheny/dopesuite/chgksuite/handout/assets"
 	"code.pecheny.me/pecheny/dopesuite/chgksuite/inline"
 )
 
@@ -39,7 +39,7 @@ var (
 // layout reports at one pixel per font unit, so chgksuite gets the same number.
 func textWidthPt(text string, size float64) float64 {
 	notoOnce.Do(func() {
-		f, err := sfnt.Parse(handout.RegularFont())
+		f, err := sfnt.Parse(assets.RegularFont())
 		if err != nil {
 			panic(err) // embedded at build time
 		}
