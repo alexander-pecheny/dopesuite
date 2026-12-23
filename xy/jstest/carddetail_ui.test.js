@@ -10,8 +10,14 @@ const ids = ["cardOverlay", "cardDetailTitle", "cardKind", "cardLink", "cardCopy
   "cardViewFields", "cardFields", "cardDesc", "cardDescLabel", "cardCopy4s", "cardPreviewScreen", "cardPreviewBody", "cardMissing", "cardClone", "cardMoveOpen", "contentUnreadDot", "commentsUnreadDot",
   "timeline", "cardTabPreview", "cardTabFields", "cardTabText", "dirtyOverlay", "dirtyMessage", "dirtySave", "dirtyDiscard", "dirtyCancel",
   "moveBoard", "moveList", "movePos", "moveBtn", "cardMoveMessage", "previewOverlay", "previewBody"];
-const p = installDOM(ids);
-for (const id of ["cardOverlay", "dirtyOverlay", "previewOverlay"]) p.node(id).hidden = true;
+let p;
+// Every test gets nodes of its own: the listeners of an earlier card detail
+// would answer the clicks too.
+function freshDOM() {
+  p = installDOM(ids);
+  for (const id of ["cardOverlay", "dirtyOverlay", "previewOverlay"]) p.node(id).hidden = true;
+}
+freshDOM();
 globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => [], text: async () => "[]", headers: { get: () => null } });
 globalThis.IntersectionObserver = class { observe() {} disconnect() {} };
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
@@ -39,6 +45,7 @@ function ui() {
 }
 
 function setup(images = []) {
+  freshDOM();
   const card = { id: 5, listId: 1, kind: "question", rank: "a", desc: "(hidden-comment xy-version:)\n? Первая?\n! Раз\n(hidden-comment xy-version: полегче)\n? Вторая?\n! Два", handoutMeta: null, alias: null, createdAt: "2026-01-01" };
   const state = { name: "Доска", lists: [{ id: 1, title: "Тур", rank: "a", groupId: null }], cards: [card], labels: [], cardLabels: [], cardSessions: [], sessions: [], unread: {}, defaultAuthor: "", settings: { warnOff: [], authors: false } };
   const log = [];
@@ -46,7 +53,7 @@ function setup(images = []) {
     boardId: 7,
     ui: ui(),
     getState: () => state,
-    getDK: () => ({ key: "K" }),
+    getDK: () => ({ key: null, raw: new Uint8Array(0) }),
     verbs: { create: async () => ({ id: 9 }), patch: async (k, path, body) => { log.push(["patch", path, body]); }, put: async () => {}, del: async () => {} },
     setStatus() {},
     render() {},
@@ -56,6 +63,7 @@ function setup(images = []) {
     paintLabels() {},
     questionNumberFor: () => "1",
     commentFirst: () => false,
+    testersLine: () => "Вопросы тестировали: Аня.",
     popupMenu() {},
     forgetCardLabels() {},
     preview: { renderPreviewCard: () => fakeNode("div", { className: "pv" }), resolveImages: async () => new Map(), imageRefs: () => new Set(), fillPreviewImages() {}, previewList: async () => {} },
@@ -116,4 +124,63 @@ test("opening Поля and going back changes nothing, even where Поля would
   assert.equal(p.node("cardDesc").value, "? [Раздаточный материал: текст]\nВопрос?\n! Ответ\n^ Источник");
   cd.closeCard();
   await new Promise((r) => setTimeout(r, 0));
+});
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+const pill = (label) => p.node("cardFields").querySelectorAll("button").find((b) => b.text === `+ ${label}`);
+
+test("the zero tick writes № 0 into every version, and unticking takes it out", async () => {
+  const { cd, card } = setup();
+  await cd.openCard(card);
+  p.node("cardTabFields").fire("click");
+  const box = p.node("cardFields").querySelector("input[type=checkbox]");
+  box.checked = true;
+  box.fire("change");
+  p.node("cardTabText").fire("click");
+  assert.equal(p.node("cardDesc").value, "№ 0\n? Первая?\n! Раз");
+  const versionTab = (i) => p.node("cardVersions").querySelectorAll("button").filter((b) => b.attrs.role === "tab")[i];
+  versionTab(1).fire("click");
+  assert.equal(p.node("cardDesc").value, "№ 0\n? Вторая?\n! Два");
+  p.node("cardTabFields").fire("click");
+  const again = p.node("cardFields").querySelector("input[type=checkbox]");
+  assert.equal(again.checked, true);
+  again.checked = false;
+  again.fire("change");
+  versionTab(0).fire("click");
+  p.node("cardTabText").fire("click");
+  assert.equal(p.node("cardDesc").value, "? Первая?\n! Раз");
+  cd.closeCard();
+  await settle();
+});
+
+test("a new card made a heading names the testers, and made a question again forgets them", async () => {
+  const { cd, state } = setup();
+  state.cards = [];
+  await cd.addCard(state.lists[0]);
+  p.node("cardKind").value = "heading";
+  p.node("cardKind").fire("change");
+  await settle();
+  assert.equal(p.node("cardTabFields").hidden, false);
+  p.node("cardTabText").fire("click");
+  assert.equal(p.node("cardDesc").value, "# Вопросы тестировали: Аня.");
+  p.node("cardKind").value = "question";
+  p.node("cardKind").fire("change");
+  await settle();
+  assert.equal(p.node("cardDesc").value, "? \n! \n/ \n^ \n@ ");
+  cd.closeCard();
+  await settle();
+});
+
+test("adding the thanks to a heading that exists fills in the testers", async () => {
+  const { cd, card } = setup();
+  card.kind = "heading";
+  card.desc = "Тур 1";
+  await cd.openCard(card);
+  p.node("cardTabFields").fire("click");
+  assert.equal(p.node("cardSave").disabled, true, "opening the fields changes nothing");
+  pill("Благодарности тестерам").fire("click");
+  p.node("cardTabText").fire("click");
+  assert.equal(p.node("cardDesc").value, "## Тур 1\n# Вопросы тестировали: Аня.");
+  cd.closeCard();
+  await settle();
 });

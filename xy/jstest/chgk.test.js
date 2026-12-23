@@ -434,6 +434,20 @@ test("source list of several lines composes a '- ' list", () => {
   assert.equal(composeFields(f), "? Q\n^\n- один\n- два");
 });
 
+test("a source of several lines without dashes is one source and composes back unchanged", () => {
+  const desc = "? Q\n^ https://a.example/\nhttps://b.example/";
+  const f = splitFields(desc);
+  assert.deepEqual(f.sources, ["https://a.example/\nhttps://b.example/"]);
+  assert.equal(composeFields(f), desc);
+});
+
+test("a listed source keeps the line break inside an item", () => {
+  const desc = "? Q\n^\n- один\nпродолжение\n- два";
+  const f = splitFields(desc);
+  assert.deepEqual(f.sources, ["один\nпродолжение", "два"]);
+  assert.equal(composeFields(f), desc);
+});
+
 test("unmodelled blocks survive as extra", () => {
   const f = splitFields("? Q\n! A\n## секция");
   assert.equal(f.extra, "## секция");

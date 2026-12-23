@@ -36,6 +36,8 @@ hndt = "Разметка раздаток (.hndt)"
 theme_name = "Тема"
 theme_author = "Автор темы"
 theme_comment = "Комментарий к теме"
+# The tick over a question's fields that writes "№ 0" into its 4s.
+zero = "Нулевой вопрос"
 # The "+ <field>" pill that adds an absent field; .field is the field's label
 # above (for the Автор field, the default caption from chgk.toml's
 # [author] table, which the caption select also defaults to).
@@ -60,6 +62,17 @@ add_image_row_title = "Добавить источник-картинку"
 # Tooltips of a source row's toggle between text and a picture.
 source_to_image = "Сделать картинкой"
 source_to_text = "Сделать текстом"
+
+# The fields of a heading card.
+[heading]
+title = "Заголовок"
+editor = "Редактор"
+date = "Дата"
+thanks = "Благодарности тестерам"
+first = "Номер первого вопроса"
+# A regular expression, not shown to anyone: which "# …" paragraph of a heading
+# card is the thanks.
+thanks_pattern = "тестир|благодар"
 
 [image]
 # The button under a text field that puts a picture into it, and its tooltip.

@@ -383,6 +383,9 @@ web/ts/                strict-TS ES-module sources; built by `just build-web` in
                        renderRich (chgk's inline runs → DOM, print/screen mode); the list
                        preview, the card's Просмотр and the import preview draw through it
                        (preview.test.js)
+    headingfields.ts   a heading card's 4s as the fields of Поля (Заголовок, Редактор, Дата,
+                       Благодарности тестерам, Номер первого вопроса): a field is rewritten
+                       where it stands, everything else in the card stays verbatim
     cardlabels.ts      the open card's «Метки», «Тесты» and «Видели» (ADR-0004): two
                        pickers over one filtered popup, the create-label form mounted at
                        its foot, every write as the card's whole set through the verbs.

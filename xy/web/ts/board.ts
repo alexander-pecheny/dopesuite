@@ -1639,6 +1639,7 @@ const cardDetail = createCardDetail({
   paintLabels,
   questionNumberFor,
   commentFirst: (listId) => { const l = state.lists.find((x) => x.id === listId); return !!l && tourCommentFirst(state, l); },
+  testersLine: (listId) => { const l = state.lists.find((x) => x.id === listId); return l ? testerList.summary(l) : ""; },
   forgetCardLabels,
   preview: { renderPreviewCard, resolveImages: attachments.resolveImages, imageRefs: chgk4s.imageRefs, fillPreviewImages, previewList },
   attachments,

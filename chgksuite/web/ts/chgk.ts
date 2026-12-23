@@ -41,7 +41,7 @@ function unescapeMarker(line: string): string {
   const m = ESCAPED_HEAD.exec(line);
   return m && m[2] && MARKER_SET.has(m[3]) ? m[1] + m[2].slice(1) + line.slice(m[1].length + m[2].length) : line;
 }
-function escapeMarkers(value: string): string {
+export function escapeMarkers(value: string): string {
   return value.split("\n").map((line, i) => {
     const m = ESCAPED_HEAD.exec(line);
     return i > 0 && m && MARKER_SET.has(m[3]) ? m[1] + "\\" + line.slice(m[1].length) : line;
@@ -1158,6 +1158,17 @@ const TYPE_MARKER: Partial<Record<BlockType, string>> = (() => {
 // directives / meta / headings hosted before the question — field #1).
 const PRE_TYPES = new Set<BlockType>(["setcounter", "number", "meta", "section", "heading", "ljheading", "editor", "preamble", "date"]);
 
+// isZeroQuestion is whether a question carries `№ 0`, a warm-up's number.
+export function isZeroQuestion(desc: string): boolean {
+  return parseBlocks(desc).some((b) => b.type === "number" && /^0+$/.test(b.text));
+}
+
+// withZeroNumber makes a question a zero one, or gives it back to the count.
+export function withZeroNumber(desc: string, zero: boolean): string {
+  const rest = desc.split("\n").filter((l) => matchMarker(l)?.type !== "number");
+  return [...(zero ? [`${TYPE_MARKER.number} 0`] : []), ...rest].join("\n");
+}
+
 // rawLine reconstructs the 4s source of a parsed block (marker + text). A block's
 // continuation lines are plain, so a multi-line text round-trips verbatim.
 function rawLine(b: Block): string {
@@ -1325,13 +1336,13 @@ function composeInlineHandout(h: Handout | null | undefined, midLine: boolean): 
     : `[${S.chgk.label.handout()}:\n${text}\n]`;
 }
 
-// sourcesFromBlock splits a "^" source block into individual source lines,
-// stripping any "- " list markers. An empty block yields [""] (present-empty).
+// sourcesFromBlock is a "^" block's "- " items. A block that is no such list is
+// one source, line breaks and all, as the preview and the exports show it. An
+// empty block yields [""] (present-empty).
 function sourcesFromBlock(text: string | null | undefined): string[] {
-  const t = (text || "").trim();
-  if (t === "") return [""];
-  const lines = t.split("\n").map((l) => l.replace(/^-\s*/, "").trim()).filter((l) => l !== "");
-  return lines.length ? lines : [t];
+  const { preamble, items } = splitList((text || "").trim());
+  if (!items) return [preamble.trim()];
+  return [preamble, ...items].map((s) => s.trim()).filter((s) => s !== "");
 }
 
 // authorsFromText splits an "@" author block into individual names on commas

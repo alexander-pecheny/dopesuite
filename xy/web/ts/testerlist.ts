@@ -23,6 +23,8 @@ export interface TesterList {
   // The names of the people the tour's Tester List names. Undeclared, a tour
   // falls back to the custom: everyone who saw MORE than half its questions.
   tourPicked(list: BoardList): Set<string>;
+  // The "Questions tested by" line over those people, "" when there are none.
+  summary(list: BoardList): string;
   panel: ListPanel;
 }
 
@@ -104,8 +106,21 @@ export function createTesterList(board: Board, shell: PanelShell, deps: { copyPl
   function tourPicked(list: BoardList): Set<string> {
     const declared = declaredFor(list);
     if (declared) return new Set(declared.map(nameOf).filter(Boolean));
+    return new Set(tourTesters(list).map(nameOf));
+  }
+
+  function tourTesters(list: BoardList): Tester[] {
     const { cards, rows } = tourCoverage(list);
-    return new Set(rows.filter((r) => r.seen * 2 > cards.length).map((r) => nameOf(r.tester)));
+    return rows.filter((r) => r.seen * 2 > cards.length).map((r) => r.tester);
+  }
+
+  function summaryOf(testers: Tester[]): string {
+    const names = whoSaw([{ testers } as SessionMeta]);
+    return names ? S.board.testerlist.summary(names) : "";
+  }
+
+  function summary(list: BoardList): string {
+    return summaryOf(declaredFor(list) ?? tourTesters(list));
   }
 
   // Numbering runs over the whole export scope (a group numbers across its member
@@ -139,9 +154,7 @@ export function createTesterList(board: Board, shell: PanelShell, deps: { copyPl
     const partial = el("p", { class: "sess-invite" });
     const pickedTesters = (): Tester[] => rows.filter((r) => picked.has(nameOf(r.tester))).map((r) => r.tester);
     const redraw = (): void => {
-      const testers = pickedTesters();
-      const names = whoSaw(testers.length ? [{ testers } as SessionMeta] : []);
-      line.textContent = names ? S.board.testerlist.summary(names) : S.board.testerlist.summaryEmpty();
+      line.textContent = summaryOf(pickedTesters()) || S.board.testerlist.summaryEmpty();
       partial.textContent = partialSeen(seenQuestions(list), picked);
       partial.hidden = !partial.textContent;
     };
@@ -217,6 +230,7 @@ export function createTesterList(board: Board, shell: PanelShell, deps: { copyPl
 
   return {
     tourPicked,
+    summary,
     panel: {
       id: "tester-list", menu: "list", icon: "users",
       label: S.board.testerlist.name(),

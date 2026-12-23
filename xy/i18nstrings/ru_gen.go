@@ -1253,12 +1253,21 @@ var RU = Strings{
 			ThemeComment:   func() string { return "Комментарий к теме" },
 			ThemeName:      func() string { return "Тема" },
 			Zachet:         func() string { return "Зачёт" },
+			Zero:           func() string { return "Нулевой вопрос" },
 		},
 		Handout: CardHandoutStrings{
 			Attach:      func() string { return "Прикрепить…" },
 			AttachTitle: func() string { return "Загрузить картинку и подставить её сюда" },
 			ModeImage:   func() string { return "картинка" },
 			ModeText:    func() string { return "текст" },
+		},
+		Heading: CardHeadingStrings{
+			Date:          func() string { return "Дата" },
+			Editor:        func() string { return "Редактор" },
+			First:         func() string { return "Номер первого вопроса" },
+			Thanks:        func() string { return "Благодарности тестерам" },
+			ThanksPattern: func() string { return "тестир|благодар" },
+			Title:         func() string { return "Заголовок" },
 		},
 		Image: CardImageStrings{
 			Insert:      func() string { return "Вставить картинку" },

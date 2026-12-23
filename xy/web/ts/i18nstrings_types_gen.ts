@@ -996,12 +996,21 @@ export type Strings = {
       themeComment: () => string;
       themeName: () => string;
       zachet: () => string;
+      zero: () => string;
     };
     handout: {
       attach: () => string;
       attachTitle: () => string;
       modeImage: () => string;
       modeText: () => string;
+    };
+    heading: {
+      date: () => string;
+      editor: () => string;
+      first: () => string;
+      thanks: () => string;
+      thanksPattern: () => string;
+      title: () => string;
     };
     image: {
       insert: () => string;

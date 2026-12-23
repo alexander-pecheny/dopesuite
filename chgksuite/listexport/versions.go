@@ -7,6 +7,7 @@ import (
 
 	chgkstrings "code.pecheny.me/pecheny/dopesuite/chgksuite/i18nstrings"
 
+	"code.pecheny.me/pecheny/dopesuite/chgksuite/fsource"
 	"code.pecheny.me/pecheny/dopesuite/chgksuite/inline"
 )
 
@@ -99,20 +100,15 @@ func splitFields(desc string) fields {
 	return f
 }
 
+// sourcesFromBlock is a source's "- " items. A source that is no such list is
+// one source, line breaks and all, as the exports print it.
 func sourcesFromBlock(text string) []string {
-	t := strings.TrimSpace(text)
-	if t == "" {
-		return []string{""}
+	preamble, items := fsource.SplitList(strings.TrimSpace(text))
+	if items == nil {
+		return []string{preamble}
 	}
-	var items []string
-	for _, line := range strings.Split(t, "\n") {
-		line = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(line), "-"))
-		if line != "" {
-			items = append(items, line)
-		}
-	}
-	if len(items) == 0 {
-		return []string{t}
+	if preamble != "" {
+		items = append([]string{preamble}, items...)
 	}
 	return items
 }

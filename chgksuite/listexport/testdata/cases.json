@@ -644,5 +644,18 @@
   "source": "## Групповой этап 1\n\n#B Бой 1\n\n#T Тема 1. Числа\n@ Автор\n\n№ 1\n? Раз\n! Один\n\n№ 2\n? Два\n! Два\n\n№ 3\n? Три\n! Три\n",
   "game": "troika",
   "hndt": ""
+ },
+ {
+  "name": "versions with a source of two lines and no dashes",
+  "cards": [
+   {
+    "id": 1008,
+    "kind": "question",
+    "desc": "(hidden-comment xy-version:)\n? Раз\n! Ответ\n^ Источник\nс переносом строки\n(hidden-comment xy-version:)\n? Два\n! Ответ\n^ Источник\nс переносом строки"
+   }
+  ],
+  "source": "? Версия 1: Раз\n(PAGEBREAK)\nВерсия 2: Два\n! Ответ\n^ Источник\nс переносом строки\n",
+  "game": "chgk",
+  "hndt": ""
  }
 ]

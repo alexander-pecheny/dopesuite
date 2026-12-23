@@ -15,7 +15,8 @@ import { xyApp } from "./app.js";
 import { xyCrypto } from "./crypto.js";
 import { sealPayload } from "./eventpayload.js";
 import { xySync } from "./sync.js";
-import { chgk4s } from "./chgk/chgk.js";
+import { chgk4s, isZeroQuestion, withZeroNumber } from "./chgk/chgk.js";
+import { composeHeading, splitHeading } from "./headingfields.js";
 import { xyVersions } from "./versions.js";
 import { missingFields, missingTitle } from "./missingfields.js";
 import type { BoardSettings } from "./boardsettings.js";
@@ -235,6 +236,8 @@ export interface CardDetailDeps {
   questionNumberFor(card: PreviewCardLike): string | null;
   // Whether the card's tour shows the comment before the answer.
   commentFirst(listId: number): boolean;
+  // The line naming who tested the card's tour, "" when nobody did.
+  testersLine(listId: number): string;
   // The board's shared transient popup (board.ts popupMenu) — the copy
   // button opens one when a card has more than one thing worth copying.
   popupMenu(anchor: HTMLElement, items: Array<{ label: string; onClick: () => void }>): void;
@@ -342,6 +345,9 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
   // 4s stub, the two fields opened ready to type into, and hiding the preview view,
   // which has nothing to show yet.
   let freshCard = false;
+  // What choosing a kind wrote into the fresh card, so that choosing another
+  // kind can still take it back.
+  let kindStub = "";
   // Which version the card editor is scoped to. A version is a whole 4s body, so
   // all three views — preview, fields and text — show this one and no other.
   // Purely a view cursor: versions live in the card's own description (see
@@ -372,9 +378,9 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
   // keeps the DOM and drives `draft`.
   const draft = xyCardDraft.create();
   let cardFieldReaders: FieldReaders | null = null; // per-field read() closures for the fields view
-  // A theme reads back as one closure over its whole ladder rather than a field
-  // record: its shape is the 4s's own, not a fixed set of slots.
-  let themeReader: (() => string) | null = null;
+  // A theme and a heading read back as one closure over the whole card rather
+  // than a field record: their shape is the 4s's own, not a fixed set of slots.
+  let bodyReader: (() => string) | null = null;
   // The «+ question» button beside Save appends a rung through this, since only
   // renderThemeFields can read the ladder back first.
   let themeAddSlot: (() => void) | null = null;
@@ -459,9 +465,10 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     return c ? c.kind : cardKindEl.value || KIND.question;
   }
   function isTheme(): boolean { return holdsTheme(draftKind()); }
+  function isHeading(): boolean { return draftKind() === KIND.heading; }
   // Both card kinds that hold question fields get the Fields tab; a theme fills it
-  // with a ladder of them instead of one.
-  function fieldsAvailable(): boolean { return numbered(draftKind()) || isAppeal(); }
+  // with a ladder of them instead of one, a heading with fields of its own.
+  function fieldsAvailable(): boolean { return numbered(draftKind()) || isHeading() || isAppeal(); }
   // A handouts preamble is .hndt, not 4s: it has only its text, and no preview.
   function isPreamble(): boolean { return draftKind() === KIND.handoutsPreamble; }
   // An appeal is JSON, not 4s: preview and fields only, and none of the text tools.
@@ -553,7 +560,7 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
   // switching views never loses unsaved input.
   function captureDraft(): void {
     if (cardView === "text") writeVersionDesc(cardDescEl.value);
-    else if (cardView === "fields" && themeReader) writeVersionDesc(unlessUntouched(themeReader()));
+    else if (cardView === "fields" && bodyReader) writeVersionDesc(unlessUntouched(bodyReader()));
     else if (cardView === "fields" && appealReader) draft.desc = unlessUntouched(appealReader());
     else if (cardView === "fields" && cardFieldReaders) {
       const r = readCardFields(cardFieldReaders);
@@ -593,7 +600,7 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
 
   function setCardView(view: string): void {
     captureDraft();
-    // A non-question card has no fields view, so it falls back to the text view.
+    // A card with no fields view falls back to the text view.
     if (view === "fields" && !fieldsAvailable()) view = "text";
     if (view === "preview" && isPreamble()) view = "text";
     if (view === "text" && isAppeal()) view = "fields";
@@ -620,7 +627,7 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     ui.addSlot.hidden = view !== "fields" || !isTheme();
     renderVersionTabs();
     ui.typo.hidden = false;
-    ui.to4s.hidden = view !== "text" || !fieldsAvailable() || isTheme();
+    ui.to4s.hidden = view !== "text" || !numbered(draftKind()) || isTheme();
     ui.descLabel.textContent = S.card.view.descLabel();
     if (view === "text") {
       const ta = cardDescEl;
@@ -646,7 +653,7 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
 
   // buildField is the generic absent/present field control: a "+ label" pill when
   // absent, a labelled input with a "×" (back to absent) when present.
-  function buildField(label: string, kind: "area" | "input", initial: string | null | undefined, opts: { muted?: boolean; open?: boolean; rows?: number; suggest?: string[]; images?: boolean } = {}): FieldReader<string | null> {
+  function buildField(label: string, kind: "area" | "input", initial: string | null | undefined, opts: { muted?: boolean; open?: boolean; rows?: number; suggest?: string[]; images?: boolean; fill?: string } = {}): FieldReader<string | null> {
     const wrap = el("div", { class: "fld" + (opts.muted ? " fld-muted" : "") });
     const addBtn = el("button", { class: "fld-add", type: "button", text: S.card.field.add(label), title: S.card.field.addTitle() });
     const rmBtn = el("button", { class: "fld-rm", type: "button", text: "×", title: S.card.field.removeTitle() });
@@ -667,7 +674,7 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     const autoOpened = !present && !!opts.open;
     if (autoOpened) present = true;
     const sync = (): void => { addBtn.hidden = present; head.hidden = !present; body.hidden = !present; wrap.classList.toggle("fld-present", present); if (present && kind === "area") fitTextarea(input as HTMLTextAreaElement); };
-    addBtn.addEventListener("click", () => { present = true; sync(); input.focus(); });
+    addBtn.addEventListener("click", () => { present = true; input.value ||= opts.fill ?? ""; sync(); input.focus(); });
     rmBtn.addEventListener("click", () => { present = false; sync(); });
     // The tab shows only while its field holds the caret (or the pointer), so
     // pressing it must not take the focus away and hide it before the click.
@@ -810,7 +817,7 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     };
   }
 
-  // buildSourcesField: the multi-line source field, one row per source line,
+  // buildSourcesField: the source field, one row per source,
   // each row text that autocompletes from the board's sources or a picture.
   function buildSourcesField(initial: string[] | null, suggestions: string[]): FieldReader<string[] | null> {
     const wrap = el("div", { class: "fld" });
@@ -845,14 +852,14 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     return { node: wrap, read: () => (present ? lines() : null) };
   }
 
-  // sourceRow is one line of the sources: text, or a picture when the whole line is
+  // sourceRow is one of the sources: text, or a picture when the whole source is
   // one (img …). The row's toggle switches between the two.
   function sourceRow(val: string, asImage: boolean, suggestions: string[], onEnter: () => void): { row: HTMLElement; remove: HTMLElement; read(): string; focusable(): HTMLElement } {
     const whole = chgk4s.imgRefs(val);
     const isImage = asImage || (whole.length === 1 && /^\(img\s[^\n]*\)$/.test(val.trim()));
     // A line as written, (img w=… name) sizes and all, survives until its picture changes.
     const original = isImage ? val.trim() : "";
-    // A source is one line of the 4s but often a URL longer than the card is
+    // A source is usually one line of the 4s but often a URL longer than the card is
     // wide, so it is a textarea: it wraps and grows instead of scrolling out of
     // sight. Enter still belongs to the row list, not to the text.
     const inp = el("textarea", { class: "card-desc fld-row-input fld-src", spellcheck: "false", rows: "1" }) as HTMLTextAreaElement;
@@ -948,6 +955,7 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
   function renderCardFields(): void {
     appealReader = null;
     if (isTheme()) { renderThemeFields(); return; }
+    if (isHeading()) { renderHeadingFields(); return; }
     if (isAppeal()) { renderAppealFields(); return; }
     const source = versionDesc();
     const f = chgk4s.splitFields(source);
@@ -960,13 +968,29 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     const box = cardFieldsEl;
     box.replaceChildren();
     const R = buildQuestionFields(f, { open: fresh });
-    themeReader = null;
-    box.append(...R.nodes, R.hndt.node);
+    bodyReader = null;
+    box.append(zeroBox(source), ...R.nodes, R.hndt.node);
     // Size pre-filled fields now they're in the live DOM (scrollHeight is 0 while
     // detached, so the fit during buildField is a no-op for visible content).
     for (const ta of box.querySelectorAll("textarea")) fitTextarea(ta);
     cardFieldReaders = R.readers;
     markFieldsBaseline(source, () => readCardFields(R.readers).desc);
+  }
+
+  // zeroBox ticks a question as a zero one. The number is the question's, not a
+  // wording's, so the tick reaches every version.
+  function zeroBox(source: string): HTMLElement {
+    const box = el("input", { type: "checkbox" }) as HTMLInputElement;
+    box.checked = isZeroQuestion(source);
+    box.addEventListener("change", () => {
+      cardFieldsPre = withZeroNumber(cardFieldsPre ?? "", box.checked);
+      cardFieldsExtra = withZeroNumber(cardFieldsExtra ?? "", false);
+      for (let i = 0; i < versionCount(); i++) {
+        if (i !== versionIdx) draft.desc = xyVersions.setVersionBody(draft.desc, i, withZeroNumber(xyVersions.versionBody(draft.desc, i), box.checked));
+      }
+      refreshSaveState();
+    });
+    return el("label", { class: "checkbox fld-wide" }, box, S.card.field.zero());
   }
 
   // buildQuestionFields is one question's field set — the whole of Fields on an OD
@@ -1021,13 +1045,31 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     const c = openCardCard();
     const a = parseAppeal(draft.desc);
     cardFieldReaders = null;
-    themeReader = null;
+    bodyReader = null;
     if (!c || !a) { cardFieldsEl.replaceChildren(el("p", { class: "pv-empty", text: S.card.preview.empty() })); return; }
     const ed = deps.appeal.editor(c.id, c.listId, a, refreshSaveState);
     cardFieldsEl.replaceChildren(ed.node);
     for (const ta of ed.node.querySelectorAll("textarea")) { autoGrow(ta); fitTextarea(ta); }
     appealReader = ed.read;
     markFieldsBaseline(draft.desc, ed.read);
+  }
+
+  function renderHeadingFields(): void {
+    const source = versionDesc();
+    const { parts, values } = splitHeading(source);
+    const listId = openCardCard()?.listId;
+    cardFieldReaders = null;
+    const title = buildField(S.card.heading.title(), "area", values.title, { open: true });
+    const editor = buildField(S.card.heading.editor(), "area", values.editor);
+    const date = buildField(S.card.heading.date(), "area", values.date);
+    const thanks = buildField(S.card.heading.thanks(), "area", values.thanks, { fill: listId == null ? "" : deps.testersLine(listId) });
+    const first = buildField(S.card.heading.first(), "input", values.first);
+    cardFieldsEl.replaceChildren(title.node, editor.node, date.node, thanks.node, first.node);
+    for (const ta of cardFieldsEl.querySelectorAll("textarea")) fitTextarea(ta);
+    bodyReader = () => composeHeading(parts, {
+      title: title.read() || null, editor: editor.read(), date: date.read(), thanks: thanks.read(), first: first.read(),
+    });
+    markFieldsBaseline(source, bodyReader);
   }
 
   // ---- SI and troika themes ----
@@ -1093,8 +1135,8 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     themeAddSlot = (): void => redraw(withSlot(current(), ladder(draftKind())));
 
     for (const ta of box.querySelectorAll("textarea")) fitTextarea(ta);
-    themeReader = (): string => composeTheme(current());
-    markFieldsBaseline(source, themeReader);
+    bodyReader = (): string => composeTheme(current());
+    markFieldsBaseline(source, bodyReader);
   }
 
   // ---- versions ----
@@ -1140,7 +1182,7 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
   function selectVersion(i: number): void {
     versionIdx = i;
     cardFieldReaders = null;
-    themeReader = null;
+    bodyReader = null;
     appealReader = null;
     cardDescEl.value = versionDesc();
     setCardView(cardView || "fields");
@@ -1433,6 +1475,7 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
   async function openCard(card: BoardCard, opts: { returnTo?: CardReturn | null; fresh?: boolean } = {}): Promise<void> {
     stopReadTracking(); // tear down any timer/observer left over from a previous card
     freshCard = !!opts.fresh;
+    kindStub = "";
     versionIdx = 0;
     cardReturn = opts.returnTo || null;
     openCardId = card.id;
@@ -1654,6 +1697,13 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
   ui.move.open.addEventListener("click", () => { void openMoveDialog(); });
   ui.clone.addEventListener("click", () => { void cloneCard(); });
 
+  // newCardText is what an untouched new card holds once it is of this kind.
+  function newCardText(kind: string, listId: number): string {
+    if (holdsTheme(kind)) return stubFor(kind, state().defaultAuthor);
+    const thanks = kind === KIND.heading ? deps.testersLine(listId) : "";
+    return thanks && composeHeading([], { title: null, editor: null, date: null, thanks, first: null });
+  }
+
   // Change card kind after creation (edit mode only; create mode uses the same
   // selector but the value is applied on first save). Test cards never reach here
   // (their selector is hidden in openCard).
@@ -1665,9 +1715,12 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     const msg = cardMessageEl;
     try {
       await verbs.patch("patchCard", `/api/cards/${card.id}`, { kind });
+      captureDraft();
       card.kind = kind;
       deps.render();
-      setCardView(cardView || "text"); // re-eval tab availability (fields is question-only)
+      const untouched = isBlankStub(draft.desc, state().defaultAuthor) || draft.desc.trim() === kindStub;
+      if (freshCard && untouched) draft.desc = kindStub = newCardText(kind, card.listId);
+      selectVersion(versionIdx); // the tabs and the fields are the new kind's
       msg.textContent = S.card.kind.changed();
     } catch (err) { msg.textContent = errMsg(err); }
   });

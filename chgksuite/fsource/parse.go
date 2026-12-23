@@ -320,43 +320,50 @@ var reListDash = regexp.MustCompile(`(^|\n)- +`)
 
 func processList(e *rawElem) {
 	str, ok := e.Content.(string)
-	if !ok || !strings.Contains(str, "-") {
+	if !ok {
 		return
 	}
-	rawSp := strings.Split(str, "\n")
-	sp := make([]string, len(rawSp))
-	for i, x := range rawSp {
-		sp[i] = rew(x)
+	preamble, items := SplitList(str)
+	if items == nil {
+		e.Content = preamble
+		return
 	}
+	inner := make([]any, len(items))
+	for i, item := range items {
+		inner[i] = item
+	}
+	if preamble != "" {
+		e.Content = []any{preamble, inner}
+	} else {
+		e.Content = inner
+	}
+}
+
+// SplitList splits a field's text into its "- " items and the text before them.
+// A text with fewer than two such lines is no list: items is nil.
+func SplitList(text string) (preamble string, items []string) {
+	sp := strings.Split(text, "\n")
 	var markers []int
 	for i, x := range sp {
-		if strings.HasPrefix(x, "-") {
+		sp[i] = rew(x)
+		if strings.HasPrefix(sp[i], "-") {
 			markers = append(markers, i)
 		}
 	}
-	if len(markers) == 0 {
-		return
+	switch len(markers) {
+	case 0:
+		return text, nil
+	case 1:
+		return rew(reListDash.ReplaceAllString(text, "$1")), nil
 	}
-	preamble := strings.Join(sp[:markers[0]], "\n")
-	var inner []any
 	for num, index := range markers {
-		var chunk string
-		if num+1 == len(markers) {
-			chunk = strings.Join(sp[index:], "\n")
-		} else {
-			chunk = strings.Join(sp[index:markers[num+1]], "\n")
+		end := len(sp)
+		if num+1 < len(markers) {
+			end = markers[num+1]
 		}
-		// drop the leading "-" then trim
-		inner = append(inner, rew(dropRunes(chunk, 1)))
+		items = append(items, rew(dropRunes(strings.Join(sp[index:end], "\n"), 1)))
 	}
-	switch {
-	case len(inner) == 1:
-		e.Content = rew(reListDash.ReplaceAllString(str, "$1"))
-	case preamble != "":
-		e.Content = []any{preamble, inner}
-	default:
-		e.Content = inner
-	}
+	return strings.Join(sp[:markers[0]], "\n"), items
 }
 
 type rawElem struct {
