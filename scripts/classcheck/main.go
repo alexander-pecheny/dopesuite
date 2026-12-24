@@ -34,6 +34,7 @@ var stylesheets = []string{
 	"spliff/spliff/web/assets/static/styles.css",
 	"qy/qy/web/assets/static/styles.css",
 	"chgksuite/web/preview.css",
+	"dopecore/web/richtext.css",
 }
 
 var sourceRoots = []string{"dopeuikit", "dopecore", "dope", "xy", "spliff", "qy", "chgksuite/web"}

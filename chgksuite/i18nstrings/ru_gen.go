@@ -146,6 +146,35 @@ var RU = Strings{
 			Question: func(n string, question string) string { return fmt.Sprintf("Версия %s: %s", n, question) },
 		},
 	},
+	Richtext: RichtextStrings{
+		Atom: RichtextAtomStrings{
+			Comment:   func() string { return "Скрытый комментарий" },
+			Linebreak: func() string { return "↵ перенос строки" },
+			Pagebreak: func() string { return "разрыв страницы" },
+		},
+		Link: RichtextLinkStrings{
+			Label: func() string { return "ссылка" },
+			Text:  func() string { return "Текст" },
+			Title: func() string { return "Ссылка" },
+			Url:   func() string { return "Адрес" },
+		},
+		Mark: RichtextMarkStrings{
+			Bold:           func() string { return "Ж" },
+			BoldTitle:      func() string { return "Жирный (Ctrl+B)" },
+			Italic:         func() string { return "К" },
+			ItalicTitle:    func() string { return "Курсив (Ctrl+I)" },
+			Strike:         func() string { return "З" },
+			StrikeTitle:    func() string { return "Зачёркнутый" },
+			Underline:      func() string { return "Ч" },
+			UnderlineTitle: func() string { return "Подчёркнутый (Ctrl+U)" },
+		},
+		Screen: RichtextScreenStrings{
+			ForPrint:  func() string { return "Для ведущего" },
+			ForScreen: func() string { return "Для экрана" },
+			Label:     func() string { return "версия для экрана" },
+			Title:     func() string { return "Версия для экрана" },
+		},
+	},
 	Stats: StatsStrings{
 		Flags: StatsFlagsStrings{
 			NoResults: func(flag string) string {

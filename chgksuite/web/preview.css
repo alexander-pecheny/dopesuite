@@ -65,3 +65,6 @@
 /* a character the PDF has no font for: the browser draws it, the PDF would not */
 .pv-unprintable { background: var(--warn-bg); text-decoration: wavy underline var(--danger); cursor: help; }
 
+
+/* a hidden comment in the visual editor (ts/richtext4s.ts): no reader sees it */
+.rt-atom[data-atom="comment"] { color: var(--muted); }

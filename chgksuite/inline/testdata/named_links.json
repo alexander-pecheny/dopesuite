@@ -1,0 +1,7 @@
+[
+  {"in": "Редактор: (url Имя Фамилия|https://example.com/a_b).", "links": [["Имя Фамилия", "https://example.com/a_b"]], "plain": "Редактор: Имя Фамилия."},
+  {"in": "(url статья (вторая)|https://ru.wikipedia.org/wiki/A_(b)_c)", "links": [["статья (вторая)", "https://ru.wikipedia.org/wiki/A_(b)_c"]], "plain": "статья (вторая)"},
+  {"in": "(url а|б|https://a.ru) и (url в|http://b.ru)", "links": [["а|б", "https://a.ru"], ["в", "http://b.ru"]], "plain": "а|б и в"},
+  {"in": "(url скобка \\)|https://a.ru/x%29)", "links": [["скобка )", "https://a.ru/x%29"]], "plain": "скобка )"},
+  {"in": "(url а|example.com) (url |https://a.ru) (url а|https://) (url а|https://a.ru б) (urlа|https://a.ru) (url а", "links": [], "plain": "(url а|example.com) (url |https://a.ru) (url а|https://) (url а|https://a.ru б) (urlа|https://a.ru) (url а"}
+]

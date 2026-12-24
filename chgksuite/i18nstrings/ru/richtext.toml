@@ -1,0 +1,36 @@
+# The visual editor of 4s text (web/ts/richtext4s.ts): the buttons of its
+# toolbar and the popups of its pills.
+
+[mark]
+# One letter on a square button, drawn in the style it switches on.
+bold = "Ж"
+bold_title = "Жирный (Ctrl+B)"
+italic = "К"
+italic_title = "Курсив (Ctrl+I)"
+underline = "Ч"
+underline_title = "Подчёркнутый (Ctrl+U)"
+strike = "З"
+strike_title = "Зачёркнутый"
+
+[screen]
+# The button that makes a (screen …) of the selected text, and the two fields of
+# the pill's popup: what the host reads out and what the players see.
+label = "версия для экрана"
+title = "Версия для экрана"
+for_print = "Для ведущего"
+for_screen = "Для экрана"
+
+[link]
+# The button that makes a (url …) of the selected text, and the two fields of the
+# pill's popup. Only the fields about the package have it, not a question's.
+label = "ссылка"
+title = "Ссылка"
+text = "Текст"
+url = "Адрес"
+
+[atom]
+# The pill of a hidden comment, its popup's field, and the pills of the two
+# directives that hold nothing.
+comment = "Скрытый комментарий"
+linebreak = "↵ перенос строки"
+pagebreak = "разрыв страницы"

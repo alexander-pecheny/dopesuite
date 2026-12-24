@@ -11,6 +11,7 @@ type Strings struct {
 	Docs       DocsStrings
 	Fsource    FsourceStrings
 	Import     ImportStrings
+	Richtext   RichtextStrings
 	Stats      StatsStrings
 	Tg         TgStrings
 	Xyenvelope XyenvelopeStrings
@@ -176,6 +177,45 @@ type ImportVersionsStrings struct {
 	Head     func(n string) string
 	Label    func(n string) string
 	Question func(n string, question string) string
+}
+
+// RichtextStrings is the richtext Surface.
+type RichtextStrings struct {
+	Atom   RichtextAtomStrings
+	Link   RichtextLinkStrings
+	Mark   RichtextMarkStrings
+	Screen RichtextScreenStrings
+}
+
+type RichtextAtomStrings struct {
+	Comment   func() string
+	Linebreak func() string
+	Pagebreak func() string
+}
+
+type RichtextLinkStrings struct {
+	Label func() string
+	Text  func() string
+	Title func() string
+	Url   func() string
+}
+
+type RichtextMarkStrings struct {
+	Bold           func() string
+	BoldTitle      func() string
+	Italic         func() string
+	ItalicTitle    func() string
+	Strike         func() string
+	StrikeTitle    func() string
+	Underline      func() string
+	UnderlineTitle func() string
+}
+
+type RichtextScreenStrings struct {
+	ForPrint  func() string
+	ForScreen func() string
+	Label     func() string
+	Title     func() string
 }
 
 // StatsStrings is the stats Surface.
@@ -348,6 +388,44 @@ func (s Strings) Lookup(id string) (string, bool) {
 		return s.Docs.Print.MeasureZeroHeight(), true
 	case "docs.print.width_missing":
 		return s.Docs.Print.WidthMissing(), true
+	case "richtext.atom.comment":
+		return s.Richtext.Atom.Comment(), true
+	case "richtext.atom.linebreak":
+		return s.Richtext.Atom.Linebreak(), true
+	case "richtext.atom.pagebreak":
+		return s.Richtext.Atom.Pagebreak(), true
+	case "richtext.link.label":
+		return s.Richtext.Link.Label(), true
+	case "richtext.link.text":
+		return s.Richtext.Link.Text(), true
+	case "richtext.link.title":
+		return s.Richtext.Link.Title(), true
+	case "richtext.link.url":
+		return s.Richtext.Link.Url(), true
+	case "richtext.mark.bold":
+		return s.Richtext.Mark.Bold(), true
+	case "richtext.mark.bold_title":
+		return s.Richtext.Mark.BoldTitle(), true
+	case "richtext.mark.italic":
+		return s.Richtext.Mark.Italic(), true
+	case "richtext.mark.italic_title":
+		return s.Richtext.Mark.ItalicTitle(), true
+	case "richtext.mark.strike":
+		return s.Richtext.Mark.Strike(), true
+	case "richtext.mark.strike_title":
+		return s.Richtext.Mark.StrikeTitle(), true
+	case "richtext.mark.underline":
+		return s.Richtext.Mark.Underline(), true
+	case "richtext.mark.underline_title":
+		return s.Richtext.Mark.UnderlineTitle(), true
+	case "richtext.screen.for_print":
+		return s.Richtext.Screen.ForPrint(), true
+	case "richtext.screen.for_screen":
+		return s.Richtext.Screen.ForScreen(), true
+	case "richtext.screen.label":
+		return s.Richtext.Screen.Label(), true
+	case "richtext.screen.title":
+		return s.Richtext.Screen.Title(), true
 	case "stats.options.label":
 		return s.Stats.Options.Label(), true
 	case "stats.results.empty":
@@ -375,7 +453,7 @@ func (s Strings) Lookup(id string) (string, bool) {
 // Defines reports whether the Catalog holds the id at all, templated or not.
 func (Strings) Defines(id string) bool {
 	switch id {
-	case "boardsync.upload.default_caption", "chgk.author.default", "chgk.author.feminine", "chgk.author.feminine_plural", "chgk.author.plural", "chgk.copy.handout", "chgk.copy.image_handout_note", "chgk.copy.question", "chgk.copy.question_numbered", "chgk.copy.question_piece", "chgk.copy.question_unnumbered", "chgk.copy.question_whole", "chgk.copy.question_with_answer", "chgk.label.answer", "chgk.label.author", "chgk.label.comment", "chgk.label.date", "chgk.label.editor", "chgk.label.handout", "chgk.label.nezachet", "chgk.label.question", "chgk.label.source", "chgk.label.source_plural", "chgk.label.zachet", "chgk.preview.image_missing", "chgk.preview.unprintable", "chgkimport.error.no_4s", "chgkimport.error.no_questions", "chgkimport.error.too_big", "docs.docx.host_version", "docs.docx.screen_version", "docs.handout.bad_markup", "docs.handout.image_missing", "docs.handout.language_missing", "docs.handout.pack_multiple", "docs.handout.pack_no_grid", "docs.handout.pack_none", "docs.handout.preamble_setting", "docs.handout.rotate_image_missing", "docs.handout_list.by_number_lead", "docs.handout_list.by_tour_lead", "docs.handout_list.heading", "docs.handout_list.tour_none", "docs.handout_list.tour_numbers", "docs.image.font_missing", "docs.image.missing", "docs.labels.form", "docs.labels.handout_reminder", "docs.markdown.answer", "docs.markdown.author", "docs.markdown.comment", "docs.markdown.image_link", "docs.markdown.nezachet", "docs.markdown.question", "docs.markdown.source", "docs.markdown.zachet", "docs.pptx.question_caps", "docs.print.measure", "docs.print.measure_no_size", "docs.print.measure_zero_height", "docs.print.pdf", "docs.print.png", "docs.print.width_missing", "docs.typst.line_error", "docs.typst.line_not_pair", "fsource.theme.default_label", "fsource.theme.reserve_number", "import.versions.head", "import.versions.label", "import.versions.question", "stats.flags.no_results", "stats.options.label", "stats.question.line", "stats.question.takers", "stats.range.bad", "stats.rating.decode", "stats.rating.status", "stats.results.empty", "stats.table.disputed", "stats.table.header_missing", "stats.xlsx.no_sheets", "stats.xlsx.part_missing", "stats.xlsx.sheet_missing", "tg.verify.no_discussion", "tg.verify.not_admin", "tg.verify.not_found", "tg.verify.not_member", "tg.verify.of_channel", "tg.verify.of_chat", "tg.verify.what_channel", "tg.verify.what_chat", "xyenvelope.unlock.wrong_passphrase":
+	case "boardsync.upload.default_caption", "chgk.author.default", "chgk.author.feminine", "chgk.author.feminine_plural", "chgk.author.plural", "chgk.copy.handout", "chgk.copy.image_handout_note", "chgk.copy.question", "chgk.copy.question_numbered", "chgk.copy.question_piece", "chgk.copy.question_unnumbered", "chgk.copy.question_whole", "chgk.copy.question_with_answer", "chgk.label.answer", "chgk.label.author", "chgk.label.comment", "chgk.label.date", "chgk.label.editor", "chgk.label.handout", "chgk.label.nezachet", "chgk.label.question", "chgk.label.source", "chgk.label.source_plural", "chgk.label.zachet", "chgk.preview.image_missing", "chgk.preview.unprintable", "chgkimport.error.no_4s", "chgkimport.error.no_questions", "chgkimport.error.too_big", "docs.docx.host_version", "docs.docx.screen_version", "docs.handout.bad_markup", "docs.handout.image_missing", "docs.handout.language_missing", "docs.handout.pack_multiple", "docs.handout.pack_no_grid", "docs.handout.pack_none", "docs.handout.preamble_setting", "docs.handout.rotate_image_missing", "docs.handout_list.by_number_lead", "docs.handout_list.by_tour_lead", "docs.handout_list.heading", "docs.handout_list.tour_none", "docs.handout_list.tour_numbers", "docs.image.font_missing", "docs.image.missing", "docs.labels.form", "docs.labels.handout_reminder", "docs.markdown.answer", "docs.markdown.author", "docs.markdown.comment", "docs.markdown.image_link", "docs.markdown.nezachet", "docs.markdown.question", "docs.markdown.source", "docs.markdown.zachet", "docs.pptx.question_caps", "docs.print.measure", "docs.print.measure_no_size", "docs.print.measure_zero_height", "docs.print.pdf", "docs.print.png", "docs.print.width_missing", "docs.typst.line_error", "docs.typst.line_not_pair", "fsource.theme.default_label", "fsource.theme.reserve_number", "import.versions.head", "import.versions.label", "import.versions.question", "richtext.atom.comment", "richtext.atom.linebreak", "richtext.atom.pagebreak", "richtext.link.label", "richtext.link.text", "richtext.link.title", "richtext.link.url", "richtext.mark.bold", "richtext.mark.bold_title", "richtext.mark.italic", "richtext.mark.italic_title", "richtext.mark.strike", "richtext.mark.strike_title", "richtext.mark.underline", "richtext.mark.underline_title", "richtext.screen.for_print", "richtext.screen.for_screen", "richtext.screen.label", "richtext.screen.title", "stats.flags.no_results", "stats.options.label", "stats.question.line", "stats.question.takers", "stats.range.bad", "stats.rating.decode", "stats.rating.status", "stats.results.empty", "stats.table.disputed", "stats.table.header_missing", "stats.xlsx.no_sheets", "stats.xlsx.part_missing", "stats.xlsx.sheet_missing", "tg.verify.no_discussion", "tg.verify.not_admin", "tg.verify.not_found", "tg.verify.not_member", "tg.verify.of_channel", "tg.verify.of_chat", "tg.verify.what_channel", "tg.verify.what_chat", "xyenvelope.unlock.wrong_passphrase":
 		return true
 	}
 	return false

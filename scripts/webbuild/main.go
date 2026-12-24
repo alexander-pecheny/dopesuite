@@ -48,8 +48,14 @@ func xySources() []string {
 // "./chgk/<name>.js", built under dist/chgk/ the way the kit's are under
 // dist/kit/, and web/ts/chgk/<name>.d.ts is how tsc follows that URL. qy
 // bundles them.
-func chgkSources() []string {
-	files, err := os.ReadDir("chgksuite/web/ts")
+func chgkSources() []string { return tsSources("chgksuite/web/ts") }
+
+// coreSources are dopecore's browser modules (the rich text editor), which xy
+// takes the same way, from "./core/<name>.js".
+func coreSources() []string { return tsSources("dopecore/web/ts") }
+
+func tsSources(dir string) []string {
+	files, err := os.ReadDir(dir)
 	if err != nil {
 		fatal(err.Error())
 	}
@@ -57,7 +63,7 @@ func chgkSources() []string {
 	for _, f := range files {
 		name := f.Name()
 		if strings.HasSuffix(name, ".ts") && !strings.HasSuffix(name, ".d.ts") {
-			out = append(out, "chgksuite/web/ts/"+name)
+			out = append(out, dir+"/"+name)
 		}
 	}
 	return out
@@ -107,6 +113,7 @@ func xyPrecache() (urls []string, version string) {
 	addURL("/static/styles.css")
 	hashFile("dopeuikit/assets/core.css")
 	hashFile("chgksuite/web/preview.css")
+	hashFile("dopecore/web/richtext.css")
 	hashFile("xy/web/assets/static/styles.css")
 	for _, src := range xySources() {
 		name := strings.TrimSuffix(filepath.Base(src), ".ts")
@@ -115,6 +122,10 @@ func xyPrecache() (urls []string, version string) {
 	}
 	for _, src := range chgkSources() {
 		addURL("/static/dist/chgk/" + strings.TrimSuffix(filepath.Base(src), ".ts") + ".js")
+		hashFile(src)
+	}
+	for _, src := range coreSources() {
+		addURL("/static/dist/core/" + strings.TrimSuffix(filepath.Base(src), ".ts") + ".js")
 		hashFile(src)
 	}
 	addURL("/static/menu.js")
@@ -317,6 +328,11 @@ func targets() []target {
 					EntryPoints: chgkSources(),
 					Format:      api.FormatESModule,
 					Outdir:      "xy/web/assets/static/dist/chgk",
+				},
+				{
+					EntryPoints: coreSources(),
+					Format:      api.FormatESModule,
+					Outdir:      "xy/web/assets/static/dist/core",
 				},
 				xySWBuild(),
 			}

@@ -5,9 +5,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fakeNode, installDOM } from "./dom.js";
 
-const ids = ["cardOverlay", "cardDetailTitle", "cardKind", "cardLink", "cardCopy", "cardCopyMsg", "cardSave", "cardDelete", "cardClose", "cardMessage",
+const ids = ["cardOverlay", "cardDetailTitle", "cardKind", "cardLink", "cardCopy", "cardCopyMsg", "cardSave", "cardRevert", "cardDelete", "cardClose", "cardMessage",
   "cardAlias", "cardAddVersion", "cardAddSlot", "cardVersions", "cardInsStress", "cardTypo", "cardTo4s", "cardEditTools", "cardViewTabs", "cardViewText", "cardViewPreview",
-  "cardViewFields", "cardFields", "cardDesc", "cardDescLabel", "cardCopy4s", "cardPreviewScreen", "cardPreviewBody", "cardMissing", "cardClone", "cardMoveOpen", "contentUnreadDot", "commentsUnreadDot",
+  "cardViewFields", "cardFields", "cardFieldsMode", "cardDesc", "cardDescLabel", "cardCopy4s", "cardPreviewScreen", "cardPreviewBody", "cardMissing", "cardClone", "cardMoveOpen", "contentUnreadDot", "commentsUnreadDot",
   "timeline", "cardTabPreview", "cardTabFields", "cardTabText", "dirtyOverlay", "dirtyMessage", "dirtySave", "dirtyDiscard", "dirtyCancel",
   "moveBoard", "moveList", "movePos", "moveBtn", "cardMoveMessage", "previewOverlay", "previewBody"];
 let p;
@@ -33,9 +33,9 @@ function ui() {
   const detail = fakeNode("div", { className: "card-detail" });
   return {
     overlay: n("cardOverlay"), detail, title: n("cardDetailTitle"), kind: n("cardKind"), link: n("cardLink"), copy: n("cardCopy"), copyMsg: n("cardCopyMsg"),
-    save: n("cardSave"), del: n("cardDelete"), close: n("cardClose"), message: n("cardMessage"), alias: n("cardAlias"), addVersion: n("cardAddVersion"), addSlot: n("cardAddSlot"),
+    save: n("cardSave"), revert: n("cardRevert"), del: n("cardDelete"), close: n("cardClose"), message: n("cardMessage"), alias: n("cardAlias"), addVersion: n("cardAddVersion"), addSlot: n("cardAddSlot"),
     versions: n("cardVersions"), insStress: n("cardInsStress"), typo: n("cardTypo"), to4s: n("cardTo4s"), editTools: n("cardEditTools"), viewTabs: n("cardViewTabs"),
-    viewText: n("cardViewText"), viewPreview: n("cardViewPreview"), viewFields: n("cardViewFields"), fields: n("cardFields"), desc: n("cardDesc"), descLabel: n("cardDescLabel"), copy4s: n("cardCopy4s"),
+    viewText: n("cardViewText"), viewPreview: n("cardViewPreview"), viewFields: n("cardViewFields"), fields: n("cardFields"), fieldsMode: n("cardFieldsMode"), desc: n("cardDesc"), descLabel: n("cardDescLabel"), copy4s: n("cardCopy4s"),
     previewScreen: n("cardPreviewScreen"), previewBody: n("cardPreviewBody"), missing: n("cardMissing"), clone: n("cardClone"), contentUnreadDot: n("contentUnreadDot"), commentsUnreadDot: n("commentsUnreadDot"),
     timeline: n("timeline"), tabs: { preview: n("cardTabPreview"), fields: n("cardTabFields"), text: n("cardTabText") },
     dirty: { overlay: n("dirtyOverlay"), message: n("dirtyMessage"), save: n("dirtySave"), discard: n("dirtyDiscard"), cancel: n("dirtyCancel") },
@@ -91,6 +91,23 @@ test("a card opens on version 1 with Сохранить off; the draft turns it 
   assert.equal(p.node("cardSave").disabled, false, "a changed draft can be saved");
   p.node("cardTabPreview").fire("click");
   assert.equal(p.node("cardSave").hidden, false, "a dirty draft keeps the button visible on Просмотр");
+  cd.closeCard();
+  await new Promise((r) => setTimeout(r, 0));
+});
+
+test("Отмена puts the saved text back and stays on the tab", async () => {
+  const { cd, card } = setup();
+  await cd.openCard(card);
+  p.node("cardTabText").fire("click");
+  assert.equal(p.node("cardRevert").hidden, true, "nothing to discard yet");
+  p.node("cardDesc").value = "? Другая?\n! Два";
+  p.node("cardDesc").fire("input");
+  assert.equal(p.node("cardRevert").hidden, false);
+  p.node("cardRevert").fire("click");
+  assert.equal(p.node("cardDesc").value, "? Первая?\n! Раз");
+  assert.equal(p.node("cardViewText").hidden, false);
+  assert.equal(p.node("cardSave").disabled, true);
+  assert.equal(p.node("cardRevert").hidden, true);
   cd.closeCard();
   await new Promise((r) => setTimeout(r, 0));
 });

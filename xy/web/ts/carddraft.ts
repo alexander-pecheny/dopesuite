@@ -51,6 +51,7 @@ export interface CardDraft {
   contentDirty(isNew: boolean): boolean;
   aliasDirty(current: string | null): boolean;
   commitContent(desc: string, meta: string | null): void;
+  revertContent(): void;
   commitAlias(alias: string | null): void;
   normalizedMeta(): string | null;
 }
@@ -75,6 +76,7 @@ export function create(): CardDraft {
     },
     aliasDirty(current) { return aliasDirty(current, st.savedAlias); },
     commitContent(desc, meta) { st.savedDesc = desc; st.savedMeta = meta; },
+    revertContent() { st.desc = st.savedDesc; st.meta = st.savedMeta; },
     commitAlias(alias) { st.savedAlias = alias; },
     normalizedMeta() { return normalizeMeta(st.meta); },
   };

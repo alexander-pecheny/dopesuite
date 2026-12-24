@@ -115,6 +115,7 @@ type exporter struct {
 	// font the export was not given. Anything else degrades to a placeholder.
 	err    error
 	opts   Options
+	links  bool // the element being written may hold named links
 	cfg    Config
 	device Device
 	labels i18n.Labels
@@ -168,6 +169,7 @@ func (e *exporter) generate(doc fsource.Doc) string {
 
 	reminders := inline.HandoutReminders(doc, e.opts.FollowingQuestion)
 	for _, el := range doc {
+		e.links = fsource.IsMetadata(el.Type)
 		switch el.Type {
 		case "filebreak":
 			// Without --split_files a file break is a page break.
@@ -428,7 +430,7 @@ func (e *exporter) addValue(p *para, v any, nbsp bool) {
 
 // addRuns tokenizes inline 4s markup and appends one content expression per token.
 func (e *exporter) addRuns(p *para, text string, nbsp bool) {
-	for _, r := range inline.Parse4sElem(text) {
+	for _, r := range inline.Parse(text, e.links) {
 		switch r.Kind {
 		case "linebreak":
 			p.addBreak()
@@ -439,7 +441,7 @@ func (e *exporter) addRuns(p *para, text string, nbsp bool) {
 		case "screen":
 			p.addContent(r.ForPrint, "", e.opts.NoBreak, nbsp)
 		case "hyperlink":
-			p.addLink(r.Text)
+			p.addLink(r)
 		default:
 			p.addContent(r.Text, r.Kind, e.opts.NoBreak, nbsp)
 		}

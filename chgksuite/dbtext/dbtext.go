@@ -130,11 +130,13 @@ type exporter struct {
 	host   imghost.Host
 	opts   Options
 	qcount int
+	links  bool // the element being written may hold named links
 }
 
 // element is base_format_element: everything the base has a header for, and
 // nothing else.
 func (e *exporter) element(p fsource.Pair) (string, error) {
+	e.links = fsource.IsMetadata(p.Type)
 	if q, ok := p.Content.(*fsource.Question); ok && p.Type == "Question" {
 		return e.question(q)
 	}
@@ -146,7 +148,7 @@ func (e *exporter) element(p fsource.Pair) (string, error) {
 		return header + ":\n" + v + "\n\n", nil
 	}
 	if p.Type == "date" {
-		s := text(p.Content)
+		s := inline.UnwrapLinks(text(p.Content))
 		if sep := reDateSep.FindString(s); sep != "" {
 			parts := strings.Split(s, sep)
 			return "Дата:\n" + wrapDate(parts[0]) + " - " + wrapDate(parts[len(parts)-1]) + "\n\n", nil
@@ -243,10 +245,13 @@ func (e *exporter) layout(v any) (string, error) {
 // is the same three its reader strips.
 func (e *exporter) format(s string) (string, error) {
 	var b strings.Builder
-	for _, r := range inline.Parse4sElem(s) {
+	for _, r := range inline.Parse(s, e.links) {
 		switch r.Kind {
 		case "", "hyperlink":
 			b.WriteString(strings.ReplaceAll(r.Text, "\n", "\n   "))
+			if r.Href != "" {
+				b.WriteString(" (" + r.Href + ")")
+			}
 		case "italic":
 			b.WriteString(r.Text)
 		case "screen":

@@ -365,7 +365,6 @@ var RU = Strings{
 			},
 			SeenAdd:         func() string { return "Видели вне тестов…" },
 			SeenByHandTitle: func(names string) string { return fmt.Sprintf("Видели вне тестов: %s", names) },
-			StressLabel:     func() string { return "◌́ ударение" },
 			StressTitle: func() string {
 				return "Вставить знак ударения (ставится на гласную слева от курсора)"
 			},
@@ -375,7 +374,6 @@ var RU = Strings{
 			TestLead:   func(n string) string { return fmt.Sprintf("Тест %s: ", n) },
 			TestMid:    func() string { return " — " },
 			To4sTitle:  func() string { return "Разобрать простой текст вопроса в формат 4s" },
-			TypoLabel:  func() string { return "типограф" },
 			TypoTitle: func() string {
 				return "Типографика: кавычки-ёлочки, тире, неразрывные пробелы и дефисы, раскодирование ссылок"
 			},
@@ -1392,6 +1390,10 @@ var RU = Strings{
 			Close:     func() string { return "Закрыть" },
 			DescLabel: func() string { return "Описание" },
 			TabText:   func() string { return "Формат 4s" },
+		},
+		Visual: CardVisualStrings{
+			Off: func() string { return "plain" },
+			On:  func() string { return "wysiwyg" },
 		},
 	},
 	Chgk: ChgkStrings{

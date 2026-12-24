@@ -22,6 +22,8 @@ import { missingFields, missingTitle } from "./missingfields.js";
 import type { BoardSettings } from "./boardsettings.js";
 import { blankTheme, composeTheme, isFilled, splitTheme, swapSlots, withSlot, type Theme } from "./chgk/themes.js";
 import { xyTypo } from "./typo.js";
+import { watchFocus } from "./core/richtext.js";
+import { createVisualFields } from "./visualfields.js";
 import { parseSession, serializeSession } from "./sessions.js";
 import { normalizeAlias, xyCardDraft } from "./carddraft.js";
 import { xyRank } from "./rank.js";
@@ -181,7 +183,8 @@ export interface CardDetailUI {
   descLabel: HTMLElement;
   editTools: HTMLElement;
   fields: HTMLElement;
-  insStress: HTMLElement;
+  fieldsMode: HTMLElement;
+  insStress: HTMLButtonElement;
   kind: HTMLSelectElement;
   link: HTMLElement;
   message: HTMLElement;
@@ -189,6 +192,7 @@ export interface CardDetailUI {
   previewBody: HTMLElement;
   previewScreen: HTMLInputElement;
   missing: HTMLElement;
+  revert: HTMLElement;
   save: HTMLButtonElement;
   timeline: HTMLElement;
   title: HTMLElement;
@@ -592,6 +596,7 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     const btn = cardSaveBtn;
     const dirty = draft.contentDirty(false);
     btn.disabled = !dirty;
+    ui.revert.hidden = !dirty;
     // The preview view is read-only, so nothing can be dirty there; the button hides.
     btn.hidden = cardView === "preview" && !dirty;
     // A stale saved message next to a re-enabled button reads as a lie.
@@ -627,6 +632,7 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     ui.addSlot.hidden = view !== "fields" || !isTheme();
     renderVersionTabs();
     ui.typo.hidden = false;
+    visual.showTools(view === "fields" && !isAppeal(), isHeading());
     ui.to4s.hidden = view !== "text" || !numbered(draftKind()) || isTheme();
     ui.descLabel.textContent = S.card.view.descLabel();
     if (view === "text") {
@@ -653,7 +659,7 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
 
   // buildField is the generic absent/present field control: a "+ label" pill when
   // absent, a labelled input with a "×" (back to absent) when present.
-  function buildField(label: string, kind: "area" | "input", initial: string | null | undefined, opts: { muted?: boolean; open?: boolean; rows?: number; suggest?: string[]; images?: boolean; fill?: string } = {}): FieldReader<string | null> {
+  function buildField(label: string, kind: "area" | "input", initial: string | null | undefined, opts: { muted?: boolean; open?: boolean; rows?: number; suggest?: string[]; images?: boolean; fill?: string; meta?: boolean } = {}): FieldReader<string | null> {
     const wrap = el("div", { class: "fld" + (opts.muted ? " fld-muted" : "") });
     const addBtn = el("button", { class: "fld-add", type: "button", text: S.card.field.add(label), title: S.card.field.addTitle() });
     const rmBtn = el("button", { class: "fld-rm", type: "button", text: "×", title: S.card.field.removeTitle() });
@@ -667,6 +673,7 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     if (kind === "area") autoGrow(input as HTMLTextAreaElement);
     let present = initial !== null && initial !== undefined;
     if (present) input.value = initial as string;
+    if (kind === "area" && !opts.muted) visual.attach(input as HTMLTextAreaElement, label, opts.meta);
     if (opts.images && kind === "area") body.append(imageInsert(input as HTMLTextAreaElement));
     // opts.open pre-expands an absent field (new cards open the question and
     // answer fields ready to type). Left untouched it still reads as absent, so
@@ -674,7 +681,7 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     const autoOpened = !present && !!opts.open;
     if (autoOpened) present = true;
     const sync = (): void => { addBtn.hidden = present; head.hidden = !present; body.hidden = !present; wrap.classList.toggle("fld-present", present); if (present && kind === "area") fitTextarea(input as HTMLTextAreaElement); };
-    addBtn.addEventListener("click", () => { present = true; input.value ||= opts.fill ?? ""; sync(); input.focus(); });
+    addBtn.addEventListener("click", () => { present = true; input.value ||= opts.fill ?? ""; sync(); if (kind === "area") visual.focus(input as HTMLTextAreaElement); else input.focus(); });
     rmBtn.addEventListener("click", () => { present = false; sync(); });
     // The tab shows only while its field holds the caret (or the pointer), so
     // pressing it must not take the focus away and hide it before the click.
@@ -687,6 +694,19 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     sync();
     return { node: wrap, read: () => (present ? (autoOpened && input.value === "" ? null : input.value) : null) };
   }
+
+  const visual = createVisualFields({
+    mode: ui.fieldsMode,
+    drawImage: (name) => {
+      const box = el("span", {}, name);
+      const c = openCardCard();
+      if (c) void deps.attachments.resolveImages([c], new Set([name])).then((urls) => {
+        const url = urls.get(name);
+        if (url) box.replaceChildren(el("img", { src: url, alt: name, title: name }));
+      });
+      return box;
+    },
+  });
 
   // imagePicker chooses a picture among the open card's images, or uploads one
   // and chooses it in the same gesture, and shows what was chosen. The handout,
@@ -762,6 +782,7 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     input.addEventListener("input", refresh);
     // A picture is a word of the text: it gets a space on each side it touches one.
     const insert = (name: string): void => {
+      if (visual.insertImage(input, name)) return;
       const at = input.selectionStart ?? input.value.length, end = input.selectionEnd ?? at;
       const pad = (ch: string | undefined): string => (ch && !/\s/.test(ch) ? " " : "");
       insertAtCaret(input, `${pad(input.value[at - 1])}(img ${name})${pad(input.value[end])}`);
@@ -793,13 +814,15 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     autoGrow(ta);
     const picker = imagePicker(initial && initial.kind === "image" ? initial.name || "" : "");
     const imgRow = picker.node;
-    const body = el("div", { class: "fld-body" }, toggle, ta, imgRow);
+    const textBox = el("div", {}, ta);
+    const body = el("div", { class: "fld-body" }, toggle, textBox, imgRow);
+    visual.attach(ta, S.card.field.handout());
     let mode: "text" | "image" = initial && initial.kind === "image" ? "image" : "text";
     if (initial && initial.kind === "text") ta.value = initial.text || "";
     const syncMode = (): void => {
       modeText.classList.toggle("active", mode === "text");
       modeImg.classList.toggle("active", mode === "image");
-      ta.hidden = mode !== "text";
+      textBox.hidden = mode !== "text";
       imgRow.hidden = mode !== "image";
       if (mode === "text" && present) fitTextarea(ta);
     };
@@ -1059,10 +1082,10 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     const { parts, values } = splitHeading(source);
     const listId = openCardCard()?.listId;
     cardFieldReaders = null;
-    const title = buildField(S.card.heading.title(), "area", values.title, { open: true });
-    const editor = buildField(S.card.heading.editor(), "area", values.editor);
-    const date = buildField(S.card.heading.date(), "area", values.date);
-    const thanks = buildField(S.card.heading.thanks(), "area", values.thanks, { fill: listId == null ? "" : deps.testersLine(listId) });
+    const title = buildField(S.card.heading.title(), "area", values.title, { open: true, meta: true });
+    const editor = buildField(S.card.heading.editor(), "area", values.editor, { meta: true });
+    const date = buildField(S.card.heading.date(), "area", values.date, { meta: true });
+    const thanks = buildField(S.card.heading.thanks(), "area", values.thanks, { meta: true, fill: listId == null ? "" : deps.testersLine(listId) });
     const first = buildField(S.card.heading.first(), "input", values.first);
     cardFieldsEl.replaceChildren(title.node, editor.node, date.node, thanks.node, first.node);
     for (const ta of cardFieldsEl.querySelectorAll("textarea")) fitTextarea(ta);
@@ -1281,32 +1304,42 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
   for (const node of [ui.insStress, ui.typo, ui.to4s]) {
     node.addEventListener("mousedown", (e) => e.preventDefault());
   }
-  // Still remember the last field the caret was in: the card may have just
-  // opened with nothing focused. The fields view rebuilds its inputs on every view
-  // switch, hence the isConnected check when using it.
-  let lastEditField: HTMLTextAreaElement | HTMLInputElement | null = null;
+  // The stress tool needs a caret, so it is off while no field has the focus. The
+  // field is remembered for a press from the keyboard, which takes the focus away.
+  let lastEditField: HTMLElement | null = null;
   for (const panel of [ui.viewFields, ui.viewText]) {
     panel.addEventListener("focusin", (e) => {
       const t = e.target;
-      if (t instanceof HTMLElement && t.matches("textarea, input[type=text]")) lastEditField = t as HTMLTextAreaElement | HTMLInputElement;
+      if (t instanceof HTMLElement && t.matches("textarea, input[type=text], .rt-text")) lastEditField = t;
     });
   }
 
-  // editField is the field the stress tool writes into: the last one edited, or — when the
-  // card was just opened and nothing has been focused yet — the raw editor.
-  function editField(): HTMLTextAreaElement | HTMLInputElement | null {
-    if (lastEditField && lastEditField.isConnected && lastEditField.offsetParent) return lastEditField;
-    return cardView === "text" ? cardDescEl : null;
+  // editField is the field the stress tool writes into.
+  function editField(): HTMLElement | null {
+    const at = document.activeElement;
+    return lastEditField?.isConnected && (at === lastEditField || at === ui.insStress) ? lastEditField : null;
   }
+  const syncStress = (): void => { ui.insStress.disabled = !editField(); };
+  watchFocus(syncStress);
+  // The wheel beside the card scrolls the card.
+  ui.overlay.addEventListener("wheel", (e) => {
+    if (e.target === ui.overlay && !e.ctrlKey) ui.overlay.firstElementChild?.scrollBy({ top: e.deltaY });
+  }, { passive: true });
+  // The on-screen keyboard covers the page without resizing it.
+  const seen = window.visualViewport;
+  for (const type of ["resize", "scroll"]) seen?.addEventListener(type, () => {
+    ui.overlay.style.setProperty("--keyboard", `${Math.max(0, Math.round(innerHeight - seen.height - seen.offsetTop))}px`);
+  });
+  syncStress();
 
   // insertAtCaret types text at the field's caret (replacing its selection). It goes
   // through execCommand because that is the only way to edit a field without
   // throwing away the browser's undo stack — a hand-spliced .value makes Ctrl-Z drop
   // everything typed before it. It also fires `input`, which is what regrows an
   // autoGrow textarea; the fallback has to do that itself.
-  function insertAtCaret(field: HTMLTextAreaElement | HTMLInputElement, text: string): void {
+  function insertAtCaret(field: HTMLElement, text: string): void {
     field.focus();
-    if (document.execCommand("insertText", false, text)) return;
+    if (document.execCommand("insertText", false, text) || !(field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement)) return;
     const s = field.selectionStart ?? 0, e = field.selectionEnd ?? 0;
     field.setRangeText(text, s, e, "end");
     field.dispatchEvent(new Event("input", { bubbles: true }));
@@ -1984,6 +2017,10 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
   cardOverlay.addEventListener("pointerdown", (e) => { if (e.target === cardOverlay) closeCard(); });
 
   cardSaveBtn.addEventListener("click", () => { void saveCard(); });
+  ui.revert.addEventListener("click", () => {
+    draft.revertContent();
+    selectVersion(Math.min(versionIdx, versionCount() - 1));
+  });
   ui.addSlot.addEventListener("click", () => themeAddSlot?.());
 
   // saveCard persists the open card's 4s content, reporting whether the write

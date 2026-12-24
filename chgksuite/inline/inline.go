@@ -22,13 +22,14 @@ import (
 
 // run is one inline element of 4s markup (port of chgksuite _parse_4s_elem /
 // xy chgk.js parse4sElem). Kind is "" for plain text, or one of italic/bold/
-// underline/italicbold/boldunderline/italicboldunderline/strike/sc/img/screen/
+// underline/italicbold/boldunderline/italicunderline/italicboldunderline/strike/sc/img/screen/
 // linebreak/pagebreak/hyperlink/hidden-comment.
 type Run struct {
 	Kind      string
 	Text      string
 	ForPrint  string // screen runs only
 	ForScreen string // screen runs only
+	Href      string // a named link's address; Text is then what it shows
 }
 
 const (
@@ -85,6 +86,8 @@ const (
 	underlineMarks     = 3
 	italicBoldMarks    = 4
 	boldUnderlineMarks = 5
+	// Six and more are all three styles, except seven, which the Python tool never had.
+	italicUnderlineMarks = 7
 )
 
 // startsHiddenComment: the keyword must end the bracket or be followed by space,
@@ -268,6 +271,8 @@ func tokenize(s string) []Run {
 				p.Kind = "italicbold"
 			case j == boldUnderlineMarks:
 				p.Kind = "boldunderline"
+			case j == italicUnderlineMarks:
+				p.Kind = "italicunderline"
 			default:
 				p.Kind = "italicboldunderline"
 			}
@@ -389,7 +394,7 @@ func scanDirectives(r []rune) (topart []int, hidden [][2]int) {
 			nxt := findNextUnescaped(r, i, length)
 			if nxt != -1 {
 				topart = append(topart, nxt+length)
-				i = nxt + length + 1
+				i = nxt + length // the next run may start right here: _a___b__
 				continue
 			}
 		}

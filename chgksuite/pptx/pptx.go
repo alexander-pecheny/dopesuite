@@ -109,6 +109,7 @@ type exporter struct {
 	images map[string][]byte
 	faces  *fontFaces
 	labels i18n.Labels
+	links  bool // the slide being written is metadata and may hold named links
 
 	titleLayout, blankLayout    string
 	questionLayout              string
@@ -381,10 +382,9 @@ func (e *exporter) addHyperlinkRuns(s *slidePart, p *paragraph, text, url string
 		e.addRuns(p, text, "")
 		return
 	}
-	quoted := inline.LinkTarget(url)
-	relID := s.addRel(relHyperlink, quoted, true)
+	relID := s.addRel(relHyperlink, url, true)
 	for _, r := range e.addRuns(p, text, "") {
-		r.hyperlink, r.hyperlinkRelID = quoted, relID
+		r.hyperlink, r.hyperlinkRelID = url, relID
 		r.underline, r.underlineSet = true, true
 		r.color = hyperlinkColor
 	}
@@ -435,14 +435,14 @@ func (e *exporter) formatString(str string, p *paragraph, t *textbox, s *slidePa
 		}
 		return text
 	}
-	for _, r := range inline.Parse4sElem(inline.BacktickReplace(str)) {
+	for _, r := range inline.Parse(inline.BacktickReplace(str), e.links) {
 		switch r.Kind {
 		case "screen":
 			e.addRuns(p, sp(r.ForScreen), "")
 		case "linebreak":
 			e.addRun(p, "\n")
 		case "hyperlink":
-			e.addHyperlinkRuns(s, p, r.Text, r.Text)
+			e.addHyperlinkRuns(s, p, r.Text, r.Target())
 		case "img":
 			if img, ok := e.parseImage(r.Text); ok && img.inline {
 				e.addInlineImage(p, s, img, r.Text)

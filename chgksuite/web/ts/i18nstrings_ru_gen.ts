@@ -121,6 +121,35 @@ export const RU: Strings = {
       question: (n: string, question: string) => `Версия ${n}: ${question}`,
     },
   },
+  richtext: {
+    atom: {
+      comment: () => "Скрытый комментарий",
+      linebreak: () => "↵ перенос строки",
+      pagebreak: () => "разрыв страницы",
+    },
+    link: {
+      label: () => "ссылка",
+      text: () => "Текст",
+      title: () => "Ссылка",
+      url: () => "Адрес",
+    },
+    mark: {
+      bold: () => "Ж",
+      boldTitle: () => "Жирный (Ctrl+B)",
+      italic: () => "К",
+      italicTitle: () => "Курсив (Ctrl+I)",
+      strike: () => "З",
+      strikeTitle: () => "Зачёркнутый",
+      underline: () => "Ч",
+      underlineTitle: () => "Подчёркнутый (Ctrl+U)",
+    },
+    screen: {
+      forPrint: () => "Для ведущего",
+      forScreen: () => "Для экрана",
+      label: () => "версия для экрана",
+      title: () => "Версия для экрана",
+    },
+  },
   stats: {
     flags: {
       noResults: (flag: string) => `флаг «${flag}»: в результатах нет ни одной команды с ним`,

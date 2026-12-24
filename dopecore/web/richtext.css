@@ -1,0 +1,68 @@
+/* The rich text editor (web/ts/richtext.ts). The box takes its field look from
+   the class its app passes; here is only what the editor itself draws. */
+.rt { position: relative; }
+.rt-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.rt-text:focus { outline: none; }
+.rt-toolbar { display: inline-flex; flex-wrap: wrap; gap: var(--space-1); }
+.rt-toolbar [aria-pressed="true"] { background: var(--action-ghost-hover-bg); color: var(--text-strong); }
+
+.rt-icon {
+  display: block;
+  width: 1.4em;
+  height: 1.4em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rt-atom {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, currentColor 14%, transparent);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  cursor: default;
+}
+.rt-atom img { max-width: 100%; max-height: 8em; vertical-align: middle; }
+.rt-open {
+  margin-right: calc(-1 * var(--space-1));
+  position: relative;
+  color: var(--muted);
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: var(--cursor-action);
+}
+.rt-open::before {
+  /* text, so that the chevron never wraps away from the last word */
+  content: "\a0\a0\a0\a0\a0";
+}
+.rt-open::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0.35em;
+  height: 0.35em;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translate(-50%, -70%) rotate(45deg);
+}
+.rt-open:hover { color: var(--text); }
+
+.rt-popup {
+  position: absolute;
+  z-index: var(--z-dropdown);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: min(20rem, 100%);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-popover);
+}
+.rt-field-label { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-sm); color: var(--muted); }
+.rt-field { field-sizing: content; resize: none; }
+.rt-field[aria-invalid="true"] { border-color: var(--red); }

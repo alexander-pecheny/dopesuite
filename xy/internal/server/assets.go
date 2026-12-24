@@ -8,6 +8,7 @@ import (
 	kit "code.pecheny.me/pecheny/dopesuite/dopeuikit/kit"
 
 	chgkweb "code.pecheny.me/pecheny/dopesuite/chgksuite/web"
+	coreweb "code.pecheny.me/pecheny/dopesuite/dopecore/web"
 
 	"code.pecheny.me/pecheny/dopesuite/dopecore/webassets"
 
@@ -19,13 +20,16 @@ import (
 // newAssets resolves xy's asset source (live disk in dev, else the embedded FS)
 // with the kit's files wired in, and the page set that compiles ui/*.dopeui.
 func newAssets() (*webassets.Assets, *kit.PageSet) {
-	a := kit.AssetsWithLayers(assets.FS, chgkLayers, ".", "web/assets")
+	a := kit.AssetsWithLayers(assets.FS, sharedLayers, ".", "web/assets")
 	return a, kit.NewPageSet(a.Source, a.NoCache, ui.Compile).Provide("ui/login.dopeui", kit.LoginPage(xystrings.Default.Auth.Page.Title(), "/"))
 }
 
-// chgkLayers is chgksuite's question renderer stylesheet, which the pages that
-// draw questions with it need.
-var chgkLayers = []webassets.Layer{{Bytes: chgkweb.PreviewCSS, DiskPath: chgkweb.PreviewCSSDiskPath}}
+// sharedLayers are the stylesheets of chgksuite's question renderer and of
+// dopecore's rich text editor.
+var sharedLayers = []webassets.Layer{
+	{Bytes: chgkweb.PreviewCSS, DiskPath: chgkweb.PreviewCSSDiskPath},
+	{Bytes: coreweb.RichTextCSS, DiskPath: coreweb.RichTextCSSDiskPath},
+}
 
 // pagePaths are the ui/*.dopeui sources servePage compiles; warmed up front in
 // embed mode so a broken page fails at startup rather than on a request.

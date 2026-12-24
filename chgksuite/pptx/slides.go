@@ -110,7 +110,7 @@ func (e *exporter) processBuffer(buffer fsource.Doc) error {
 	}
 	date := firstOfType(headingBlock, "date")
 	if title != nil && !e.cfg.skipGeneratedTitle() {
-		e.titleSlide(textForGrid(title.Content), date)
+		e.titleSlide(inline.UnwrapLinks(textForGrid(title.Content)), date)
 	}
 	e.processBlock(editorBlock)
 	if len(sectionBlock) > 0 {
@@ -147,7 +147,7 @@ func (e *exporter) titleSlide(title string, date *fsource.Pair) {
 		p.size = e.cfg.fontSize("default_size", defaultFontPt)
 		e.setLineSpacing(p, p.size, "default")
 		p.runs = append(p.runs, &run{
-			text: textForGrid(date.Content), size: p.size, sizeSet: true,
+			text: inline.UnwrapLinks(textForGrid(date.Content)), size: p.size, sizeSet: true,
 			fontName: e.cfg.headingFontName(),
 		})
 	}
@@ -208,6 +208,8 @@ func (e *exporter) processBlock(block fsource.Doc) {
 	if section == nil && editor == nil && len(meta) == 0 {
 		return
 	}
+	e.links = true
+	defer func() { e.links = false }()
 	s := e.pkg.addSlide(e.blankLayout)
 	box := e.textboxAt(s)
 	e.applyVerticalAlignment(box)
@@ -215,14 +217,15 @@ func (e *exporter) processBlock(block fsource.Doc) {
 
 	addBreak := false
 	if section != nil {
+		title := inline.UnwrapLinks(textForGrid(e.text(section.Content)))
 		if mode := e.cfg.str("tour_as_question_number", ""); mode != "" {
-			txt := textForGrid(e.text(section.Content))
+			txt := title
 			if mode == "caps" {
 				txt = strings.ToUpper(txt)
 			}
 			e.setQuestionNumber(s, txt)
 		} else {
-			r := e.addRun(p, inline.ReplaceNoBreak(textForGrid(e.text(section.Content)), e.opts.NoBreak))
+			r := e.addRun(p, inline.ReplaceNoBreak(title, e.opts.NoBreak))
 			if f := e.cfg.headingFontName(); f != "" {
 				r.fontName = f
 			}

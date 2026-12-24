@@ -28,11 +28,14 @@ export function fillPreviewImages(root: ParentNode, imgMap: Map<string, string>)
 // fieldOpts returns the render options for a field given the screen-mode toggle.
 // Meta/headings are never screen-transformed. `nbsp` (non-breaking spaces/
 // hyphens) applies everywhere except sources and handouts, like docx.
-export interface RichOpts { accents?: boolean; brackets?: boolean; nbsp?: boolean }
+// links reads named links, which only metadata may hold.
+export interface RichOpts { accents?: boolean; brackets?: boolean; nbsp?: boolean; links?: boolean }
+const META_OPTS: RichOpts = { nbsp: true, links: true };
 function fieldOpts(field: string, screen: boolean): RichOpts {
   const nbsp = field !== "source" && field !== "handout";
-  if (!screen) return { accents: false, brackets: false, nbsp };
-  return { accents: true, brackets: !chgk4s.fieldKeepsBrackets(field), nbsp };
+  const links = field === "editor" || field === "date";
+  if (!screen) return { accents: false, brackets: false, nbsp, links };
+  return { accents: true, brackets: !chgk4s.fieldKeepsBrackets(field), nbsp, links };
 }
 
 // renderRich turns a 4s text element into DOM, mirroring the docx render: inline
@@ -48,7 +51,7 @@ export function renderRich(text: string, imgMap: Map<string, string>, opts: Rich
   // An image renders as a block, so it already ends its line; under pre-wrap the
   // source's own newline right after "(img …)" would add a second, empty one.
   let afterImg = false;
-  for (let [type, val] of chgk4s.renderRuns(text, opts)) {
+  for (let [type, val, href] of chgk4s.renderRuns(text, opts)) {
     if (afterImg) {
       afterImg = false;
       if (!type && typeof val === "string" && val.startsWith("\n")) val = val.slice(1);
@@ -69,7 +72,7 @@ export function renderRich(text: string, imgMap: Map<string, string>, opts: Rich
       continue;
     }
     if (type === "hyperlink") {
-      frag.append(el("a", { class: "pv-link", href: chgk4s.linkHref(val as string), target: "_blank", rel: "noopener noreferrer", text: chgk4s.percentDecode(val as string) }));
+      frag.append(el("a", { class: "pv-link", href: href ?? chgk4s.linkHref(val as string), target: "_blank", rel: "noopener noreferrer", text: href ? val as string : chgk4s.percentDecode(val as string) }));
       continue;
     }
     if (!type) { frag.append(markUnprintable(nb(val as string))); continue; }
@@ -231,7 +234,7 @@ export function renderPreviewCard<C extends PvCard>(card: C, number: string | nu
     const wrap = el("div", { class: "pv-theme", dataset: { cardId: card.id } });
     const head = el("h3", { class: "pv-section" });
     if (edit) head.append(edit(card));
-    head.append(renderRich(chgk4s.themeLabel(t.name, number ?? ""), imgMap, { nbsp: true }));
+    head.append(renderRich(chgk4s.themeLabel(t.name, number ?? ""), imgMap, META_OPTS));
     wrap.append(head);
     if (t.author !== null) wrap.append(pvField("author", t.author, imgMap, screen, ""));
     if (t.comment !== null) wrap.append(pvField("comment", t.comment, imgMap, screen, pvSmallCls("comment")));
@@ -251,17 +254,17 @@ export function renderPreviewCard<C extends PvCard>(card: C, number: string | nu
     if (b.type === "number" || b.type === "setcounter") continue; // numbering directive only
     if (b.type === "heading" || b.type === "ljheading" || b.type === "battle") {
       const h = el("h2", { class: "pv-heading" });
-      h.append(renderRich(b.text, imgMap, { nbsp: true }));
+      h.append(renderRich(b.text, imgMap, META_OPTS));
       wrap.append(h);
     } else if (b.type === "section") {
       const h = el("h3", { class: "pv-section" });
-      h.append(renderRich(b.text, imgMap, { nbsp: true }));
+      h.append(renderRich(b.text, imgMap, META_OPTS));
       wrap.append(h);
     } else if (PV_LABELS[b.type]) {
       wrap.append(pvField(b.type, b.text, imgMap, false, pvSmallCls(b.type)));
     } else {
       const p = el("p", { class: "pv-meta" });
-      p.append(renderRich(b.text, imgMap, { nbsp: true }));
+      p.append(renderRich(b.text, imgMap, META_OPTS));
       wrap.append(p);
     }
   }

@@ -126,9 +126,7 @@ tab_fields = "Поля"
 tab_text = "Формат 4s"
 # Editing tools row: stress mark, typographer, 4s converter.
 stress_title = "Вставить знак ударения (ставится на гласную слева от курсора)"
-stress_label = "◌́ ударение"
 typo_title = "Типографика: кавычки-ёлочки, тире, неразрывные пробелы и дефисы, раскодирование ссылок"
-typo_label = "типограф"
 to4s_title = "Разобрать простой текст вопроса в формат 4s"
 # The screen-mode checkbox (also the list-preview overlay's identical toggle).
 screen_title = "Экранный режим: убрать пометки ведущему [в скобках] и ударения"

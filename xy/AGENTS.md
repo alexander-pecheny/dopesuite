@@ -383,6 +383,10 @@ web/ts/                strict-TS ES-module sources; built by `just build-web` in
                        renderRich (chgk's inline runs → DOM, print/screen mode); the list
                        preview, the card's Просмотр and the import preview draw through it
                        (preview.test.js)
+    visualfields.ts    the wysiwyg / plain switch of Поля: dopecore's rich text editor over each 4s
+                       textarea, which stays the field (the editor writes 4s back into it on every
+                       keystroke). The editor is dopecore/web/ts, built into dist/core/; what 4s can
+                       hold is chgksuite/web/ts/richtext4s.ts
     headingfields.ts   a heading card's 4s as the fields of Поля (Заголовок, Редактор, Дата,
                        Благодарности тестерам, Номер первого вопроса): a field is rewritten
                        where it stands, everything else in the card stays verbatim

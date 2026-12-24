@@ -567,6 +567,11 @@
    of the Выписки block that follows it. */
 #cardAlias { margin-bottom: var(--space-2); }
 #cardActions { display: grid; grid-template-columns: 1fr 1fr; }
+/* a label that wraps has less space between its lines than around them */
+#cardActions .btn { padding-block: var(--space-1-5); line-height: 1.15; }
+@media (max-width: 760px) {
+  #cardActions .btn { min-height: 0; padding: var(--space-2) var(--space-1); font-size: var(--text-xs); }
+}
 
 /* An alias is the card's name; it reads like any other card title (no special
    weight). It's already short, so the --kcard-lines clamp has nothing to do. */
@@ -749,6 +754,8 @@
   gap: var(--space-2);
   padding: var(--card-pad-y) var(--card-pad-x);
   overflow-y: auto;
+  /* a caret scrolled into view stays clear of the floating save button */
+  scroll-padding-bottom: calc(var(--control-h) + var(--space-5));
   background: var(--surface);
   box-shadow: var(--shadow-modal);
 }
@@ -770,20 +777,48 @@
   top: calc(-1 * var(--card-pad-y));
   z-index: var(--z-card-head);
   background: var(--surface);
-  margin: calc(-1 * var(--card-pad-y)) calc(-1 * var(--card-pad-x)) 0;
+  /* the strip ends in the column's gap, border included, so it cancels that gap */
+  margin: calc(-1 * var(--card-pad-y)) calc(-1 * var(--card-pad-x)) calc(-1 * var(--space-2));
   /* its own padding, not the container's: the strip is chrome, and inheriting
      --card-pad-y put 24px over the row against 8px under it */
-  padding: var(--space-3) var(--card-pad-x);
+  padding: var(--space-3) var(--card-pad-x) calc(var(--space-2) - 1px);
   border-bottom: 1px solid var(--border);
 }
-/* pinned under .card-detail-head, whose height is its padding, a control and its border */
+/* pinned under .card-detail-head, whose height is its padding and a control */
 #cardEditTools {
   position: sticky;
-  top: calc(2 * var(--space-3) + var(--control-h) + 1px - var(--card-pad-y));
+  top: calc(var(--space-3) + var(--space-2) + var(--control-h) - var(--card-pad-y));
   z-index: var(--z-card-head);
   background: var(--surface);
   padding-block: var(--space-1);
+  margin-block: calc(-1 * var(--space-1));
 }
+/* the editor's buttons are spaced and wrapped as the row's own */
+#cardEditTools .rt-toolbar:not([hidden]) { display: contents; }
+/* one width, whatever letter or icon is inside */
+#cardEditTools :is(.rt-toolbar .btn, .btn:has(.ico)) { width: 2.5rem; padding-inline: 0; justify-content: center; }
+@media (max-width: 640px) {
+  /* the switch has a line of its own, and all the buttons fit on the next */
+  #cardEditTools { column-gap: var(--space-1); }
+  #cardEditTools .seg:not([hidden]) { display: flex; flex-basis: 100%; }
+  #cardEditTools .seg-btn { flex: 1 1 0; }
+  #cardEditTools :is(.rt-toolbar .btn, .btn:has(.ico)) { width: 2.25rem; }
+}
+/* the size and weight of the editor's own button icons (.rt-icon) */
+#cardEditTools .ico { width: 1.4em; height: 1.4em; stroke-width: 1.1; }
+#cardSlotRow:has(> [hidden]), #cardSaveRow:has(> #cardSave[hidden]) { display: none; }
+/* last in the column, so that sticky holds it at the bottom however far the card
+   is scrolled; --keyboard is what the on-screen keyboard covers (carddetail.ts) */
+#cardSaveRow:has(> #cardSave:enabled) {
+  order: 1;
+  position: sticky;
+  bottom: calc(var(--space-3) - var(--card-pad-y) + max(var(--keyboard, 0px), env(safe-area-inset-bottom)));
+  z-index: var(--z-card-head);
+  align-self: flex-end;
+}
+#cardSaveRow > .btn:enabled { box-shadow: var(--shadow-popover); }
+/* the default fill is the fields' own, which it floats over */
+#cardRevert:not(:hover) { background: var(--surface); }
 .card-kind-select { flex: 0 1 auto; width: auto; min-width: 0; }
 /* Test-card session heading (shown instead of the kind selector). */
 .card-detail-title { flex: 1 1 auto; min-width: 0; margin: 0; font-size: var(--text-base); font-weight: var(--fw-semibold); color: var(--text-strong); overflow: hidden; white-space: nowrap; }
@@ -1442,7 +1477,7 @@
   padding: var(--space-3) var(--space-4);
   background: var(--page);
   border-radius: var(--radius-md);
-  max-height: 52vh;
+  max-height: 70dvh;
   overflow-y: auto;
   cursor: text;
 }
@@ -1594,7 +1629,6 @@
    the selected tab (↑ make first, × delete). They sit on the selected tab only
    — three controls per version is too much on a phone, and both act on the
    version you are looking at. */
-.card-versions { margin-bottom: var(--space-2); }
 .vtab-act {
   border: 0;
   background: none;
@@ -1646,6 +1680,15 @@ select.fld-label-select:hover, select.fld-label-select:focus-visible { color: va
 /* rows=1 + no floor: a one-line answer takes one line; autoGrow adds the rest.
    A field asking for more rows keeps them (Зачёт), so no min-height here. */
 textarea.fld-input { min-height: 0; padding-block: var(--space-2); }
+/* The visual editor of a text field shows words rather than markup, so it wears
+   the body face; it keeps the height the textarea's rows would give it. */
+.card-fields .fld-visual {
+  min-height: calc(var(--fld-rows) * 1lh + 2 * var(--space-2) + 2px);
+  padding-block: var(--space-2);
+  font-family: var(--font-sans);
+}
+/* its pictures are in the text already */
+.rt:not([hidden]) ~ * .tl-draft-imgs { display: none; }
 /* desktop: shave the 38px control floor inside Поля — it reads airy repeated
    over nine fields; phones keep the full touch target */
 @media (min-width: 761px) {
@@ -1813,7 +1856,6 @@ textarea.fld-src {
 @media (max-width: 760px) {
   .handouts-body { flex-direction: column; }
   .handouts-src { border-right: none; border-bottom: 1px solid var(--grid); }
-  .card-preview-body:not(.card-preview-appeal) { max-height: 40vh; }
 }
 
 /* ── import verification modal ─────────────────────────────────────────────────

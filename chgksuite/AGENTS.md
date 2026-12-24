@@ -37,11 +37,20 @@ container image instead.
   renderer (`chgk.ts`, `preview.ts`, `themes.ts`, `cardkind.ts`) are shared by
   xy, which loads them from /static/dist/chgk/, and qy, which bundles them.
   Their strings are this module's catalog, generated into web/ts too.
+  `richtext4s.ts` is 4s for dopecore's visual editor: the Syntax and the plugins.
+  Differently styled runs may touch (`_a___b__`), and seven underscores are
+  italic underline; the Python tool can write neither.
   `go generate ./fsource` writes `web/ts/markers_gen.ts` and
   `go generate ./cardkind` writes `web/ts/cardkind_gen.ts`. `just generate-check` fails if either is
   stale. Several testdata corpora are also read by xy's jstest suite:
   `fsource/testdata/parity.json`, `listexport/testdata/cases.json`,
   `typoedit/testdata/pass_cases.json` and `xyenvelope/testdata/envelope.json`.
+- **`(url text|address)` is a named link, and only metadata may hold one**
+  (`fsource.IsMetadata`: headings, editors, dates, `#` notes). In a question it
+  stays literal text, so that the address can be read off a printed page.
+  `inline/links.go` is the parser and `namedLinks` in `chgk.ts` the browser's
+  copy, both held to `inline/testdata/named_links.json`. An exporter calls
+  `inline.Parse(text, links)` and sets `links` per element.
 - **Parity tests hold the Python tool's output.** Many tests compare the
   output with the `.canon` files in `corpus/testdata`, which were copied from
   the Python chgksuite's tests together with their packages. The Python tool

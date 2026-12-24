@@ -9,6 +9,7 @@ import (
 
 	"code.pecheny.me/pecheny/dopesuite/chgksuite/fsource"
 	"code.pecheny.me/pecheny/dopesuite/chgksuite/i18n"
+	"code.pecheny.me/pecheny/dopesuite/chgksuite/inline"
 )
 
 // Poster is everything the export needs from Telegram. The flow is written
@@ -115,6 +116,7 @@ func Export(ctx context.Context, p Poster, r Request) error {
 // element is tg_process_element: a question is posted on its own, everything
 // else waits in the buffer for the next one.
 func (e *exporter) element(ctx context.Context, el fsource.Pair) error {
+	e.f.links = fsource.IsMetadata(el.Type)
 	q, isQuestion := el.Content.(*fsource.Question)
 	if isQuestion && el.Type == "Question" {
 		return e.question(ctx, q)
@@ -129,7 +131,9 @@ func (e *exporter) element(ctx context.Context, el fsource.Pair) error {
 			return err
 		}
 		if e.heading == "" {
-			e.heading = text
+			if e.heading, err = e.unlinked(el.Content); err != nil {
+				return err
+			}
 		}
 		e.buffer = append(e.buffer, heading(text))
 	case "section":
@@ -143,7 +147,11 @@ func (e *exporter) element(ctx context.Context, el fsource.Pair) error {
 		if err != nil {
 			return err
 		}
-		e.tourNumber = tourNumber(text)
+		title, err := e.unlinked(el.Content)
+		if err != nil {
+			return err
+		}
+		e.tourNumber = tourNumber(title)
 		e.buffer = append(e.buffer, heading(text))
 		e.section = true
 	default:
@@ -338,6 +346,14 @@ func messageLink(chatID string, messageID int64) string {
 }
 
 var reDigits = regexp.MustCompile(`\d+`)
+
+// unlinked is a title with the text of its named links alone.
+func (e *exporter) unlinked(v any) (string, error) {
+	if s, ok := v.(string); ok {
+		v = inline.UnwrapLinks(s)
+	}
+	return e.f.value(v)
+}
 
 // tourNumber pulls "3" out of a tour heading ("Tour 3"), and settles for the
 // whole text when the section carries no number.

@@ -171,7 +171,8 @@ function answerText(desc: string | null | undefined): string {
 // the faster way to recognize it. An answerless question falls back to its text —
 // a blank card is worse than the old default.
 function previewText(kind: string, desc: string | null | undefined, mode: string | null | undefined): string {
-  const text = dropHidden(titleSource(kind, desc, mode));
+  let text = dropHidden(titleSource(kind, desc, mode));
+  if (kind !== KIND.question) text = unwrapLinks(text);
   if (kind !== KIND.question || (mode === "answer" && answerText(desc) !== "")) return text;
   return skipLead(text);
 }
@@ -445,7 +446,8 @@ function findMatchingParen(s: string, i: number): number {
 // runs, which carry {for_print, for_screen}.
 
 export interface ScreenValue { for_print: string; for_screen: string }
-export type Run = [type: string, value: string | ScreenValue];
+// href is a named link's address; the value is then what the link shows.
+export type Run = [type: string, value: string | ScreenValue, href?: string];
 
 const UNDERSCORE_PLACEHOLDER = "UNDERSCORE";
 const TILDE_PLACEHOLDER = "TILDE";
@@ -512,7 +514,7 @@ function linkEnd(s: string, i: number): number {
 // one indivisible thing — the italic markers, the nbsp gluing — reads this, so
 // that en.wikipedia.org/wiki/Dawes_Road_Cemetery keeps its underscores instead
 // of turning the middle word italic (#82).
-function urlSpans(s: string): Array<[number, number]> {
+export function urlSpans(s: string): Array<[number, number]> {
   const spans: Array<[number, number]> = [...iterHttpUrlSpans(s)];
   for (const m of s.matchAll(RE_URL)) spans.push([m.index, m.index + m[0].length]);
   spans.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -587,7 +589,7 @@ export function scanDirectives(s: string): { topart: number[]; hidden: HiddenSpa
       const nxt = findNextUnescaped(s, i, length);
       if (nxt !== -1) {
         topart.push(nxt + length);
-        i = nxt + length + 1;
+        i = nxt + length; // the next run may start right here: _a___b__
         continue;
       }
     }
@@ -657,8 +659,11 @@ function parse4sElem(s: string): Run[] {
   return dropHiddenComments(parse4sElemKeep(s));
 }
 
-// The run style a word wrapped in N underscores takes; six or more is the last.
-const UNDERSCORE_STYLES = ["italic", "bold", "underline", "italicbold", "boldunderline", "italicboldunderline"];
+// The run style a word wrapped in N underscores takes. Six and more are all
+// three, except seven, which is the one pair the Python tool could not write.
+const UNDERSCORE_STYLES = ["italic", "bold", "underline", "italicbold", "boldunderline", "italicboldunderline", "italicunderline"];
+const ALL_STYLES = 6;
+export function underscoreStyle(marks: number): string { return UNDERSCORE_STYLES[(marks > UNDERSCORE_STYLES.length ? ALL_STYLES : marks) - 1]; }
 const IMG_OPEN = "(img";
 const SCREEN_OPEN = "(screen";
 const SC_OPEN = "(sc";
@@ -725,11 +730,12 @@ function parse4sElemKeep(s: string): Run[] {
         part[1] = process(body.slice(HIDDEN_COMMENT.length, -1).trim());
         continue;
       }
-      if (part[1].startsWith("_") && part[1].endsWith("_")) {
+      // A run of bare underscores is a blank to fill in, ___ed, and no emphasis.
+      if (part[1].startsWith("_") && part[1].endsWith("_") && /[^_]/.test(part[1])) {
         let j = 1;
         while (j < part[1].length && part[1][j] === "_" && part[1][part[1].length - j - 1] === "_") j++;
         part[1] = part[1].slice(j, part[1].length - j);
-        part[0] = UNDERSCORE_STYLES[Math.min(j, UNDERSCORE_STYLES.length) - 1];
+        part[0] = underscoreStyle(j);
       }
       if (part[1].startsWith("~") && part[1].endsWith("~")) {
         part[0] = "strike";
@@ -763,6 +769,50 @@ function parse4sElemKeep(s: string): Run[] {
   }
 
   return parts;
+}
+
+// ── named links: "(url text|address)", in metadata only ────────────────────────
+// The browser's copy of chgksuite/inline/links.go, held to its testdata.
+export interface NamedLink { start: number; end: number; text: string; url: string }
+
+export function namedLinks(s: string): NamedLink[] {
+  const out: NamedLink[] = [];
+  for (const m of s.matchAll(/\(url\s/g)) {
+    if (m.index < (out[out.length - 1]?.end ?? 0)) continue;
+    let depth = 0, bar = -1, end = -1;
+    for (let j = m.index; j < s.length && end < 0; j++) {
+      if (s[j] === "\\") j++;
+      else if (s[j] === "|") bar = j;
+      else if (s[j] === "(") depth++;
+      else if (s[j] === ")" && --depth === 0) end = j;
+    }
+    if (end < 0 || bar < 0) continue;
+    const text = s.slice(m.index + m[0].length, bar).trim(), url = s.slice(bar + 1, end).trim();
+    if (text && /^https?:\/\/\S+$/.test(url)) out.push({ start: m.index, end: end + 1, text: text.replace(/\\([()|_~])/g, "$1"), url });
+  }
+  return out;
+}
+
+function replaceLinks(s: string, put: (l: NamedLink, i: number) => string): string {
+  let out = "", last = 0;
+  namedLinks(s).forEach((l, i) => { out += s.slice(last, l.start) + put(l, i); last = l.end; });
+  return out + s.slice(last);
+}
+
+// unwrapLinks leaves each named link as its text, for a place that is no rich text.
+export function unwrapLinks(s: string): string { return replaceLinks(s, (l) => l.text); }
+
+const LINK_MASK = /\u0000URL(\d+)\u0000/;
+
+// parseWithLinks is parse4sElem that reads named links too.
+function parseWithLinks(s: string): Run[] {
+  const found = namedLinks(s);
+  const unmask = (t: string): string => t.split(LINK_MASK).map((x, k) => (k % 2 ? s.slice(found[+x].start, found[+x].end) : x)).join("");
+  return parse4sElem(replaceLinks(s, (_, i) => `\u0000URL${i}\u0000`)).flatMap(([type, val]): Run[] => {
+    if (typeof val !== "string") return [[type, { for_print: unmask(val.for_print), for_screen: unmask(val.for_screen) }]];
+    if (type === "img") return [[type, unmask(val)]];
+    return val.split(LINK_MASK).map((x, k): Run => (k % 2 ? ["hyperlink", found[+x].text, found[+x].url] : [type, x]));
+  });
 }
 
 // dropHidden removes every hidden comment from raw 4s, markup and all. The
@@ -816,7 +866,7 @@ function applyOverride(text: string | null | undefined): { label: string | null;
 }
 
 // The per-field screen-mode switches renderRuns takes (see below).
-export interface RenderRunsOpts { accents?: boolean; brackets?: boolean }
+export interface RenderRunsOpts { accents?: boolean; brackets?: boolean; links?: boolean }
 
 // renderRuns prepares a 4s text element for HTML rendering and returns its inline
 // directive runs. Mirrors format_docx_element's preamble: optionally strip stress
@@ -830,7 +880,7 @@ function renderRuns(text: string | null | undefined, opts: RenderRunsOpts = {}):
   if (opts.brackets) s = removeSquareBrackets(s);
   else s = s.replace(/\\\[/g, "[").replace(/\\\]/g, "]"); // replace_escaped
   s = backtickReplace(s);
-  return parse4sElem(s);
+  return opts.links ? parseWithLinks(s) : parse4sElem(s);
 }
 
 // printRuns is the host/print-mode shorthand (keeps accents and host brackets).

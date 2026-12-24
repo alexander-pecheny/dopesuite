@@ -174,6 +174,10 @@ var questionLabels = map[string]bool{
 	"number": true, "setcounter": true,
 }
 
+// IsMetadata reports whether an element is about the package (a heading, an
+// editor, a date, a note) and no part of a question.
+func IsMetadata(typ string) bool { return typ != "Question" && !questionLabels[typ] }
+
 var requiredLabels = []string{"question", "answer"}
 
 const overridePrefix = "!!"

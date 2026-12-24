@@ -29,7 +29,7 @@
 //
 // ES module.
 
-import { chgk4s } from "./chgk/chgk.js";
+import { chgk4s, namedLinks } from "./chgk/chgk.js";
 import { xyVersions } from "./versions.js";
 
 // ── quotes ──────────────────────────────────────────────────────────────────
@@ -287,7 +287,10 @@ export function pass(source: string | null | undefined, accents = false, o: Acce
   return lines.map((line) => {
     const { prefix, rest } = chgk4s.splitMarker(line);
     if (rest.trim() === "") return line;
-    return prefix + chgk4s.replaceNoBreak(typography(rest, accents, o));
+    // A named link's address keeps its %-escapes: a decoded %29 would close it.
+    const urls = namedLinks(rest).map((l) => l.url);
+    const masked = urls.reduce((s, url, i) => s.replace(`|${url})`, `|\u0000${i}\u0000)`), rest);
+    return prefix + chgk4s.replaceNoBreak(typography(masked, accents, o)).replace(/\u0000(\d+)\u0000/g, (_, i) => urls[+i]);
   }).join("\n");
 }
 

@@ -18,6 +18,7 @@
 package typoedit
 
 import (
+	"fmt"
 	"strings"
 
 	"code.pecheny.me/pecheny/dopesuite/chgksuite/fsource"
@@ -50,7 +51,17 @@ func pass(source string, o typo.Options) string {
 		if strings.TrimSpace(rest) == "" {
 			continue
 		}
-		lines[i] = prefix + inline.ReplaceNoBreak(typo.Typography(rest, o), inline.NoBreak{})
+		// A named link's address keeps its %-escapes: a decoded %29 would close it.
+		links := inline.NamedLinks(rest)
+		mask := func(k int) string { return fmt.Sprintf("|\x00%d\x00)", k) }
+		for k, l := range links {
+			rest = strings.Replace(rest, "|"+l.URL+")", mask(k), 1)
+		}
+		rest = inline.ReplaceNoBreak(typo.Typography(rest, o), inline.NoBreak{})
+		for k, l := range links {
+			rest = strings.Replace(rest, mask(k), "|"+l.URL+")", 1)
+		}
+		lines[i] = prefix + rest
 	}
 	return strings.Join(lines, "\n")
 }

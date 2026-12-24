@@ -13,7 +13,9 @@ dopecore/    code.pecheny.me/pecheny/dopesuite/dopecore — the shared platform 
              out of xy and dope. It has no AGENTS or CONTEXT of its own, and
              contains: sessions, credentials, the SQLite pool conventions and
              the migration runner (schema), webassets, the admin bulk-create,
-             the on-disk blob store (blobstore), the Telegram bot (client, poll
+             the on-disk blob store (blobstore), the visual text
+             editor (web/ts/richtext.ts: a core that knows no markup, plus
+             plugins and a Syntax the app gives it), the Telegram bot (client, poll
              lock and the login conversation) and the login handshake (tglogin)
 chgksuite/   code.pecheny.me/pecheny/dopesuite/chgksuite — the Go port of
              chgksuite: the 4s format, the docx/pdf/pptx exports, handouts,

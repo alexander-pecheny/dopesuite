@@ -119,6 +119,35 @@ export type Strings = {
       question: (n: string, question: string) => string;
     };
   };
+  richtext: {
+    atom: {
+      comment: () => string;
+      linebreak: () => string;
+      pagebreak: () => string;
+    };
+    link: {
+      label: () => string;
+      text: () => string;
+      title: () => string;
+      url: () => string;
+    };
+    mark: {
+      bold: () => string;
+      boldTitle: () => string;
+      italic: () => string;
+      italicTitle: () => string;
+      strike: () => string;
+      strikeTitle: () => string;
+      underline: () => string;
+      underlineTitle: () => string;
+    };
+    screen: {
+      forPrint: () => string;
+      forScreen: () => string;
+      label: () => string;
+      title: () => string;
+    };
+  };
   stats: {
     flags: {
       noResults: (flag: string) => string;

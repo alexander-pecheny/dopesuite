@@ -301,7 +301,6 @@ export const RU: Strings = {
       screenTitle: () => "Экранный режим: убрать пометки ведущему [в скобках] и ударения",
       seenAdd: () => "Видели вне тестов…",
       seenByHandTitle: (names: string) => `Видели вне тестов: ${names}`,
-      stressLabel: () => "◌́ ударение",
       stressTitle: () => "Вставить знак ударения (ставится на гласную слева от курсора)",
       tabFields: () => "Поля",
       tabPreview: () => "Просмотр",
@@ -309,7 +308,6 @@ export const RU: Strings = {
       testLead: (n: string) => `Тест ${n}: `,
       testMid: () => " — ",
       to4sTitle: () => "Разобрать простой текст вопроса в формат 4s",
-      typoLabel: () => "типограф",
       typoTitle: () => "Типографика: кавычки-ёлочки, тире, неразрывные пробелы и дефисы, раскодирование ссылок",
       upload: () => "Загрузить",
       versionsTitle: (n: string) => `Версий: ${n}`,
@@ -1114,6 +1112,10 @@ export const RU: Strings = {
       close: () => "Закрыть",
       descLabel: () => "Описание",
       tabText: () => "Формат 4s",
+    },
+    visual: {
+      off: () => "plain",
+      on: () => "wysiwyg",
     },
   },
   chgk: {

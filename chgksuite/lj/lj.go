@@ -9,6 +9,7 @@ package lj
 import (
 	"bytes"
 	"fmt"
+	"html"
 	"image"
 	"regexp"
 	"strconv"
@@ -89,6 +90,7 @@ type exporter struct {
 	opts    Options
 	labels  i18n.Labels
 	counter int
+	links   bool // the element being written may hold named links
 }
 
 // splitIntoTours is split_into_tours: the structure cut at each tour heading,
@@ -186,16 +188,24 @@ func (e *exporter) process(doc fsource.Doc) ([]Post, error) {
 	heading, ljHeading := "", ""
 	i := 0
 	for ; i < len(doc) && doc[i].Type != "Question"; i++ {
+		e.links = true
 		text, err := e.yap(doc[i].Content, true)
 		if err != nil {
 			return nil, err
 		}
+		// A post's header is no HTML, so a link leaves only its text there.
+		title := text
+		if s, ok := doc[i].Content.(string); ok {
+			if title, err = e.yap(inline.UnwrapLinks(s), true); err != nil {
+				return nil, err
+			}
+		}
 		switch doc[i].Type {
 		case "heading":
 			posts[0].Content += "<center>" + text + "</center>"
-			heading = text
+			heading = title
 		case "ljheading":
-			ljHeading = text
+			ljHeading = title
 		case "date", "editor":
 			posts[0].Content += "\n<center>" + text + "</center>"
 		case "meta":
@@ -208,6 +218,7 @@ func (e *exporter) process(doc fsource.Doc) ([]Post, error) {
 	}
 
 	for _, el := range doc[i:] {
+		e.links = fsource.IsMetadata(el.Type)
 		switch el.Type {
 		case "Question":
 			q, ok := el.Content.(*fsource.Question)
@@ -331,7 +342,7 @@ func (e *exporter) layout(v any, nbsp bool) (string, error) {
 // format is htmlformat: the inline runs, each in its HTML spelling.
 func (e *exporter) format(s string, nbsp bool) (string, error) {
 	var b strings.Builder
-	for _, r := range inline.Parse4sElem(s) {
+	for _, r := range inline.Parse(s, e.links) {
 		switch r.Kind {
 		case "screen":
 			b.WriteString(htmlRepl(r.ForScreen))
@@ -344,6 +355,12 @@ func (e *exporter) format(s string, nbsp bool) (string, error) {
 			b.WriteString("<u>" + htmlRepl(r.Text) + "</u>")
 		case "italic":
 			b.WriteString("<em>" + htmlRepl(r.Text) + "</em>")
+		case "hyperlink":
+			if r.Href != "" {
+				b.WriteString(`<a href="` + html.EscapeString(r.Target()) + `">` + htmlRepl(r.Text) + "</a>")
+			} else {
+				b.WriteString(htmlRepl(r.Text))
+			}
 		case "linebreak":
 			b.WriteString("<br>")
 		case "img":

@@ -76,10 +76,10 @@ func (p *para) addBreak()     { p.add("linebreak()") }
 func (p *para) addPageBreak() { p.exprs = append(p.exprs, pbMarker) }
 
 // addLink appends a link styled like the docx Hyperlink character style (blue,
-// underlined). The visible text is the link as the 4s source spells it.
-func (p *para) addLink(url string) {
+// underlined). The visible text is the link as the 4s source spells it, or its name.
+func (p *para) addLink(r inline.Run) {
 	p.add(p.sized(fmt.Sprintf("link(%s, underline(text(fill: rgb(%q), %s)))",
-		typstString(inline.LinkTarget(url)), linkColor, typstString(url))))
+		typstString(r.Target()), linkColor, typstString(r.Text))))
 }
 
 // typ renders the paragraph to typst source.

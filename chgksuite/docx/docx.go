@@ -86,6 +86,7 @@ type exporter struct {
 	nextRel int
 	nextDoc int
 	opts    Options
+	links   bool // the element being written may hold named links
 	labels  i18n.Labels
 	// reminder says the question being written gets the --handout_reminder note.
 	reminder bool
@@ -211,9 +212,9 @@ func (e *exporter) addContent(p *para, text, kind string, o textOpts) {
 
 // addHyperlink appends a <w:hyperlink> wrapping a Hyperlink-styled run, and
 // records the external relationship (URL-quoted target).
-func (e *exporter) addHyperlink(p *para, urlText string) {
-	relID := e.externalRel(inline.LinkTarget(urlText))
-	inner := runXML(urlText, `<w:rPr><w:rStyle w:val="Hyperlink"/>`+szXML(p.sz)+`</w:rPr>`)
+func (e *exporter) addHyperlink(p *para, r inline.Run) {
+	relID := e.externalRel(r.Target())
+	inner := runXML(r.Text, `<w:rPr><w:rStyle w:val="Hyperlink"/>`+szXML(p.sz)+`</w:rPr>`)
 	p.runs = append(p.runs, `<w:hyperlink r:id="`+relID+`">`+inner+`</w:hyperlink>`)
 }
 
@@ -256,6 +257,7 @@ func (e *exporter) renderBody(doc fsource.Doc) string {
 
 	reminders := inline.HandoutReminders(doc, e.opts.FollowingQuestion)
 	for _, el := range doc {
+		e.links = fsource.IsMetadata(el.Type)
 		switch el.Type {
 		case "filebreak":
 			// Without --split_files a file break is a page break.
@@ -732,7 +734,7 @@ func (e *exporter) addRuns(p *para, text string, o textOpts) {
 	} else {
 		text = inline.ReplaceEscaped(text)
 	}
-	for _, r := range inline.Parse4sElem(text) {
+	for _, r := range inline.Parse(text, e.links) {
 		switch r.Kind {
 		case "linebreak":
 			p.addRaw("\n", "")
@@ -761,7 +763,7 @@ func (e *exporter) addRuns(p *para, text string, o textOpts) {
 				e.addContent(p, r.Text, "", o)
 				continue
 			}
-			e.addHyperlink(p, r.Text)
+			e.addHyperlink(p, r)
 		default:
 			e.addContent(p, r.Text, r.Kind, o)
 		}

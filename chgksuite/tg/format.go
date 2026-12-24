@@ -55,6 +55,7 @@ type formatter struct {
 	opts   Options
 	images map[string][]byte
 	labels i18n.Labels
+	links  bool // the element being posted may hold named links
 }
 
 // replaceChars is tg_replace_chars: what a run of plain text may not carry into
@@ -69,10 +70,10 @@ func (f *formatter) replaceChars(s string) string {
 	return strings.ReplaceAll(s, "<", "&lt;")
 }
 
-// hyperlink is _format_html_hyperlink: the URL is both the target and the text.
-func (f *formatter) hyperlink(url string) string {
-	href := escapeHTML(inline.LinkTarget(url), true)
-	text := strings.ReplaceAll(escapeHTML(url, false), "_", "&#95;")
+// hyperlink is _format_html_hyperlink: the URL is the text too, unless it is named.
+func (f *formatter) hyperlink(r inline.Run) string {
+	href := escapeHTML(r.Target(), true)
+	text := strings.ReplaceAll(escapeHTML(r.Text, false), "_", "&#95;")
 	if !f.opts.DisableAsterisks {
 		text = strings.ReplaceAll(text, "*", "&#42;")
 	}
@@ -95,12 +96,12 @@ func escapeHTML(s string, quote bool) string {
 // as a sentinel for the payload to resolve.
 func (f *formatter) format(s string) (string, error) {
 	var b strings.Builder
-	for _, r := range inline.Parse4sElem(s) {
+	for _, r := range inline.Parse(s, f.links) {
 		switch {
 		case r.Kind == "":
 			b.WriteString(f.replaceChars(r.Text))
 		case r.Kind == "hyperlink":
-			b.WriteString(f.hyperlink(r.Text))
+			b.WriteString(f.hyperlink(r))
 		case r.Kind == "screen":
 			b.WriteString(f.replaceChars(r.ForScreen))
 		case r.Kind == "strike":

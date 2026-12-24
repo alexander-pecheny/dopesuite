@@ -63,6 +63,12 @@ add_image_row_title = "Добавить источник-картинку"
 source_to_image = "Сделать картинкой"
 source_to_text = "Сделать текстом"
 
+# The switch at the start of the tools row: the text fields as formatted text or
+# as 4s markup.
+[visual]
+on = "wysiwyg"
+off = "plain"
+
 # The fields of a heading card.
 [heading]
 title = "Заголовок"

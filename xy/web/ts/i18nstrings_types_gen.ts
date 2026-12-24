@@ -300,7 +300,6 @@ export type Strings = {
       screenTitle: () => string;
       seenAdd: () => string;
       seenByHandTitle: (names: string) => string;
-      stressLabel: () => string;
       stressTitle: () => string;
       tabFields: () => string;
       tabPreview: () => string;
@@ -308,7 +307,6 @@ export type Strings = {
       testLead: (n: string) => string;
       testMid: () => string;
       to4sTitle: () => string;
-      typoLabel: () => string;
       typoTitle: () => string;
       upload: () => string;
       versionsTitle: (n: string) => string;
@@ -1113,6 +1111,10 @@ export type Strings = {
       close: () => string;
       descLabel: () => string;
       tabText: () => string;
+    };
+    visual: {
+      off: () => string;
+      on: () => string;
     };
   };
   chgk: {
