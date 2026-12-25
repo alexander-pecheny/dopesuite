@@ -1,7 +1,7 @@
 // richtext.ts — a small visual editor over any plain-text markup. The core knows
 // documents, not markup: a Syntax turns source text into Pieces and back, and
-// plugins say which Marks (bold, italic…), Atoms (a picture, a pill with fields)
-// and Blocks (a quote) a document may hold. The source text stays the only thing stored.
+// plugins say which Marks (bold, italic…), Atoms (a picture, a pill with fields),
+// Blocks (a quote) and Lists a document may hold. The source text stays the only thing stored.
 //
 //   const ed = createRichEditor({ syntax, plugins, onChange: (source) => … });
 //   ed.value = source; form.append(ed.node); bar.append(createRichToolbar(plugins));
@@ -13,7 +13,9 @@ export type InlinePiece = TextPiece | AtomPiece;
 // A block stands on lines of its own: text before it ends with a newline, and
 // text after it starts the next line.
 export interface BlockPiece { block: string; pieces: InlinePiece[] }
-export type Piece = InlinePiece | BlockPiece;
+// A list stands on lines of its own as a block does; each item may hold line breaks.
+export interface ListPiece { list: string; items: InlinePiece[][]; start?: number }
+export type Piece = InlinePiece | BlockPiece | ListPiece;
 
 export interface Syntax {
   parse(source: string): Piece[];
@@ -64,7 +66,15 @@ export interface BlockPlugin {
   button?: PluginButton;
 }
 
-export type RichPlugin = MarkPlugin | AtomPlugin | BlockPlugin;
+export interface ListPlugin {
+  kind: "list";
+  name: string;
+  tag: "ul" | "ol";
+  hotkey?: string;
+  button?: PluginButton;
+}
+
+export type RichPlugin = MarkPlugin | AtomPlugin | BlockPlugin | ListPlugin;
 
 export interface RichOptions {
   syntax: Syntax;
@@ -84,29 +94,43 @@ export interface RichEditor {
   isActive(plugin: RichPlugin): boolean;
   // insert puts pieces at the caret; spaced keeps them a space away from words.
   insert(pieces: Piece[], opts?: { spaced?: boolean }): void;
+  // fromHTML reads an HTML page as a paste of it would be read.
+  fromHTML(html: string): Piece[];
 }
+
+// piecesFromHTML reads HTML into the pieces these plugins can hold, as a paste
+// would: syntax.write(piecesFromHTML(html, plugins)) is that HTML in the markup.
+export function piecesFromHTML(html: string, plugins: RichPlugin[]): Piece[] {
+  return createRichEditor({ syntax: { parse: () => [], write: () => "" }, plugins }).fromHTML(html);
+}
+
+import { EDGE, backspaceItem, boxLines, enterItem, fromLines, pasteLines, toLines, toggleList, type Line } from "./richlines.js";
 
 const CLIPBOARD_TYPE = "application/x-richtext";
 const BLOCKS = new Set(["ADDRESS", "ARTICLE", "BLOCKQUOTE", "DD", "DIV", "DL", "DT", "FIGURE", "H1", "H2", "H3", "H4", "H5", "H6", "LI", "OL", "P", "PRE", "SECTION", "TABLE", "TR", "UL"]);
 const SILENT = new Set(["HEAD", "META", "SCRIPT", "STYLE", "TEMPLATE", "TITLE"]);
 const POPUP_GAP = 4;
 // An end of the selection, while the document is read and drawn again around it.
-const EDGE = "\0edge";
 const EDGE_TAG = "rt-edge";
 
 const isAtom = (p: Piece): p is AtomPiece => "atom" in p;
 const isBlock = (p: Piece): p is BlockPiece => "block" in p;
+const isList = (p: Piece | undefined): p is ListPiece => !!p && "list" in p;
+const isBox = (p: Piece | undefined): p is BlockPiece | ListPiece => !!p && (isBlock(p) || isList(p));
 const isText = (p: Piece | undefined): p is TextPiece => !!p && "text" in p;
 const sameMarks = (a: string[], b: string[]): boolean => a.length === b.length && a.every((m) => b.includes(m));
 
-// flat is the pieces without their blocks, whose lines stay lines.
+// flat is the pieces without their blocks and lists, whose lines and items stay lines.
 export function flat(pieces: Piece[]): InlinePiece[] {
   const out: InlinePiece[] = [];
   const lines = (): boolean => { const last = out[out.length - 1]; return !last || (isText(last) && last.text.endsWith("\n")); };
   pieces.forEach((p, i) => {
-    if (!isBlock(p)) { out.push(p); return; }
+    if (!isBox(p)) { out.push(p); return; }
     if (!lines()) out.push({ text: "\n", marks: [] });
-    out.push(...p.pieces);
+    (isList(p) ? p.items : [p.pieces]).forEach((line, k) => {
+      if (k) out.push({ text: "\n", marks: [] });
+      out.push(...line);
+    });
     if (i < pieces.length - 1) out.push({ text: "\n", marks: [] });
   });
   return out;
@@ -114,7 +138,7 @@ export function flat(pieces: Piece[]): InlinePiece[] {
 
 function make(tag: string, cls: string, ...kids: Array<Node | string>): HTMLElement {
   const n = document.createElement(tag);
-  n.className = cls;
+  if (cls) n.className = cls;
   n.append(...kids);
   return n;
 }
@@ -170,6 +194,7 @@ export function createRichEditor(opts: RichOptions): RichEditor {
   const marks = plugins.filter((p): p is MarkPlugin => p.kind === "mark");
   const atoms = new Map(plugins.filter((p): p is AtomPlugin => p.kind === "atom").map((p) => [p.name, p]));
   const blocks = plugins.filter((p): p is BlockPlugin => p.kind === "block");
+  const lists = plugins.filter((p): p is ListPlugin => p.kind === "list");
   const text = make("div", `rt-text ${opts.class ?? ""}`.trim());
   text.contentEditable = "true";
   text.spellcheck = false;
@@ -206,8 +231,12 @@ export function createRichEditor(opts: RichOptions): RichEditor {
     for (const p of pieces) {
       if (isAtom(p)) { frag.append(drawAtom(p)); continue; }
       if (isBlock(p)) {
-        const box = make(blocks.find((b) => b.name === p.block)?.tag ?? "div", "", draw(p.pieces));
-        if (!p.pieces.length || needsFiller(p.pieces)) box.append(document.createElement("br"));
+        frag.append(drawLines(blocks.find((b) => b.name === p.block)?.tag ?? "div", p.pieces));
+        continue;
+      }
+      if (isList(p)) {
+        const box = make(lists.find((l) => l.name === p.list)?.tag ?? "ul", "", ...(p.items.length ? p.items : [[]]).map((item) => drawLines("li", item)));
+        if (p.start !== undefined && p.start !== 1) box.setAttribute("start", String(p.start));
         frag.append(box);
         continue;
       }
@@ -216,6 +245,12 @@ export function createRichEditor(opts: RichOptions): RichEditor {
       frag.append(n);
     }
     return frag;
+  }
+
+  function drawLines(tag: string, pieces: InlinePiece[]): HTMLElement {
+    const box = make(tag, "", draw(pieces));
+    if (!pieces.length || needsFiller(pieces)) box.append(document.createElement("br"));
+    return box;
   }
 
   // A last line that is empty, or ends in an atom, needs a <br> to hold a caret;
@@ -281,7 +316,12 @@ export function createRichEditor(opts: RichOptions): RichEditor {
       if (isText(last) && sameMarks(last.marks, on)) last.text += t;
       else if (t) out.push({ text: t, marks: on });
     };
-    const afterBlock = (): boolean => !!out.length && isBlock(out[out.length - 1]);
+    const afterBlock = (): boolean => isBox(out[out.length - 1]);
+    const newLineBefore = (): void => {
+      const last = out[out.length - 1];
+      newLine = !!last && !(isText(last) && last.text.endsWith("\n"));
+      flush();
+    };
     const flush = (): void => { if (newLine && out.length && !afterBlock()) push("\n", []); newLine = false; };
     const walk = (parent: Node, on: string[]): void => {
       for (const n of parent.childNodes) {
@@ -306,10 +346,15 @@ export function createRichEditor(opts: RichOptions): RichEditor {
         }
         const plugin = blocks.find((b) => b.tag.toUpperCase() === n.tagName);
         if (plugin) {
-          const last = out[out.length - 1];
-          newLine = !!last && !(isText(last) && last.text.endsWith("\n"));
-          flush();
+          newLineBefore();
           out.push({ block: plugin.name, pieces: flat(stripFiller(read(n, marksOf(n, on), foreign))) });
+          continue;
+        }
+        const list = lists.find((l) => l.tag.toUpperCase() === n.tagName);
+        if (list) {
+          newLineBefore();
+          const start = n.tagName === "OL" ? Number.parseInt(n.getAttribute("start") ?? "", 10) : Number.NaN;
+          out.push({ list: list.name, items: itemsOf(n, marksOf(n, on), foreign), ...(Number.isFinite(start) && start !== 1 ? { start } : {}) });
           continue;
         }
         const block = BLOCKS.has(n.tagName);
@@ -320,6 +365,31 @@ export function createRichEditor(opts: RichOptions): RichEditor {
     };
     walk(root, base);
     return out;
+  }
+
+  // itemsOf reads a list's items. A list inside an item, as pages paste them,
+  // goes on as items of the outer one.
+  function itemsOf(list: HTMLElement, on: string[], foreign: boolean): InlinePiece[][] {
+    const items: InlinePiece[][] = [];
+    for (const k of list.childNodes) {
+      if (k instanceof HTMLElement && (k.tagName === "UL" || k.tagName === "OL")) { items.push(...itemsOf(k, marksOf(k, on), foreign)); continue; }
+      const pieces = stripFiller(read(k instanceof HTMLElement ? k : wrap(k), k instanceof HTMLElement ? marksOf(k, on) : on, foreign));
+      if (!pieces.length && !(k instanceof HTMLElement && k.tagName === "LI")) continue;
+      let run: Piece[] = [];
+      const end = (): void => { if (run.length) items.push(flat(stripFiller(run))); run = []; };
+      for (const p of pieces) {
+        if (isList(p)) { end(); items.push(...p.items); } else run.push(p);
+      }
+      end();
+      if (!pieces.length) items.push([]);
+    }
+    return items;
+  }
+
+  function wrap(n: Node): HTMLElement {
+    const box = document.createElement("span");
+    box.append(n.cloneNode(true));
+    return box;
   }
 
   // The last newline of an editable box never shows: it only holds the caret.
@@ -337,8 +407,9 @@ export function createRichEditor(opts: RichOptions): RichEditor {
     const fields = p && isAtom(p) ? atoms.get(p.atom)?.fields : undefined;
     return !!fields && !!p && isAtom(p) && fields.every((f) => !p.data[f.key]?.trim());
   };
+  const kept = (pieces: InlinePiece[]): InlinePiece[] => pieces.filter((q) => !isBlank(q));
   const source = (): string => syntax.write(stripFiller(read(text)).filter((p) => !isBlank(p))
-    .map((p) => (isBlock(p) ? { ...p, pieces: p.pieces.filter((q) => !isBlank(q)) } : p)));
+    .map((p) => (isBlock(p) ? { ...p, pieces: kept(p.pieces) } : isList(p) ? { ...p, items: p.items.map(kept) } : p)));
   const changed = (): void => { markEmpty(); opts.onChange?.(source()); };
 
   // ---- editing ----
@@ -358,11 +429,19 @@ export function createRichEditor(opts: RichOptions): RichEditor {
     return sel?.rangeCount && text.contains(sel.anchorNode) ? sel.getRangeAt(0) : null;
   }
 
-  const piecesIn = (r: Range): Piece[] => read(r.cloneContents(), marksAt(r.commonAncestorContainer));
+  // piecesIn reads a selection; one that spans items is still a list.
+  function piecesIn(r: Range): Piece[] {
+    const frag = r.cloneContents();
+    const common = r.commonAncestorContainer;
+    if (!(common instanceof HTMLElement && lists.some((l) => common.matches(l.tag)))) return read(frag, marksAt(common));
+    const list = common.cloneNode() as HTMLElement;
+    list.append(frag);
+    return read(make("div", "", list), marksAt(common));
+  }
 
   function insertDrawn(pieces: Piece[]): void {
     const box = document.createElement("div");
-    box.append(draw(blockAt() ? flat(pieces) : pieces));
+    box.append(draw(blockAt() || itemAt() ? flat(pieces) : pieces));
     document.execCommand("insertHTML", false, box.innerHTML);
     const sel = document.getSelection();
     if (sel) leaveAtom(sel);
@@ -405,17 +484,9 @@ export function createRichEditor(opts: RichOptions): RichEditor {
       if (isAtom(p)) { if (p.atom === EDGE) inside = !inside; return p; }
       return inside ? { text: p.text, marks: flip(p.marks) } : p;
     };
-    const pieces = readWithEdges(r).map((p): Piece => (isBlock(p) ? { ...p, pieces: p.pieces.map(walk) } : walk(p)));
+    const pieces = readWithEdges(r).map((p): Piece => (isBlock(p) ? { ...p, pieces: p.pieces.map(walk) } : isList(p) ? { ...p, items: p.items.map((i) => i.map(walk)) } : walk(p)));
     const nodes = drawnNodes(pieces);
-    swap([...text.childNodes], nodes, () => {
-      const [from, to] = text.querySelectorAll(EDGE_TAG);
-      const at = document.createRange();
-      at.setStartAfter(from);
-      at.setEndBefore(to);
-      from.remove();
-      to.remove();
-      return at;
-    });
+    swap([...text.childNodes], nodes, unmark);
   }
 
   // ---- changes the browser has no command for ----
@@ -430,6 +501,25 @@ export function createRichEditor(opts: RichOptions): RichEditor {
     end.insertNode(document.createElement(EDGE_TAG));
     start.insertNode(document.createElement(EDGE_TAG));
     return stripFiller(read(copy));
+  }
+
+  // unmark takes the edges out, joins the words they stood between and returns
+  // the range they marked.
+  function unmark(): Range {
+    const [from, to] = [...text.querySelectorAll(EDGE_TAG)].map((edge): [Node, number] => {
+      const prev = edge.previousSibling, next = edge.nextSibling, parent = edge.parentNode as Node;
+      let spot: [Node, number] = [parent, [...parent.childNodes].indexOf(edge)];
+      if (prev instanceof Text) {
+        spot = [prev, prev.length];
+        if (next instanceof Text) { prev.appendData(next.data); next.remove(); }
+      } else if (next instanceof Text) spot = [next, 0];
+      edge.remove();
+      return spot;
+    });
+    const at = document.createRange();
+    at.setStart(...from);
+    at.setEnd(...to);
+    return at;
   }
 
   function drawnNodes(pieces: Piece[]): ChildNode[] {
@@ -447,7 +537,8 @@ export function createRichEditor(opts: RichOptions): RichEditor {
   function swap(out: ChildNode[], into: ChildNode[], place: () => Range): void {
     const r = selected();
     const was: Swap["caret"] = r && [r.startContainer, r.startOffset, r.endContainer, r.endOffset];
-    out[0].before(...into);
+    if (out.length) out[0].before(...into);
+    else text.append(...into);
     for (const n of out) n.remove();
     const at = place();
     swaps.push({ out, into: into.filter((n) => n.parentNode === text), html: text.innerHTML, caret: was });
@@ -459,7 +550,8 @@ export function createRichEditor(opts: RichOptions): RichEditor {
     const last = swaps[swaps.length - 1];
     if (!last || last.html !== text.innerHTML || last.into.some((n) => n.parentNode !== text)) return false;
     swaps.pop();
-    last.into[0].before(...last.out);
+    if (last.into.length) last.into[0].before(...last.out);
+    else text.append(...last.out);
     for (const n of last.into) n.remove();
     if (last.caret) {
       const at = document.createRange();
@@ -474,6 +566,7 @@ export function createRichEditor(opts: RichOptions): RichEditor {
   // ---- blocks ----
 
   const blockTags = blocks.map((b) => b.tag).join();
+  const boxTags = [...blocks, ...lists].map((b) => b.tag).join();
 
   // blockAt is the block the caret, or the start of the selection, is in.
   function blockAt(): HTMLElement | null {
@@ -507,7 +600,7 @@ export function createRichEditor(opts: RichOptions): RichEditor {
             r.setEnd(n, m.index + 1);
             out.push(r);
           }
-        } else if (n.nodeName === "BR" || (n instanceof Element && blockTags && n.matches(blockTags))) out.push(rangeOf(n));
+        } else if (n.nodeName === "BR" || (n instanceof Element && boxTags && n.matches(boxTags))) out.push(rangeOf(n));
         else if (!(n instanceof Element && n.matches(".rt-atom"))) walk(n);
       }
     };
@@ -541,7 +634,29 @@ export function createRichEditor(opts: RichOptions): RichEditor {
     return r;
   }
 
+  // ---- lists ----
+
+  // itemAt is the list item the caret, or the start of the selection, is in.
+  function itemAt(): HTMLElement | null {
+    if (!lists.length) return null;
+    const at = (selected() ?? caret)?.startContainer;
+    const li = (at instanceof Element ? at : at?.parentElement)?.closest<HTMLElement>("li");
+    return li && text.contains(li) && lists.some((l) => li.parentElement?.matches(l.tag)) ? li : null;
+  }
+
+  // edit changes the document as lines (richlines.ts), the selection riding
+  // along as two edges, and draws it again; a change that returns null leaves
+  // the event to the browser.
+  function edit(change: (lines: Line[]) => Line[] | null): boolean {
+    const r = selected();
+    const lines = r && change(toLines(readWithEdges(r)));
+    if (!lines) return false;
+    swap([...text.childNodes], drawnNodes(fromLines(lines)), unmark);
+    return true;
+  }
+
   function toggleBlock(plugin: BlockPlugin): void {
+    if (itemAt()) { edit((lines) => boxLines(lines, "block", plugin.name)); return; }
     const old = blockAt();
     if (old) { unwrapBlock(old, "end"); return; }
     const r = selected();
@@ -653,12 +768,14 @@ export function createRichEditor(opts: RichOptions): RichEditor {
     focus();
     if (plugin.kind === "mark") toggleMark(plugin);
     else if (plugin.kind === "block") toggleBlock(plugin);
+    else if (plugin.kind === "list") edit((lines) => toggleList(lines, plugin.name));
     else insertAtom(plugin);
   }
 
   function isActive(plugin: RichPlugin): boolean {
     if (plugin.kind === "atom") return false;
     if (plugin.kind === "block") return !!blockAt()?.matches(plugin.tag);
+    if (plugin.kind === "list") return !!itemAt()?.parentElement?.matches(plugin.tag);
     const r = selected();
     if (r && !r.collapsed) {
       const words = flat(piecesIn(r)).filter((p): p is TextPiece => isText(p) && /\S/.test(p.text));
@@ -760,6 +877,8 @@ export function createRichEditor(opts: RichOptions): RichEditor {
   });
   text.addEventListener("beforeinput", (e) => {
     if (e.inputType === "historyUndo" && undoSwap()) { e.preventDefault(); return; }
+    if (e.inputType === "insertParagraph" && itemAt() && edit(enterItem)) { e.preventDefault(); return; }
+    if (e.inputType === "deleteContentBackward" && lists.length && edit(backspaceItem)) { e.preventDefault(); return; }
     if (e.inputType === "insertParagraph" && leaveBlock()) { e.preventDefault(); return; }
     if (e.inputType === "deleteContentBackward") {
       const box = edgeOfBlock("start");
@@ -797,7 +916,10 @@ export function createRichEditor(opts: RichOptions): RichEditor {
     if (!from) return;
     const pieces = pasted(from);
     e.preventDefault();
-    if (pieces.length) insertDrawn(pieces);
+    if (!pieces.length) return;
+    const lines = flat(pieces).some((p) => isText(p) && p.text.includes("\n"));
+    if (pieces.some(isList) || (itemAt() && lines)) edit((doc) => pasteLines(doc, pieces));
+    else insertDrawn(pieces);
   });
 
   // pasted reads a clipboard: another editor's pieces, a page's formatting, or
@@ -810,16 +932,20 @@ export function createRichEditor(opts: RichOptions): RichEditor {
       return read(page);
     }
     const html = from.getData("text/html");
-    if (html) {
-      const page = document.importNode(new DOMParser().parseFromString(html, "text/html").body, true);
-      adoptStyles(page);
-      return read(page, [], true);
-    }
+    if (html) return fromHTML(html);
     return syntax.parse(from.getData("text/plain").replace(/\r\n?/g, "\n"));
+  }
+
+  function fromHTML(html: string): Piece[] {
+    const page = document.importNode(new DOMParser().parseFromString(html, "text/html").body, true);
+    wordLists(page);
+    adoptStyles(page);
+    return stripFiller(read(page, [], true));
   }
 
   const editor: RichEditor = {
     node,
+    fromHTML,
     get value() { return source(); },
     set value(v: string) { show(syntax.parse(v)); },
     focus,
@@ -830,6 +956,31 @@ export function createRichEditor(opts: RichOptions): RichEditor {
   carets.set(text, (r) => { caret = r.cloneRange(); current = editor; });
   watchSelection();
   return editor;
+}
+
+// wordLists turns Word's list paragraphs into lists. Word marks them with an
+// mso-list style, which the CSSOM drops, and writes each bullet out as text.
+function wordLists(page: HTMLElement): void {
+  const isItem = (n: Element | null): n is HTMLElement => n instanceof HTMLElement && /mso-list:\s*l\d/.test(n.getAttribute("style") ?? "");
+  for (const first of page.querySelectorAll("p, h1, h2, h3, h4, h5, h6")) {
+    if (!isItem(first) || !first.parentNode || isItem(first.previousElementSibling)) continue;
+    const run: HTMLElement[] = [];
+    for (let n: Element | null = first; isItem(n); n = n.nextElementSibling) run.push(n);
+    let ordered = false;
+    const items = run.map((p) => {
+      for (const mark of p.querySelectorAll("[style*='mso-list'][style*='Ignore']")) {
+        ordered ||= /^\s*\w{1,3}[.)]/.test(mark.textContent ?? "");
+        mark.remove();
+      }
+      const li = document.createElement("li");
+      li.append(...p.childNodes);
+      return li;
+    });
+    const list = document.createElement(ordered ? "ol" : "ul");
+    list.append(...items);
+    first.before(list);
+    for (const p of run) p.remove();
+  }
 }
 
 function drawIcon(markup: string): Element {

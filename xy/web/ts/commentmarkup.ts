@@ -2,13 +2,16 @@
 // links of 4s, and quotes as lines that start with "> ". The same Syntax serves
 // the visual editor, the timeline's rendering and the plain words of a comment.
 import { syntax4sProse } from "./chgk/richtext4s.js";
-import type { InlinePiece, Piece } from "./core/richtext.js";
+import type { BlockPiece, InlinePiece, Piece } from "./core/richtext.js";
 
 export const QUOTE = "quote";
 const QUOTED = /^>(?: |$)/;
 
+// A comment holds no lists.
+export type CommentPiece = InlinePiece | BlockPiece;
+
 export const commentSyntax = {
-  parse(source: string): Piece[] {
+  parse(source: string): CommentPiece[] {
     const runs: Array<{ quoted: boolean; lines: string[] }> = [];
     for (const line of source.split("\n")) {
       const quoted = QUOTED.test(line);
@@ -17,7 +20,7 @@ export const commentSyntax = {
       if (last?.quoted === quoted) last.lines.push(words);
       else runs.push({ quoted, lines: [words] });
     }
-    return runs.flatMap(({ quoted, lines }, i): Piece[] => {
+    return runs.flatMap(({ quoted, lines }, i): CommentPiece[] => {
       const text = lines.join("\n");
       if (quoted) return [{ block: QUOTE, pieces: syntax4sProse.parse(text) }];
       return syntax4sProse.parse(i < runs.length - 1 ? `${text}\n` : text);
@@ -28,6 +31,7 @@ export const commentSyntax = {
     let out = "", run: InlinePiece[] = [];
     const flush = (): void => { out += syntax4sProse.write(run); run = []; };
     pieces.forEach((p, i) => {
+      if ("list" in p) return;
       if (!("block" in p)) { run.push(p); return; }
       flush();
       if (!p.pieces.length) return;
@@ -41,7 +45,7 @@ export const commentSyntax = {
 // plainComment is a comment's words without the markup: what search, a preview
 // and the mentions read.
 export function plainComment(source: string): string {
-  const words = (pieces: readonly Piece[]): string => pieces.map((p, i) => {
+  const words = (pieces: readonly CommentPiece[]): string => pieces.map((p, i) => {
     if ("block" in p) return words(p.pieces) + (i < pieces.length - 1 ? "\n" : "");
     if ("text" in p) return p.text;
     return p.atom === "link" ? `${p.data.text} (${p.data.url})` : syntax4sProse.write([p]);

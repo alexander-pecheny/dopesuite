@@ -18,9 +18,8 @@ import type { AuthMe } from "./app.js";
 import type { DataKey } from "./crypto.js";
 import type { DiffOp } from "./diff.js";
 import type { OpBody, TimelineEvent } from "./store.js";
-import { commentSyntax, plainComment } from "./commentmarkup.js";
+import { type CommentPiece, commentSyntax, plainComment } from "./commentmarkup.js";
 import { attachCommentBox, type CommentBox } from "./visualcomments.js";
-import type { Piece } from "./core/richtext.js";
 import { icon, iconed } from "./icons_gen.js";
 import S from "./i18nstrings.js";
 
@@ -431,7 +430,7 @@ const linkNode = (href: string, text: string): HTMLElement =>
 
 // commentBody renders a comment: its quotes, emphasis, links and mentions.
 export function commentBody(source: string, mentionNames: readonly string[] = [], meName?: string | null): HTMLElement {
-  const draw = (pieces: readonly Piece[]): Node[] => pieces.flatMap((p): Node[] => {
+  const draw = (pieces: readonly CommentPiece[]): Node[] => pieces.flatMap((p): Node[] => {
     if ("block" in p) return [el("blockquote", {}, draw(p.pieces))];
     if ("text" in p) return p.marks.reduce((inner, m): Node[] => [el(MARK_TAGS[m], {}, inner)], wordNodes(p.text, mentionNames, meName));
     if (p.atom === "link") return [linkNode(p.data.url, p.data.text)];

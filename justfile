@@ -160,14 +160,26 @@ typecheck:
     [ -n "$tsc" ] || { echo "native tsc not found — run 'bun install'" >&2; exit 1; }
     pids=()
     for p in dopeuikit dope xy spliff qy dope/tsconfig.sw.json xy/tsconfig.sw.json xy/tsconfig.worker.json; do "$tsc" -p "$p" & pids+=($!); done
+    "$tsc" -p dopecore/web --noEmit & pids+=($!)
     rc=0
     for pid in "${pids[@]}"; do wait "$pid" || rc=1; done
     exit $rc
 
 ## dopecore ###################################################################
 
-test-core:
+test-core: typecheck
     cd dopecore && go test ./...
+    bun test --parallel ./dopecore/jstest/
+
+# Build @dopesuite/richtext (dopecore/web, MIT) into dopecore/web/dist and pack
+# it there. The tarball is what goes to the npm registry.
+pack-richtext:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    [ -d node_modules ] || bun install --silent
+    tsc=$(find node_modules -path '*@typescript/typescript-*/lib/tsc' -type f | head -1)
+    "$tsc" -p dopecore/web
+    cd dopecore/web && npm pack --pack-destination dist
 
 vet-core:
     cd dopecore && go vet ./...

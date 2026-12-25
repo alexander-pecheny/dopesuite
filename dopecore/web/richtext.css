@@ -1,18 +1,20 @@
 /* The rich text editor (web/ts/richtext.ts). The box takes its field look from
-   the class its app passes; here is only what the editor itself draws. */
+   the class its app passes; here is only what the editor itself draws. The
+   custom properties are the kit's; outside it the fallbacks stand in. */
 .rt { position: relative; }
 .rt-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .rt-text:focus { outline: none; }
-.rt-text blockquote { margin: 0; padding-left: var(--space-2); border-left: 2px solid currentColor; color: var(--muted); }
+.rt-text blockquote { margin: 0; padding-left: var(--space-2, 0.5rem); border-left: 2px solid currentColor; color: var(--muted, GrayText); }
+.rt-text ul, .rt-text ol { margin: 0; padding-left: var(--space-5, 1.5rem); }
 .rt-empty[data-placeholder]::before {
   content: attr(data-placeholder);
   float: left;
   height: 0;
-  color: var(--muted);
+  color: var(--muted, GrayText);
   pointer-events: none;
 }
-.rt-toolbar { display: inline-flex; flex-wrap: wrap; gap: var(--space-1); }
-.rt-toolbar [aria-pressed="true"] { background: color-mix(in oklab, currentColor 24%, transparent); color: var(--text-strong); }
+.rt-toolbar { display: inline-flex; flex-wrap: wrap; gap: var(--space-1, 0.25rem); }
+.rt-toolbar [aria-pressed="true"] { background: color-mix(in oklab, currentColor 24%, transparent); color: var(--text-strong, inherit); }
 
 .rt-icon {
   display: block;
@@ -26,8 +28,8 @@
 }
 
 .rt-atom {
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-sm);
+  padding: 0 var(--space-1, 0.25rem);
+  border-radius: var(--radius-sm, 0.25rem);
   background: color-mix(in oklab, currentColor 14%, transparent);
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
@@ -35,12 +37,12 @@
 }
 .rt-atom img { max-width: 100%; max-height: 8em; vertical-align: middle; }
 .rt-open {
-  margin-right: calc(-1 * var(--space-1));
+  margin-right: calc(-1 * var(--space-1, 0.25rem));
   position: relative;
-  color: var(--muted);
+  color: var(--muted, GrayText);
   -webkit-user-select: none;
   user-select: none;
-  cursor: var(--cursor-action);
+  cursor: var(--cursor-action, pointer);
 }
 .rt-open::before {
   /* text, so that the chevron never wraps away from the last word */
@@ -57,20 +59,20 @@
   border-width: 0 1.5px 1.5px 0;
   transform: translate(-50%, -70%) rotate(45deg);
 }
-.rt-open:hover { color: var(--text); }
+.rt-open:hover { color: var(--text, inherit); }
 
 .rt-popup {
   position: absolute;
-  z-index: var(--z-dropdown);
+  z-index: var(--z-dropdown, 1000);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-2, 0.5rem);
   width: min(20rem, 100%);
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow: var(--shadow-popover);
+  padding: var(--space-3, 0.75rem);
+  border-radius: var(--radius-md, 0.5rem);
+  background: var(--surface, Canvas);
+  box-shadow: var(--shadow-popover, 0 4px 16px rgb(0 0 0 / 0.2));
 }
-.rt-field-label { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-sm); color: var(--muted); }
+.rt-field-label { display: flex; flex-direction: column; gap: var(--space-1, 0.25rem); font-size: var(--text-sm, 0.875em); color: var(--muted, GrayText); }
 .rt-field { field-sizing: content; resize: none; }
-.rt-field[aria-invalid="true"] { border-color: var(--red); }
+.rt-field[aria-invalid="true"] { border-color: var(--red, red); }

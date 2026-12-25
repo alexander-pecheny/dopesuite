@@ -1,0 +1,17 @@
+{
+  "name": "@dopesuite/richtext",
+  "version": "0.1.0-rc.1",
+  "description": "A small framework-free visual editor over plain-text markup, with a markdown syntax.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": ["*.css"],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./markdown": { "types": "./dist/richmarkdown.d.ts", "default": "./dist/richmarkdown.js" },
+    "./richtext.css": "./richtext.css"
+  },
+  "files": ["dist", "richtext.css", "LICENSE"],
+  "publishConfig": { "registry": "https://code.pecheny.me/api/packages/pecheny/npm/" }
+}

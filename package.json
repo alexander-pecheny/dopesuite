@@ -1,8 +1,9 @@
 {
   "name": "dopesuite-web",
   "private": true,
-  "description": "Delivers the native tsc binary (root ADR-0001); installed by `bun install`, invoked directly by `just typecheck`.",
+  "description": "Delivers the native tsc binary (root ADR-0001), invoked directly by `just typecheck`, and happy-dom, the DOM dopecore's editor tests run in; installed by `bun install`.",
   "devDependencies": {
+    "happy-dom": "^21.0.4",
     "typescript": "^7.0.0"
   }
 }
