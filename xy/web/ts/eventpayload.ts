@@ -17,6 +17,7 @@
 // and the other cannot read fails a test. A payload that will not decrypt, does
 // not parse, or belongs to a kind this codec does not know opens as
 // {kind: "unreadable"} rather than throwing.
+import { plainComment } from "./commentmarkup.js";
 import { xyCrypto } from "./crypto.js";
 import type { DataKey } from "./crypto.js";
 
@@ -175,9 +176,9 @@ export async function openPayload(dk: DataKey | null, type: string, b64: string 
 }
 
 // commentText is what search, the 🔔 and a reply's quote want from an event: a
-// comment's words, a reaction's emoji, "" for anything else.
+// comment's words without its markup, a reaction's emoji, "" for anything else.
 export function commentText(p: OpenedPayload): string {
-  if (p.kind === "comment") return p.text;
+  if (p.kind === "comment") return plainComment(p.text);
   if (p.kind === "reaction") return p.emoji;
   return "";
 }

@@ -6,7 +6,8 @@ import { fakeStack, installDOM } from "./dom.js";
 
 const p = installDOM(["sessionsList", "sessionForm", "sessionAddBtn", "sessionsOverlay", "sessionEditOverlay", "sessionEditMessage"]);
 for (const id of ["sessionsOverlay", "sessionEditOverlay"]) p.node(id).hidden = true;
-globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+// The visual editor needs a real DOM, so the text boxes are in their plain mode.
+globalThis.localStorage = { getItem: (k) => (k.endsWith("-mode") ? "plain" : null), setItem() {}, removeItem() {} };
 globalThis.confirm = () => true;
 const { xyApp } = await import("../web/assets/static/dist/app.js");
 const { createModal } = await import("../web/assets/static/dist/modal.js");

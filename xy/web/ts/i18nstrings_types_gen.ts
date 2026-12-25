@@ -2171,6 +2171,7 @@ export type Strings = {
       menuReply: () => string;
       menuTitle: () => string;
       offline: () => string;
+      quote: () => string;
       removeImageTitle: () => string;
       save: () => string;
     };

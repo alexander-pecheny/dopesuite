@@ -621,7 +621,7 @@ document.addEventListener("paste", (e) => {
   if (!file) return;
   e.preventDefault();
   pastedFile = file;
-  pasteForComment = document.activeElement?.id === "commentInput";
+  pasteForComment = !!document.activeElement?.closest("#commentForm");
   const nameInput = ui.pasteName;
   // Clipboard images usually arrive as the generic "image.png"; offer a friendlier
   // default the user can overwrite.

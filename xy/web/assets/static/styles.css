@@ -347,7 +347,7 @@
 /* A reply's quote of its parent: dim, clamped, clickable into the thread. */
 .tl-quote {
   width: 100%; text-align: left; cursor: pointer;
-  border: none; border-left: 2px solid var(--border);
+  border: none; border-left: 2px solid currentColor;
   background: none; color: var(--muted); font: inherit; font-size: var(--text-xs-plus);
   padding: 0 0 0 var(--space-2); margin-top: var(--space-1);
   overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
@@ -796,13 +796,13 @@
 /* the editor's buttons are spaced and wrapped as the row's own */
 #cardEditTools .rt-toolbar:not([hidden]) { display: contents; }
 /* one width, whatever letter or icon is inside */
-#cardEditTools :is(.rt-toolbar .btn, .btn:has(.ico)) { width: 2.5rem; padding-inline: 0; justify-content: center; }
+:is(.rt-toolbar .btn, #cardEditTools .btn:has(.ico)) { width: 2.5rem; padding-inline: 0; justify-content: center; }
 @media (max-width: 640px) {
   /* the switch has a line of its own, and all the buttons fit on the next */
   #cardEditTools { column-gap: var(--space-1); }
   #cardEditTools .seg:not([hidden]) { display: flex; flex-basis: 100%; }
   #cardEditTools .seg-btn { flex: 1 1 0; }
-  #cardEditTools :is(.rt-toolbar .btn, .btn:has(.ico)) { width: 2.25rem; }
+  :is(.rt-toolbar .btn, #cardEditTools .btn:has(.ico)) { width: 2.25rem; }
 }
 /* the size and weight of the editor's own button icons (.rt-icon) */
 #cardEditTools .ico { width: 1.4em; height: 1.4em; stroke-width: 1.1; }
@@ -855,6 +855,9 @@
   line-height: var(--leading-relaxed);
   min-height: calc(5 * var(--leading-relaxed) * var(--text-sm) + 2 * var(--space-3));
 }
+
+/* the visual editor of a comment shows words, as the comment will */
+.comment-visual { font-family: var(--font-sans); }
 
 /* label picker */
 .label-picker { display: flex; flex-wrap: wrap; gap: var(--space-2); }
@@ -963,6 +966,7 @@
 .tl-vname { font-size: var(--text-2xs); color: var(--muted); }
 /* copy-link affordance on a comment; revealed on hover/focus to stay quiet */
 .tl-link { border: none; background: none; cursor: pointer; padding: 0; font-size: var(--text-2xs); line-height: 1; opacity: 0; transition: opacity 0.1s; }
+.tl-comment blockquote { margin: 0; padding-left: var(--space-2); border-left: 2px solid currentColor; color: var(--muted); }
 .tl-event:hover .tl-link, .tl-link:focus-visible { opacity: 0.7; }
 .tl-link:hover { opacity: 1; }
 /* touch devices have no hover — keep the link visible there */
@@ -1062,7 +1066,6 @@
 .excerpts { display: flex; flex-direction: column; gap: var(--space-3); max-height: 65vh; overflow-y: auto; }
 .excerpt { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) var(--space-3); border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: var(--page); }
 .excerpt-meta { font-size: var(--text-2xs); color: var(--muted); }
-.excerpt-text { white-space: pre-wrap; font-size: var(--text-sm); }
 /* .excerpt is a flex column, so the default align-items:stretch was forcing the
    image to the container's width and squashing it — a replaced element with an
    intrinsic size still stretches on the cross axis. align-self + height:auto
@@ -1534,10 +1537,18 @@
 #cardCopy4s:hover, .btn.fld-copy:hover { background: var(--action-ghost-hover-bg); }
 #cardCopy4s .ico, .fld-copy .ico { --ico-size: 1em; }
 .fld-copy { margin-left: auto; align-self: flex-end; }
-#cardViewText:is(:hover, :focus-within) #cardCopy4s,
-.fld-present:is(:hover, :focus-within) .fld-copy { visibility: visible; }
-#cardViewText:is(:hover, :focus-within) #cardDesc,
-.fld-present:is(:hover, :focus-within) > .fld-body .fld-input { border-top-right-radius: 0; }
+#cardViewText:focus-within #cardCopy4s,
+.fld-present:focus-within .fld-copy { visibility: visible; }
+#cardViewText:focus-within #cardDesc,
+.fld-present:focus-within > .fld-body .fld-input { border-top-right-radius: 0; }
+/* only for a real pointer: iOS spends the first tap on a hover that reveals
+   something, and the field would take the focus on the second */
+@media (hover: hover) {
+  #cardViewText:hover #cardCopy4s,
+  .fld-present:hover .fld-copy { visibility: visible; }
+  #cardViewText:hover #cardDesc,
+  .fld-present:hover > .fld-body .fld-input { border-top-right-radius: 0; }
+}
 /* The card-detail preview shows a single question, so the inter-question
    bottom margin (.pv-q) is just a trailing gap — drop it; the container's own
    padding already gives symmetric top/bottom breathing room. */

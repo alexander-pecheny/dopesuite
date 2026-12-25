@@ -387,6 +387,12 @@ web/ts/                strict-TS ES-module sources; built by `just build-web` in
                        textarea, which stays the field (the editor writes 4s back into it on every
                        keystroke). The editor is dopecore/web/ts, built into dist/core/; what 4s can
                        hold is chgksuite/web/ts/richtext4s.ts
+    visualmode.ts      the wysiwyg / plain switch itself: one choice per device and per place
+                       (Поля, comments), shown by every switch mounted for it
+    commentmarkup.ts   what a comment is written in: 4s emphasis and named links, and quotes as
+                       lines starting with "> "; also plainComment, the words that search, the
+                       🔔 and mentions read
+    visualcomments.ts  the visual editor over every comment box (card, thread, edit, session)
     headingfields.ts   a heading card's 4s as the fields of Поля (Заголовок, Редактор, Дата,
                        Благодарности тестерам, Номер первого вопроса): a field is rewritten
                        where it stands, everything else in the card stays verbatim

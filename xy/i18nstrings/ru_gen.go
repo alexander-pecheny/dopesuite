@@ -2830,6 +2830,7 @@ var RU = Strings{
 			Offline: func() string {
 				return "Правка комментариев доступна только онлайн."
 			},
+			Quote:            func() string { return "Цитата" },
 			RemoveImageTitle: func() string { return "Убрать из комментария" },
 			Save:             func() string { return "Сохранить" },
 		},

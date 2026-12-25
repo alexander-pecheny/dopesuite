@@ -18,6 +18,9 @@ import type { AuthMe } from "./app.js";
 import type { DataKey } from "./crypto.js";
 import type { DiffOp } from "./diff.js";
 import type { OpBody, TimelineEvent } from "./store.js";
+import { commentSyntax, plainComment } from "./commentmarkup.js";
+import { attachCommentBox, type CommentBox } from "./visualcomments.js";
+import type { Piece } from "./core/richtext.js";
 import { icon, iconed } from "./icons_gen.js";
 import S from "./i18nstrings.js";
 
@@ -33,8 +36,8 @@ const { fetchJSON, jpost, jpatch, jdelete, el, onCmdEnter, deriveTitle } = xyApp
 
 // requestSubmit, not submit(): the form's own submit listener is what posts the
 // comment, and a raw .submit() bypasses every listener and navigates the page.
-function submitOnCmdEnter(input: HTMLElement, form: HTMLFormElement): void {
-  onCmdEnter(input, () => form.requestSubmit());
+function submitOnCmdEnter(form: HTMLFormElement): void {
+  onCmdEnter(form, () => form.requestSubmit());
 }
 
 // onSubmitOnce wires a form's submit to an async handler that runs one at a
@@ -396,17 +399,18 @@ export function aggregateReactions(rs: readonly ReactionInput[], meId: number | 
   return out;
 }
 
-// commentBody renders a comment's text: URLs become links, and @names of board
-// members become highlighted mentions (never inside a URL — a link stays whole).
-export function commentBody(text: string, mentionNames: readonly string[] = [], meName?: string | null): HTMLElement {
-  const spans = mentionSpans(text, [...mentionNames]);
+const MARK_TAGS: Record<string, string> = { bold: "b", italic: "i", underline: "u", strike: "s" };
+
+// wordNodes renders a run of a comment's words: URLs become links, and @names of
+// board members become highlighted mentions (never inside a URL).
+function wordNodes(text: string, names: readonly string[], meName?: string | null): Node[] {
+  const spans = mentionSpans(text, [...names]);
   const out: Node[] = [];
   let offset = 0;
   for (const seg of linkSegments(text)) {
     const end = offset + seg.text.length;
-    if (seg.href) {
-      out.push(el("a", { href: seg.href, target: "_blank", rel: "noopener noreferrer", text: seg.text }));
-    } else {
+    if (seg.href) out.push(linkNode(seg.href, seg.text));
+    else {
       let cur = offset;
       for (const sp of spans) {
         if (sp.start < cur || sp.start + sp.name.length + 1 > end) continue;
@@ -419,7 +423,21 @@ export function commentBody(text: string, mentionNames: readonly string[] = [], 
     }
     offset = end;
   }
-  return el("div", { class: "tl-comment" }, out);
+  return out;
+}
+
+const linkNode = (href: string, text: string): HTMLElement =>
+  el("a", { href, target: "_blank", rel: "noopener noreferrer", text });
+
+// commentBody renders a comment: its quotes, emphasis, links and mentions.
+export function commentBody(source: string, mentionNames: readonly string[] = [], meName?: string | null): HTMLElement {
+  const draw = (pieces: readonly Piece[]): Node[] => pieces.flatMap((p): Node[] => {
+    if ("block" in p) return [el("blockquote", {}, draw(p.pieces))];
+    if ("text" in p) return p.marks.reduce((inner, m): Node[] => [el(MARK_TAGS[m], {}, inner)], wordNodes(p.text, mentionNames, meName));
+    if (p.atom === "link") return [linkNode(p.data.url, p.data.text)];
+    return wordNodes(commentSyntax.write([p]), mentionNames, meName);
+  });
+  return el("div", { class: "tl-comment" }, draw(commentSyntax.parse(source)));
 }
 
 // orderFeedEvents: events are oldest→newest (by id), so "newest first" is the
@@ -952,7 +970,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     threadModal.open({ onClose: () => { threadRootId = null; } });
   }
 
-  submitOnCmdEnter(ui.threadInput, ui.threadForm);
+  submitOnCmdEnter(ui.threadForm);
   onSubmitOnce(ui.threadForm, async () => {
     const input = ui.threadInput;
     const text = input.value.trim();
@@ -964,11 +982,12 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       const sid = deps.testSession?.(oc) ?? null;
       await deps.post("comment", `/api/cards/${oc}/comments`, {
         payload: await sealPayload(dk, "comment", { text, images: [] }), reply_to_id: threadRootId,
-        mentions: resolveMentions(text, state().members || []),
+        mentions: resolveMentions(plainComment(text), state().members || []),
         ...(sid != null ? { session_id: sid } : {}),
       });
       if (sid != null) deps.onTestComment?.(oc, sid);
       input.value = "";
+      threadBox.refresh();
       await load(oc);
       await openThread(threadRootId); // re-render the thread with the new reply
     } catch (err) { msg.textContent = err instanceof Error ? err.message : String(err); }
@@ -1066,7 +1085,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         if (!text) return;
         await commentAction(async () => jpatch(`/api/comments/${ev.id}`, {
           payload: await sealPayload(mustDK(), "comment", { text, images: decoded.images }),
-          mentions: resolveMentions(text, state().members || []),
+          mentions: resolveMentions(plainComment(text), state().members || []),
         }));
       },
     });
@@ -1075,13 +1094,14 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       onclick: () => { void refreshFeeds(); },
     });
     body.replaceWith(el("div", { class: "tl-editbox" }, ta, el("div", { class: "tl-editrow" }, save, cancel)));
-    ta.focus();
+    attachCommentBox(ta).focus();
   }
 
   // ---- the main composer ----
   // Images pasted into the comment box become card attachments referenced by
   // the payload; the chips row under the box is the pending list.
   let draftImages: number[] = [];
+  const commentBox = attachCommentBox(ui.commentInput), threadBox = attachCommentBox(ui.threadInput);
   const draftImagesRow = el("div", { class: "tl-draft-imgs", hidden: true });
   ui.commentInput.insertAdjacentElement("afterend", draftImagesRow);
 
@@ -1107,6 +1127,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
 
   function clearCommentDraft(): void {
     ui.commentInput.value = "";
+    commentBox.refresh();
     draftImages = [];
     renderDraftImages();
   }
@@ -1128,13 +1149,11 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       const sid = deps.testSession?.(oc) ?? null;
       await deps.post("comment", `/api/cards/${oc}/comments`, {
         payload: await sealPayload(mustDK(), "comment", { text, images: draftImages }),
-        mentions: resolveMentions(text, state().members || []),
+        mentions: resolveMentions(plainComment(text), state().members || []),
         ...(sid != null ? { session_id: sid } : {}),
       });
       if (sid != null) deps.onTestComment?.(oc, sid);
-      input.value = "";
-      draftImages = [];
-      renderDraftImages();
+      clearCommentDraft();
       await load(oc);
       return true;
     } catch (err) {
@@ -1143,14 +1162,38 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     }
   }
 
-  submitOnCmdEnter(ui.commentInput, ui.commentForm);
+  submitOnCmdEnter(ui.commentForm);
   onSubmitOnce(ui.commentForm, async () => { await postComment(); });
 
   // ---- @-mentions typing help ----
   // A dropdown of member names once the caret sits in an @-token. Picking
   // inserts through execCommand so the browser's undo stack survives (the
   // repo-wide rule for programmatic edits).
-  function attachMentionPicker(input: HTMLTextAreaElement | HTMLInputElement): void {
+  interface Caret { head(): string; replace(chars: number, text: string): void }
+
+  const areaCaret = (area: HTMLTextAreaElement): Caret => ({
+    head: () => area.value.slice(0, area.selectionStart),
+    replace(chars, text) {
+      area.setSelectionRange(area.selectionStart - chars, area.selectionStart);
+      area.focus();
+      document.execCommand("insertText", false, text);
+    },
+  });
+
+  // In the visual editor the name being typed is always inside one text node.
+  const visualCaret: Caret = {
+    head() {
+      const sel = document.getSelection();
+      return sel?.anchorNode instanceof Text ? sel.anchorNode.data.slice(0, sel.anchorOffset) : "";
+    },
+    replace(chars, text) {
+      const sel = document.getSelection();
+      if (sel?.anchorNode) sel.setBaseAndExtent(sel.anchorNode, sel.anchorOffset - chars, sel.anchorNode, sel.anchorOffset);
+      document.execCommand("insertText", false, text);
+    },
+  };
+
+  function attachMentionPicker(input: HTMLElement, caret: Caret): void {
     let popup: { close(): void } | null = null;
     let items: { btn: HTMLElement; pick(): void }[] = [];
     let active = -1;
@@ -1170,15 +1213,13 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     });
     input.addEventListener("input", () => {
       closePopup();
-      const caret = input.selectionStart ?? input.value.length;
-      const head = input.value.slice(0, caret);
-      const m = head.match(/(^|\s)@([\p{L}\p{N}_.\-]*)$/u);
+      const m = caret.head().match(/(^|\s)@([\p{L}\p{N}_.\-]*)$/u);
       if (!m) return;
       const token = m[2];
       const names = rosterNames().filter((n) => n.toLowerCase().startsWith(token.toLowerCase()) && n !== token);
       if (!names.length) return;
       const list = el("div", { class: "menu-dropdown menu-fixed mention-menu" });
-      items = names.slice(0, MAX_MENTION_SUGGESTIONS).map((name) => mentionItem(name, caret, token));
+      items = names.slice(0, MAX_MENTION_SUGGESTIONS).map((name) => mentionItem(name, token));
       list.append(...items.map(({ btn }) => btn));
       // A name already typed in full is left alone: @ann must not turn into @anna on Enter.
       setActive(rosterNames().includes(token) ? -1 : 0);
@@ -1186,12 +1227,10 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     });
 
     // mentionItem replaces the "@token" before the caret with "@name ".
-    function mentionItem(name: string, caret: number, token: string): { btn: HTMLElement; pick(): void } {
+    function mentionItem(name: string, token: string): { btn: HTMLElement; pick(): void } {
       const btn = el("button", { class: "menu-item", type: "button", text: "@" + name });
       const pick = (): void => {
-        input.setSelectionRange(caret - token.length - 1, caret);
-        input.focus();
-        document.execCommand("insertText", false, "@" + name + " ");
+        caret.replace(token.length + 1, "@" + name + " ");
         closePopup();
       };
       // pointerdown + preventDefault, so the textarea never blurs (the
@@ -1200,8 +1239,10 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       return { btn, pick };
     }
   }
-  attachMentionPicker(ui.commentInput);
-  attachMentionPicker(ui.threadInput);
+  for (const [area, box] of [[ui.commentInput, commentBox], [ui.threadInput, threadBox]] as Array<[HTMLTextAreaElement, CommentBox]>) {
+    attachMentionPicker(area, areaCaret(area));
+    attachMentionPicker(box.text, visualCaret);
+  }
 
   // ---- excerpts ----
   // An excerpt is a passage from a source — a comment or an attachment flagged as
@@ -1220,10 +1261,9 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     const excerpts = excerptComments(openCardEvents || []);
     const texts = await decPayloads(excerpts);
     for (const [i, ev] of excerpts.entries()) {
-      const text = commentText(texts[i]);
       body.append(el("div", { class: "excerpt" },
         el("div", { class: "excerpt-meta", text: `${author(ev)} · ${new Date(ev.created_at).toLocaleString("ru-RU")}` }),
-        el("div", { class: "excerpt-text", text })));
+        mentionBody(asComment(texts[i]).text)));
     }
     for (const att of openCardExcerptAtts) {
       const name = att.name || S.timeline.excerpt.fileFallback();

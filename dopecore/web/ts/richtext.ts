@@ -1,7 +1,7 @@
 // richtext.ts — a small visual editor over any plain-text markup. The core knows
 // documents, not markup: a Syntax turns source text into Pieces and back, and
-// plugins say which Marks (bold, italic…) and Atoms (a picture, a pill with
-// fields) a document may hold. The source text stays the only thing stored.
+// plugins say which Marks (bold, italic…), Atoms (a picture, a pill with fields)
+// and Blocks (a quote) a document may hold. The source text stays the only thing stored.
 //
 //   const ed = createRichEditor({ syntax, plugins, onChange: (source) => … });
 //   ed.value = source; form.append(ed.node); bar.append(createRichToolbar(plugins));
@@ -9,7 +9,11 @@
 export type AtomData = Record<string, string>;
 export interface TextPiece { text: string; marks: string[] }
 export interface AtomPiece { atom: string; data: AtomData }
-export type Piece = TextPiece | AtomPiece;
+export type InlinePiece = TextPiece | AtomPiece;
+// A block stands on lines of its own: text before it ends with a newline, and
+// text after it starts the next line.
+export interface BlockPiece { block: string; pieces: InlinePiece[] }
+export type Piece = InlinePiece | BlockPiece;
 
 export interface Syntax {
   parse(source: string): Piece[];
@@ -52,13 +56,22 @@ export interface AtomPlugin {
   button?: PluginButton;
 }
 
-export type RichPlugin = MarkPlugin | AtomPlugin;
+export interface BlockPlugin {
+  kind: "block";
+  name: string;
+  tag: string; // the element it is drawn as, one of BLOCKS
+  hotkey?: string;
+  button?: PluginButton;
+}
+
+export type RichPlugin = MarkPlugin | AtomPlugin | BlockPlugin;
 
 export interface RichOptions {
   syntax: Syntax;
   plugins: RichPlugin[];
   onChange?(source: string): void;
   label?: string; // the accessible name
+  placeholder?: string;
   class?: string; // extra classes for the editable box
   fieldClass?: string; // and for the inputs of an atom's popup
 }
@@ -77,9 +90,27 @@ const CLIPBOARD_TYPE = "application/x-richtext";
 const BLOCKS = new Set(["ADDRESS", "ARTICLE", "BLOCKQUOTE", "DD", "DIV", "DL", "DT", "FIGURE", "H1", "H2", "H3", "H4", "H5", "H6", "LI", "OL", "P", "PRE", "SECTION", "TABLE", "TR", "UL"]);
 const SILENT = new Set(["HEAD", "META", "SCRIPT", "STYLE", "TEMPLATE", "TITLE"]);
 const POPUP_GAP = 4;
+// An end of the selection, while the document is read and drawn again around it.
+const EDGE = "\0edge";
+const EDGE_TAG = "rt-edge";
 
 const isAtom = (p: Piece): p is AtomPiece => "atom" in p;
+const isBlock = (p: Piece): p is BlockPiece => "block" in p;
+const isText = (p: Piece | undefined): p is TextPiece => !!p && "text" in p;
 const sameMarks = (a: string[], b: string[]): boolean => a.length === b.length && a.every((m) => b.includes(m));
+
+// flat is the pieces without their blocks, whose lines stay lines.
+export function flat(pieces: Piece[]): InlinePiece[] {
+  const out: InlinePiece[] = [];
+  const lines = (): boolean => { const last = out[out.length - 1]; return !last || (isText(last) && last.text.endsWith("\n")); };
+  pieces.forEach((p, i) => {
+    if (!isBlock(p)) { out.push(p); return; }
+    if (!lines()) out.push({ text: "\n", marks: [] });
+    out.push(...p.pieces);
+    if (i < pieces.length - 1) out.push({ text: "\n", marks: [] });
+  });
+  return out;
+}
 
 function make(tag: string, cls: string, ...kids: Array<Node | string>): HTMLElement {
   const n = document.createElement(tag);
@@ -138,12 +169,14 @@ export function createRichEditor(opts: RichOptions): RichEditor {
   const { syntax, plugins } = opts;
   const marks = plugins.filter((p): p is MarkPlugin => p.kind === "mark");
   const atoms = new Map(plugins.filter((p): p is AtomPlugin => p.kind === "atom").map((p) => [p.name, p]));
+  const blocks = plugins.filter((p): p is BlockPlugin => p.kind === "block");
   const text = make("div", `rt-text ${opts.class ?? ""}`.trim());
   text.contentEditable = "true";
   text.spellcheck = false;
   text.setAttribute("role", "textbox");
   text.setAttribute("aria-multiline", "true");
   if (opts.label) text.setAttribute("aria-label", opts.label);
+  if (opts.placeholder) text.dataset.placeholder = opts.placeholder;
   const node = make("div", "rt", text);
   let caret: Range | null = null;
   let popup: { atom: HTMLElement; close(): void; dismiss(): void } | null = null;
@@ -151,6 +184,7 @@ export function createRichEditor(opts: RichOptions): RichEditor {
   // ---- pieces → DOM ----
 
   function drawAtom(piece: AtomPiece): Node {
+    if (piece.atom === EDGE) return document.createElement(EDGE_TAG);
     const plugin = atoms.get(piece.atom);
     if (!plugin) return document.createTextNode(syntax.write([piece]));
     const pill = make("span", "rt-atom", make("span", "rt-face", plugin.face(piece.data)));
@@ -171,6 +205,12 @@ export function createRichEditor(opts: RichOptions): RichEditor {
     const frag = document.createDocumentFragment();
     for (const p of pieces) {
       if (isAtom(p)) { frag.append(drawAtom(p)); continue; }
+      if (isBlock(p)) {
+        const box = make(blocks.find((b) => b.name === p.block)?.tag ?? "div", "", draw(p.pieces));
+        if (!p.pieces.length || needsFiller(p.pieces)) box.append(document.createElement("br"));
+        frag.append(box);
+        continue;
+      }
       let n: Node = document.createTextNode(p.text);
       for (const m of marks) if (p.marks.includes(m.name)) n = make(m.tags[0], "", n);
       frag.append(n);
@@ -178,14 +218,21 @@ export function createRichEditor(opts: RichOptions): RichEditor {
     return frag;
   }
 
+  // A last line that is empty, or ends in an atom, needs a <br> to hold a caret;
+  // stripFiller takes it off again.
+  function needsFiller(pieces: Piece[]): boolean {
+    const last = pieces[pieces.length - 1];
+    return !!last && (isAtom(last) || (isText(last) && last.text.endsWith("\n")));
+  }
+
   function show(pieces: Piece[]): void {
     popup?.close();
     text.replaceChildren(draw(pieces));
-    // A last line that is empty, or ends in an atom, needs a <br> to hold a
-    // caret; stripFiller takes it off again.
-    const last = pieces[pieces.length - 1];
-    if (last && (isAtom(last) || last.text.endsWith("\n"))) text.append(document.createElement("br"));
+    if (needsFiller(pieces)) text.append(document.createElement("br"));
+    markEmpty();
   }
+
+  const markEmpty = (): void => { text.classList.toggle("rt-empty", !stripFiller(read(text)).length); };
 
   // ---- DOM → pieces ----
 
@@ -231,22 +278,23 @@ export function createRichEditor(opts: RichOptions): RichEditor {
     let newLine = false;
     const push = (t: string, on: string[]): void => {
       const last = out[out.length - 1];
-      if (last && !isAtom(last) && sameMarks(last.marks, on)) last.text += t;
+      if (isText(last) && sameMarks(last.marks, on)) last.text += t;
       else if (t) out.push({ text: t, marks: on });
     };
-    const flush = (): void => { if (newLine && out.length) push("\n", []); newLine = false; };
+    const afterBlock = (): boolean => !!out.length && isBlock(out[out.length - 1]);
+    const flush = (): void => { if (newLine && out.length && !afterBlock()) push("\n", []); newLine = false; };
     const walk = (parent: Node, on: string[]): void => {
       for (const n of parent.childNodes) {
         if (n instanceof Text) {
           const pre = !foreign || (n.parentElement?.style.whiteSpace ?? "").startsWith("pre");
           const t = pre ? n.data : n.data.replace(/[ \t\r\n]+/g, " ");
-          if (!t || (!pre && t === " " && (newLine || !out.length))) continue;
+          if (!t || (!pre && t === " " && (newLine || !out.length || afterBlock()))) continue;
           flush();
           push(t, on);
           continue;
         }
         if (!(n instanceof HTMLElement) || SILENT.has(n.tagName)) continue;
-        const atom = atomOf(n);
+        const atom = n.localName === EDGE_TAG ? { atom: EDGE, data: {} } : atomOf(n);
         if (atom) { flush(); out.push(atom); continue; }
         const known = foreign ? foreignAtom(n) : null;
         if (known) { flush(); out.push(known); continue; }
@@ -254,6 +302,14 @@ export function createRichEditor(opts: RichOptions): RichEditor {
           flush();
           const filler = n.parentNode !== root && n === n.parentNode?.lastChild && BLOCKS.has(n.parentElement?.tagName ?? "");
           if (!filler) push("\n", on);
+          continue;
+        }
+        const plugin = blocks.find((b) => b.tag.toUpperCase() === n.tagName);
+        if (plugin) {
+          const last = out[out.length - 1];
+          newLine = !!last && !(isText(last) && last.text.endsWith("\n"));
+          flush();
+          out.push({ block: plugin.name, pieces: flat(stripFiller(read(n, marksOf(n, on), foreign))) });
           continue;
         }
         const block = BLOCKS.has(n.tagName);
@@ -269,7 +325,7 @@ export function createRichEditor(opts: RichOptions): RichEditor {
   // The last newline of an editable box never shows: it only holds the caret.
   function stripFiller(pieces: Piece[]): Piece[] {
     const last = pieces[pieces.length - 1];
-    if (last && !isAtom(last) && last.text.endsWith("\n")) {
+    if (isText(last) && last.text.endsWith("\n")) {
       last.text = last.text.slice(0, -1);
       if (!last.text) pieces.pop();
     }
@@ -281,8 +337,9 @@ export function createRichEditor(opts: RichOptions): RichEditor {
     const fields = p && isAtom(p) ? atoms.get(p.atom)?.fields : undefined;
     return !!fields && !!p && isAtom(p) && fields.every((f) => !p.data[f.key]?.trim());
   };
-  const source = (): string => syntax.write(stripFiller(read(text)).filter((p) => !isBlank(p)));
-  const changed = (): void => { opts.onChange?.(source()); };
+  const source = (): string => syntax.write(stripFiller(read(text)).filter((p) => !isBlank(p))
+    .map((p) => (isBlock(p) ? { ...p, pieces: p.pieces.filter((q) => !isBlank(q)) } : p)));
+  const changed = (): void => { markEmpty(); opts.onChange?.(source()); };
 
   // ---- editing ----
 
@@ -305,7 +362,7 @@ export function createRichEditor(opts: RichOptions): RichEditor {
 
   function insertDrawn(pieces: Piece[]): void {
     const box = document.createElement("div");
-    box.append(draw(pieces));
+    box.append(draw(blockAt() ? flat(pieces) : pieces));
     document.execCommand("insertHTML", false, box.innerHTML);
     const sel = document.getSelection();
     if (sel) leaveAtom(sel);
@@ -327,14 +384,215 @@ export function createRichEditor(opts: RichOptions): RichEditor {
     insertDrawn(pieces);
   }
 
+  // toggleMark leaves only a caret's mark to the browser: its commands toggle
+  // half of a selection of mixed styles (Safari).
   function toggleMark(m: MarkPlugin): void {
-    for (const other of marks) if ((m.excludes?.includes(other.name) || other.excludes?.includes(m.name)) && isActive(other)) toggleMark(other);
-    if (m.command) { document.execCommand(m.command); return; }
+    const clashes = marks.filter((o) => m.excludes?.includes(o.name) || o.excludes?.includes(m.name));
     const r = selected();
-    if (!r || r.collapsed) return;
-    const pieces = piecesIn(r);
-    const on = pieces.every((p) => isAtom(p) || p.marks.includes(m.name));
-    insertDrawn(pieces.map((p) => (isAtom(p) ? p : { text: p.text, marks: on ? p.marks.filter((x) => x !== m.name) : [...p.marks, m.name] })));
+    if (!r) return;
+    if (r.collapsed) {
+      for (const o of clashes) if (o.command && isActive(o)) document.execCommand(o.command);
+      if (m.command) document.execCommand(m.command);
+      return;
+    }
+    const off = isActive(m) ? [m] : clashes;
+    const flip = (on: string[]): string[] => {
+      const kept = on.filter((x) => x !== m.name && !off.some((o) => o.name === x));
+      return off[0] === m ? kept : [...kept, m.name];
+    };
+    let inside = false;
+    const walk = (p: InlinePiece): InlinePiece => {
+      if (isAtom(p)) { if (p.atom === EDGE) inside = !inside; return p; }
+      return inside ? { text: p.text, marks: flip(p.marks) } : p;
+    };
+    const pieces = readWithEdges(r).map((p): Piece => (isBlock(p) ? { ...p, pieces: p.pieces.map(walk) } : walk(p)));
+    const nodes = drawnNodes(pieces);
+    swap([...text.childNodes], nodes, () => {
+      const [from, to] = text.querySelectorAll(EDGE_TAG);
+      const at = document.createRange();
+      at.setStartAfter(from);
+      at.setEndBefore(to);
+      from.remove();
+      to.remove();
+      return at;
+    });
+  }
+
+  // ---- changes the browser has no command for ----
+
+  // readWithEdges reads the whole document with an EDGE atom at both ends of r.
+  function readWithEdges(r: Range): Piece[] {
+    const copy = text.cloneNode(true);
+    const twin = (n: Node): Node => (n === text ? copy : twin(n.parentNode as Node).childNodes[[...(n.parentNode as Node).childNodes].indexOf(n as ChildNode)]);
+    const start = document.createRange(), end = document.createRange();
+    start.setStart(twin(r.startContainer), r.startOffset);
+    end.setStart(twin(r.endContainer), r.endOffset);
+    end.insertNode(document.createElement(EDGE_TAG));
+    start.insertNode(document.createElement(EDGE_TAG));
+    return stripFiller(read(copy));
+  }
+
+  function drawnNodes(pieces: Piece[]): ChildNode[] {
+    const frag = draw(pieces);
+    if (needsFiller(pieces)) frag.append(document.createElement("br"));
+    return [...frag.childNodes];
+  }
+
+  // The browser's undo knows nothing of a swap, so undoSwap stands in: it puts the
+  // same nodes back, which keeps the browser's older steps valid.
+  interface Swap { out: ChildNode[]; into: ChildNode[]; html: string; caret: [Node, number, Node, number] | null }
+  const swaps: Swap[] = [];
+
+  // swap puts nodes in the place of others and selects what place returns.
+  function swap(out: ChildNode[], into: ChildNode[], place: () => Range): void {
+    const r = selected();
+    const was: Swap["caret"] = r && [r.startContainer, r.startOffset, r.endContainer, r.endOffset];
+    out[0].before(...into);
+    for (const n of out) n.remove();
+    const at = place();
+    swaps.push({ out, into: into.filter((n) => n.parentNode === text), html: text.innerHTML, caret: was });
+    select(at);
+    changed();
+  }
+
+  function undoSwap(): boolean {
+    const last = swaps[swaps.length - 1];
+    if (!last || last.html !== text.innerHTML || last.into.some((n) => n.parentNode !== text)) return false;
+    swaps.pop();
+    last.into[0].before(...last.out);
+    for (const n of last.into) n.remove();
+    if (last.caret) {
+      const at = document.createRange();
+      at.setStart(last.caret[0], last.caret[1]);
+      at.setEnd(last.caret[2], last.caret[3]);
+      select(at);
+    }
+    changed();
+    return true;
+  }
+
+  // ---- blocks ----
+
+  const blockTags = blocks.map((b) => b.tag).join();
+
+  // blockAt is the block the caret, or the start of the selection, is in.
+  function blockAt(): HTMLElement | null {
+    const at = (selected() ?? caret)?.startContainer;
+    const box = blockTags ? (at instanceof Element ? at : at?.parentElement)?.closest<HTMLElement>(blockTags) : null;
+    return box && text.contains(box) ? box : null;
+  }
+
+  function select(r: Range): void {
+    const sel = document.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(r);
+  }
+
+  function rangeOf(n: Node): Range {
+    const r = document.createRange();
+    r.selectNode(n);
+    return r;
+  }
+
+  // lineBreaks are the ranges that end a line outside the blocks: a newline, a
+  // <br>, a whole block.
+  function lineBreaks(): Range[] {
+    const out: Range[] = [];
+    const walk = (parent: Node): void => {
+      for (const n of parent.childNodes) {
+        if (n instanceof Text) {
+          for (const m of n.data.matchAll(/\n/g)) {
+            const r = document.createRange();
+            r.setStart(n, m.index);
+            r.setEnd(n, m.index + 1);
+            out.push(r);
+          }
+        } else if (n.nodeName === "BR" || (n instanceof Element && blockTags && n.matches(blockTags))) out.push(rangeOf(n));
+        else if (!(n instanceof Element && n.matches(".rt-atom"))) walk(n);
+      }
+    };
+    walk(text);
+    return out;
+  }
+
+  // wholeLines is the selection grown to whole lines, with the newline that ends
+  // them; a block it ends in goes in whole.
+  function wholeLines(r: Range): Range {
+    const lines = document.createRange();
+    lines.selectNodeContents(text);
+    for (const br of lineBreaks()) {
+      // The constants name the other range's end first: here br's end, then br's start.
+      if (br.compareBoundaryPoints(Range.START_TO_END, r) <= 0) { lines.setStart(br.endContainer, br.endOffset); continue; }
+      if (br.compareBoundaryPoints(Range.END_TO_START, r) < 0) continue;
+      const box = !(br.startContainer instanceof Text) && br.startContainer.childNodes[br.startOffset].nodeName !== "BR";
+      if (box) lines.setEnd(br.startContainer, br.startOffset);
+      else lines.setEnd(br.endContainer, br.endOffset);
+      break;
+    }
+    return lines;
+  }
+
+  function endOf(box: Node): Range {
+    const r = document.createRange();
+    r.selectNodeContents(box);
+    const last = box.lastChild;
+    if (last?.nodeName === "BR") r.setEndBefore(last);
+    r.collapse(false);
+    return r;
+  }
+
+  function toggleBlock(plugin: BlockPlugin): void {
+    const old = blockAt();
+    if (old) { unwrapBlock(old, "end"); return; }
+    const r = selected();
+    if (!r) return;
+    const pieces = readWithEdges(wholeLines(r));
+    const [from, to] = pieces.flatMap((p, i) => (!isBlock(p) && isAtom(p) && p.atom === EDGE ? [i] : []));
+    const block = { block: plugin.name, pieces: flat(stripFiller(pieces.slice(from + 1, to))) };
+    const nodes = drawnNodes([...pieces.slice(0, from), block, ...pieces.slice(to + 1)]);
+    const made = nodes.filter((n) => n instanceof Element && n.matches(blockTags))[pieces.slice(0, from).filter(isBlock).length];
+    swap([...text.childNodes], nodes, () => endOf(made));
+  }
+
+  const lineAfter = (box: HTMLElement): ChildNode => (box.nextSibling ? document.createTextNode("\n") : document.createElement("br"));
+
+  function before(n: Node): Range {
+    const r = document.createRange();
+    r.setStartBefore(n);
+    return r;
+  }
+
+  function unwrapBlock(box: HTMLElement, caretTo: "start" | "end"): void {
+    const nodes = [...draw(stripFiller(read(box))).childNodes, lineAfter(box)];
+    swap([box], nodes, () => before(nodes[caretTo === "start" ? 0 : nodes.length - 1]));
+  }
+
+  // edgeOfBlock is the block whose first place, or whose empty last line, holds the caret.
+  function edgeOfBlock(edge: "start" | "end"): HTMLElement | null {
+    const box = blockAt(), r = selected();
+    if (!box || !r?.collapsed) return null;
+    const before = rangeOf(box), after = rangeOf(box);
+    before.setStart(box, 0);
+    before.setEnd(r.startContainer, r.startOffset);
+    after.setStart(r.startContainer, r.startOffset);
+    after.setEnd(box, box.childNodes.length);
+    const head = read(before.cloneContents()), last = head[head.length - 1];
+    if (edge === "start") return head.length ? null : box;
+    if (stripFiller(read(after.cloneContents())).length) return null;
+    return !last || (isText(last) && last.text.endsWith("\n")) ? box : null;
+  }
+
+  // leaveBlock ends a block at its empty last line and goes on below it.
+  function leaveBlock(): boolean {
+    const box = edgeOfBlock("end");
+    if (!box) return false;
+    const pieces = stripFiller(read(box));
+    if (!pieces.length) { unwrapBlock(box, "start"); return true; }
+    const shorter = box.cloneNode() as HTMLElement;
+    shorter.append(draw(stripFiller(pieces)));
+    const line = lineAfter(box);
+    swap([box], [shorter, line], () => before(line));
+    return true;
   }
 
   function insertAtom(plugin: AtomPlugin): void {
@@ -367,9 +625,7 @@ export function createRichEditor(opts: RichOptions): RichEditor {
   function selectAtom(atom: HTMLElement): void {
     const whole = document.createRange();
     whole.selectNode(atom);
-    const sel = document.getSelection();
-    sel?.removeAllRanges();
-    sel?.addRange(whole);
+    select(whole);
   }
 
   // eraseBeside erases the atom beside the caret, down to its text if it leaves one.
@@ -396,11 +652,18 @@ export function createRichEditor(opts: RichOptions): RichEditor {
   function run(plugin: RichPlugin): void {
     focus();
     if (plugin.kind === "mark") toggleMark(plugin);
+    else if (plugin.kind === "block") toggleBlock(plugin);
     else insertAtom(plugin);
   }
 
   function isActive(plugin: RichPlugin): boolean {
     if (plugin.kind === "atom") return false;
+    if (plugin.kind === "block") return !!blockAt()?.matches(plugin.tag);
+    const r = selected();
+    if (r && !r.collapsed) {
+      const words = flat(piecesIn(r)).filter((p): p is TextPiece => isText(p) && /\S/.test(p.text));
+      return words.length > 0 && words.every((p) => p.marks.includes(plugin.name));
+    }
     if (plugin.command) return document.queryCommandState(plugin.command);
     return !!caret && marksAt(caret.startContainer).includes(plugin.name);
   }
@@ -496,11 +759,18 @@ export function createRichEditor(opts: RichOptions): RichEditor {
     if (JSON.stringify(now) !== JSON.stringify(stored)) show(stored);
   });
   text.addEventListener("beforeinput", (e) => {
+    if (e.inputType === "historyUndo" && undoSwap()) { e.preventDefault(); return; }
+    if (e.inputType === "insertParagraph" && leaveBlock()) { e.preventDefault(); return; }
+    if (e.inputType === "deleteContentBackward") {
+      const box = edgeOfBlock("start");
+      if (box) { e.preventDefault(); unwrapBlock(box, "start"); return; }
+    }
     if (e.inputType === "insertParagraph" && document.execCommand("insertLineBreak")) e.preventDefault();
     if (/^deleteContent(Back|For)ward$/.test(e.inputType) && eraseBeside(e.inputType === "deleteContentBackward")) e.preventDefault();
   });
   text.addEventListener("keydown", (e) => {
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+    if (e.code === "KeyZ" && undoSwap()) { e.preventDefault(); return; }
     const plugin = plugins.find((p) => p.hotkey === e.code);
     if (!plugin) return;
     e.preventDefault();
@@ -572,12 +842,16 @@ function drawIcon(markup: string): Element {
 }
 
 // createRichToolbar draws a button per plugin that has one. It works on
-// whichever editor has the focus, so one bar serves a whole form.
-export function createRichToolbar(plugins: RichPlugin[], buttonClass = ""): HTMLElement {
+// whichever editor has the focus, so one bar serves a whole form; serves narrows
+// it to the editors that are its own.
+export function createRichToolbar(plugins: RichPlugin[], buttonClass = "", serves: (ed: RichEditor) => boolean = () => true): HTMLElement {
   const bar = make("div", "rt-toolbar");
   bar.setAttribute("role", "toolbar");
   // A button reached by the keyboard has taken the focus from its editor.
-  const target = (): RichEditor | null => (bar.contains(document.activeElement) ? current : activeEditor());
+  const target = (): RichEditor | null => {
+    const ed = bar.contains(document.activeElement) ? current : activeEditor();
+    return ed && serves(ed) ? ed : null;
+  };
   const refreshers: Array<() => void> = [];
   for (const plugin of plugins) {
     if (!plugin.button) continue;
@@ -587,11 +861,19 @@ export function createRichToolbar(plugins: RichPlugin[], buttonClass = ""): HTML
     b.title = plugin.button.title;
     b.setAttribute("aria-label", plugin.button.title);
     b.addEventListener("mousedown", (e) => e.preventDefault());
-    b.addEventListener("click", () => { target()?.run(plugin); refresh(); });
+    const press = (): void => { target()?.run(plugin); refresh(); };
+    b.addEventListener("click", press);
+    // iOS may take a tap for a hover and never send its click.
+    b.addEventListener("touchend", (e) => {
+      const { clientX, clientY } = e.changedTouches[0];
+      if (!e.cancelable || !b.contains(document.elementFromPoint(clientX, clientY))) return;
+      e.preventDefault();
+      press();
+    });
     refreshers.push(() => {
       const ed = target();
       b.disabled = !ed;
-      if (plugin.kind === "mark") b.setAttribute("aria-pressed", String(!!ed?.isActive(plugin)));
+      if (plugin.kind !== "atom") b.setAttribute("aria-pressed", String(!!ed?.isActive(plugin)));
     });
     bar.append(b);
   }

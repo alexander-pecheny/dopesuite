@@ -21,6 +21,7 @@ import { type Tester, testersFromList, unbroken } from "./sessions.js";
 import * as people from "./people.js";
 import { icon, iconed } from "./icons_gen.js";
 import { commentBody } from "./timeline.js";
+import { attachCommentBox, type CommentBox } from "./visualcomments.js";
 import type { Modal } from "./modal.js";
 
 export interface SessionsPanelDeps {
@@ -329,9 +330,10 @@ export function createSessionsPanel(deps: SessionsPanelDeps): SessionsPanel {
       class: "card-desc comment-input", placeholder: S.sessions.feed.placeholder(), spellcheck: "false",
     }) as HTMLTextAreaElement;
     const noteAdd = el("button", { class: "btn", type: "button", text: S.sessions.feed.send() });
-    noteAdd.addEventListener("click", () => { void postNote(noteInput); });
+    noteAdd.addEventListener("click", () => { void postNote(noteInput, noteBox); });
     box.append(field(S.sessions.feed.label(), el("div", { class: "sess-feed" }, notes,
       el("div", { class: "u-col u-gap-sm" }, noteInput, noteAdd))));
+    const noteBox = attachCommentBox(noteInput);
     void drawNotes(notes);
 
     function read(): { date: string; time: string; tz: string; title: string } {
@@ -375,12 +377,13 @@ export function createSessionsPanel(deps: SessionsPanelDeps): SessionsPanel {
     return Number.isNaN(d.getTime()) ? "" : d.toLocaleString("ru-RU");
   }
 
-  async function postNote(input: HTMLTextAreaElement): Promise<void> {
+  async function postNote(input: HTMLTextAreaElement, box: CommentBox): Promise<void> {
     const text = input.value.trim();
     if (!text || editing == null) return;
     try {
       await deps.addNote(editing, text);
       input.value = "";
+      box.refresh();
       if (notesBox) await drawNotes(notesBox);
     } catch (_) {
       editModal.message(S.sessions.message.noteAddFailed());

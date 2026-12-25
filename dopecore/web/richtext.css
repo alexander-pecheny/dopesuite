@@ -3,8 +3,16 @@
 .rt { position: relative; }
 .rt-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .rt-text:focus { outline: none; }
+.rt-text blockquote { margin: 0; padding-left: var(--space-2); border-left: 2px solid currentColor; color: var(--muted); }
+.rt-empty[data-placeholder]::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--muted);
+  pointer-events: none;
+}
 .rt-toolbar { display: inline-flex; flex-wrap: wrap; gap: var(--space-1); }
-.rt-toolbar [aria-pressed="true"] { background: var(--action-ghost-hover-bg); color: var(--text-strong); }
+.rt-toolbar [aria-pressed="true"] { background: color-mix(in oklab, currentColor 24%, transparent); color: var(--text-strong); }
 
 .rt-icon {
   display: block;

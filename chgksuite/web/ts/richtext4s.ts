@@ -2,7 +2,7 @@
 // the Syntax that reads inline 4s into pieces and writes it back, and the
 // plugins for what 4s can hold. Only types come from dopecore, so this module
 // adds no dependency to a page that has no editor.
-import type { AtomPiece, AtomPlugin, Piece, RichPlugin, Syntax } from "../../../dopecore/web/ts/richtext.js";
+import type { AtomPiece, AtomPlugin, InlinePiece as Piece, RichPlugin, Syntax } from "../../../dopecore/web/ts/richtext.js";
 import type { stockMark } from "../../../dopecore/web/ts/richmarks.js";
 import { chgk4s, namedLinks, scanDirectives, underscoreStyle, urlSpans } from "./chgk.js";
 import S from "./i18nstrings.js";
@@ -68,11 +68,32 @@ function writeAtom({ atom, data }: AtomPiece): string {
   }
 }
 
-function parse(source: string, withLinks: boolean): Piece[] {
-  const links = withLinks ? namedLinks(source) : [];
+const LATIN = /[A-Za-z0-9]/;
+
+// strayFences are the underscores and tildes that prose means as they are: in
+// my_file.png, in "~50 or ~30", and in a blank.
+function strayFences(s: string): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  for (const m of s.matchAll(/([A-Za-z0-9])_+(?=[A-Za-z0-9])|(^|\s)_+(?=\s|$)/g)) {
+    out.push([m.index + (m[1] ?? m[2]).length, m.index + m[0].length]);
+  }
+  const tildes = [...s.matchAll(/~/g)].map((m) => m.index);
+  for (let i = 0; i < tildes.length; i++) {
+    const [a, b] = [tildes[i], tildes[i + 1]];
+    if (b && /^\S(?:.*\S)?$/.test(s.slice(a + 1, b))) i++;
+    else out.push([a, a + 1]);
+  }
+  return out;
+}
+
+type Kind = "question" | "meta" | "prose";
+
+function parse(source: string, kind: Kind): Piece[] {
+  const links = kind !== "question" ? namedLinks(source) : [];
   let masked = source.replaceAll("\\_", ESCAPED_UNDERSCORE).replaceAll("\\~", ESCAPED_TILDE);
   for (const l of links) masked = masked.slice(0, l.start) + COVERED.repeat(l.end - l.start) + masked.slice(l.end);
   masked = cover(masked, urlSpans(masked));
+  if (kind === "prose") masked = cover(masked, strayFences(masked));
   const { topart, hidden } = scanDirectives(masked);
   const cuts = [...new Set([0, ...topart, source.length])].sort((a, b) => a - b);
   const out: Piece[] = [];
@@ -130,7 +151,7 @@ function literalSpans(text: string, withLinks: boolean): Array<[number, number]>
 
 interface Char { ch: string; mark: string; literal: boolean }
 
-function charsOf(pieces: Piece[], withLinks: boolean): Char[] {
+function charsOf(pieces: Piece[], kind: Kind): Char[] {
   const chars: Char[] = [];
   for (const p of pieces) {
     if ("atom" in p) { for (const ch of writeAtom(p).split("")) chars.push({ ch, mark: "", literal: true }); continue; }
@@ -139,9 +160,14 @@ function charsOf(pieces: Piece[], withLinks: boolean): Char[] {
     chars.push(...run);
   }
   const text = chars.map((c) => c.ch).join("");
-  for (const [a, b] of literalSpans(text, withLinks)) for (const c of chars.slice(a, b)) { c.literal = true; c.mark = ""; }
+  for (const [a, b] of literalSpans(text, kind !== "question")) for (const c of chars.slice(a, b)) { c.literal = true; c.mark = ""; }
   // Every "- …" item is read by itself, so no mark spans a line or its dash.
   for (const m of text.matchAll(/\n|^-\s+/gm)) for (const c of chars.slice(m.index, m.index + m[0].length)) c.mark = "";
+  // Inside a Latin word an underscore is a letter of it, so no mark ends there.
+  if (kind === "prose") chars.forEach((c, i) => {
+    const prev = chars[i - 1];
+    if (prev && !c.literal && !prev.literal && LATIN.test(c.ch) && LATIN.test(prev.ch)) c.mark = prev.mark;
+  });
   trimMarks(chars);
   trimMarks(chars.reverse());
   return chars.reverse();
@@ -168,12 +194,12 @@ function spell(chars: Char[], escape: boolean): string {
 
 // write escapes the underscores of the text only when leaving them bare would
 // change what the 4s means, so that snake_case and ___ stay as they are typed.
-function write(pieces: Piece[], withLinks: boolean): string {
+function write(pieces: Piece[], kind: Kind): string {
   // A link that has no address yet is only its text.
   const done = pieces.map((p) => ("atom" in p && p.atom === "link" && !p.data.url ? { text: p.data.text, marks: [] } : p));
-  const chars = charsOf(done, withLinks);
+  const chars = charsOf(done, kind);
   const bare = spell(chars, false), escaped = spell(chars, true);
-  return JSON.stringify(parse(bare, withLinks)) === JSON.stringify(parse(escaped, withLinks)) ? bare : escaped;
+  return JSON.stringify(parse(bare, kind)) === JSON.stringify(parse(escaped, kind)) ? bare : escaped;
 }
 
 // A sheet of paper, a diagonal, a monitor.
@@ -181,15 +207,18 @@ const PAPER_OR_SCREEN = '<path d="M3 1.5h4l2.5 2.5v7H3a1 1 0 0 1-1-1v-7.5a1 1 0 
 
 const LINK = '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>';
 
-const syntax = (withLinks: boolean): Syntax => ({ parse: (s) => parse(s, withLinks), write: (p) => write(p, withLinks) });
-export const syntax4s = syntax(false);
+interface InlineSyntax extends Syntax { parse(source: string): Piece[]; write(pieces: Piece[]): string }
+const syntax = (kind: Kind): InlineSyntax => ({ parse: (s) => parse(s, kind), write: (p) => write(p, kind) });
+export const syntax4s = syntax("question");
 // syntax4sMeta is for the fields about the package, the only ones with named links.
-export const syntax4sMeta = syntax(true);
+export const syntax4sMeta = syntax("meta");
+// syntax4sProse is 4s emphasis and links in ordinary writing, such as a comment.
+export const syntax4sProse = syntax("prose");
 
 export interface Plugins4sOptions {
   // drawImage draws an attached picture by its name; without it the name shows.
   drawImage?(name: string): Node | string;
-  links?: boolean; // adds the named link, for a field with syntax4sMeta
+  links?: boolean; // adds the named link, for a field with syntax4sMeta or syntax4sProse
 }
 
 // plugins4s is everything 4s can hold. The stock marks are passed in because

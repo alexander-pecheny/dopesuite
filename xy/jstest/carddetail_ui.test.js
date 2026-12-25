@@ -20,7 +20,8 @@ function freshDOM() {
 freshDOM();
 globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => [], text: async () => "[]", headers: { get: () => null } });
 globalThis.IntersectionObserver = class { observe() {} disconnect() {} };
-globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+// The visual editor needs a real DOM, so the text boxes are in their plain mode.
+globalThis.localStorage = { getItem: (k) => (k.endsWith("-mode") ? "plain" : null), setItem() {}, removeItem() {} };
 globalThis.navigator = { clipboard: { writeText: async () => {} } };
 globalThis.performance = { now: () => 0 };
 globalThis.requestAnimationFrame = (fn) => setTimeout(fn, 0);

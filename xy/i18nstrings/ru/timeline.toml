@@ -32,6 +32,8 @@ card_created = 'карточка создана · {{.when}}'
 desc_edit_meta = 'правка описания · {{.when}}'
 
 [comment]
+# The toolbar button that makes the chosen lines of a comment a quote.
+quote = "Цитата"
 # A deleted comment's tombstone row (kept because replies hang off it), in the
 # feed and in the thread modal.
 deleted = "комментарий удалён"
