@@ -7,9 +7,9 @@
 
 import S from "./i18nstrings.js";
 import { xyApp } from "./app.js";
-import { iconed } from "./icons_gen.js";
+import { icon, iconed } from "./icons_gen.js";
 import { linkSegments } from "./timeline.js";
-import { composeAppeal, readyStatus, tally, verdictStatus, type Appeal, type AppealFields, type Status, type Vote, type VoteValue } from "./appeals.js";
+import { backersOf, composeAppeal, enoughBackers, readyStatus, takesAnalogies, tally, verdictStatus, type Appeal, type AppealFields, type Controversial, type Status, type Vote, type VoteValue } from "./appeals.js";
 
 const { el } = xyApp;
 
@@ -21,6 +21,8 @@ export interface AppealCardDeps {
   // The packet's question N, rendered, or a line saying why there is none.
   question(cardListId: number, n: number): HTMLElement;
   vote(cardId: number, value: VoteValue | null): Promise<void>;
+  // Backs a controversial as equivalent to the accepted answer, or takes that back.
+  back(cardId: number, controversialId: number, on: boolean): Promise<void>;
   // Whether the List is filled by hand: then there is no site to report on,
   // and the appeal itself stays editable.
   manual(listId: number): boolean;
@@ -96,8 +98,9 @@ const prose = (text: string, label = ""): HTMLElement => el("div", { class: "pv-
   linkSegments(text).map((s) => (s.href ? el("a", { class: "pv-link", href: s.href, target: "_blank", rel: "noopener noreferrer", text: s.text }) : s.text)));
 
 // appealProof is an appeal in the list preview: its name, its text and the
-// verdict, with edit before the name and badges after it.
-export function appealProof(a: Appeal, edit: Node, badges: Node[]): HTMLElement {
+// verdict, with edit before the name and badges after it. also is the answers
+// to accept along with it.
+export function appealProof(a: Appeal, edit: Node, badges: Node[], also: Controversial[]): HTMLElement {
   const label = S.appeals.verdict.textLabel();
   // Juries often open the text with the label's own word.
   const verdict = a.verdict.text.startsWith(label) ? a.verdict.text.slice(label.length).trimStart() : a.verdict.text;
@@ -105,7 +108,8 @@ export function appealProof(a: Appeal, edit: Node, badges: Node[]): HTMLElement 
     el("div", { class: "u-row u-gap-sm u-align-center u-wrap" }, el("span", {}, edit, el("span", { class: "pv-label", text: appealHeading(a) })),
       el("span", { class: "u-row u-gap-sm u-align-center" }, ...badges)),
     prose(a.text, S.appeals.card.textLabel()),
-    prose(verdict || S.appeals.verdict.noText(), label));
+    prose(verdict || S.appeals.verdict.noText(), label),
+    also.length ? prose(also.map((c) => c.answer).join("; "), S.appeals.controversial.alsoLabel()) : null);
 }
 
 // foldedBlock is a block cut to its first lines, with a toggle in its head
@@ -135,27 +139,49 @@ function foldedBlock(label: string, ...body: Node[]): HTMLElement {
 
 export function createAppealCard(deps: AppealCardDeps): AppealCard {
   // controversials groups the answers by the game jury's verdict, declined
-  // first, with the appealed one leading its group.
-  function controversials(a: Appeal): HTMLElement {
+  // first, with the appealed one leading its group. Once the appeal is accepted
+  // the jury backs the equivalent ones, and the most backed come first.
+  function controversials(cardId: number, a: Appeal): HTMLElement {
     const label = S.appeals.card.controversials(String(a.question));
     if (!a.controversials.length) return block(label, el("p", { class: "hint", text: S.appeals.card.noControversials() }));
+    const grid = el("div", { class: "appeal-contro-grid" });
+    const draw = (): void => { grid.replaceChildren(...controversialGroups(cardId, a, draw)); };
+    draw();
+    return foldedBlock(label, grid);
+  }
+
+  function controversialGroups(cardId: number, a: Appeal, redraw: () => void): HTMLElement[] {
+    const voting = takesAnalogies(a, tally(deps.votes(), cardId));
+    const backers = voting ? backersOf(deps.votes(), cardId) : new Map<number, number[]>();
+    const rank = (c: Controversial): number => (c.id === a.controversial ? Infinity : backers.get(c.id)?.length ?? 0);
     const groups: [string, string, string][] = [
       ["D", "appeal-contro-declined", S.appeals.controversial.declined()],
       ["A", "appeal-contro-accepted", S.appeals.controversial.accepted()],
       ["N", "", S.appeals.controversial.open()],
     ];
-    const boxes = groups.map(([st, cls, head]) => {
+    return groups.flatMap(([st, cls, head]) => {
       const mine = a.controversials.filter((c) => (st === "N" ? c.status !== "A" && c.status !== "D" : c.status === st))
-        .sort((x, y) => Number(y.id === a.controversial) - Number(x.id === a.controversial));
-      if (!mine.length) return null;
+        .sort((x, y) => (rank(x) === rank(y) ? 0 : rank(y) - rank(x)));
+      if (!mine.length) return [];
       const rows = mine.map((c) => {
         const row = el("div", { title: c.comment || null, text: c.answer });
+        if (voting && st !== "A" && c.id !== a.controversial) return backRow(cardId, c, backers.get(c.id) || [], row, redraw);
         if (c.id === a.controversial) row.append(" ", el("span", { class: "badge badge-emphasis", text: S.appeals.card.appealed() }));
         return row;
       });
-      return el("div", { class: `appeal-contro ${cls}` }, el("div", { class: "fld-label", text: `${head} · ${mine.length}` }), ...rows);
+      return [el("div", { class: `appeal-contro ${cls}${voting ? " u-col u-gap-xs" : ""}` }, el("div", { class: "fld-label", text: `${head} · ${mine.length}` }), ...rows)];
     });
-    return foldedBlock(label, el("div", { class: "appeal-contro-grid" }, ...boxes));
+  }
+
+  // backRow is a controversial with the thumb that backs it.
+  function backRow(cardId: number, c: Controversial, users: number[], answer: HTMLElement, redraw: () => void): HTMLElement {
+    const on = users.includes(deps.myId() ?? 0);
+    const title = users.length ? S.appeals.controversial.backedBy(users.map(deps.memberName).join(", ")) : S.appeals.controversial.back();
+    const b = el("button", { class: "btn btn-xs appeal-back" + (on ? " btn-primary" : " btn-ghost"), type: "button", title, "aria-label": `${title} (${c.answer})`, "aria-pressed": String(on) },
+      ...(users.length ? iconed("thumbs-up", String(users.length)) : [icon("thumbs-up")]));
+    b.addEventListener("click", () => { void deps.back(cardId, c.id, !on).then(redraw); });
+    if (enoughBackers(users)) answer.append(" ", el("span", { class: "badge badge-positive", text: S.appeals.controversial.accept() }));
+    return el("div", { class: "u-row u-gap-sm u-align-center" }, b, answer);
   }
 
   // votes is the voting row: the two buttons, the count, and who voted how.
@@ -208,7 +234,7 @@ export function createAppealCard(deps: AppealCardDeps): AppealCard {
       box.replaceChildren(
         foldedBlock(S.appeals.card.question(), deps.question(listId, a.question)),
         foldedBlock(S.appeals.card.text(), ...text));
-      if (!manual || a.controversials.length) box.append(controversials(a));
+      if (!manual || a.controversials.length) box.append(controversials(cardId, a));
       box.append(votes(cardId, draw), block(S.appeals.verdict.label(), ...verdict));
     };
     draw();

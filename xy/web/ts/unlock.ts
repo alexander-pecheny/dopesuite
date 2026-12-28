@@ -11,6 +11,7 @@ import type { SyncStatus } from "./sync.js";
 import S from "./i18nstrings.js";
 import { parseDeclaration } from "./seen.js";
 import type { Tester } from "./sessions.js";
+import { parseVote, type Vote } from "./appeals.js";
 import type { FontFamily } from "./xyimagefonts.js";
 import { type BoardSettings, parseSettings } from "./boardsettings.js";
 
@@ -186,12 +187,6 @@ export interface BoardState {
   ratingToken: string;
   // The board settings, decrypted (boardsettings.ts).
   settings: BoardSettings;
-}
-// One member's vote on one appeal card: "for" or "against".
-export interface Vote {
-  cardId: number;
-  userId: number;
-  value: string;
 }
 
 // ---- the ciphertext snapshot (GET /api/boards/{id} shape, as load reads it) ----
@@ -386,7 +381,7 @@ export async function decryptSnapshot(
       id: s.id, meta: await crypto.decField(key, s.meta), createdAt: s.created_at || null,
     }))),
     votes: await Promise.all((snap.votes || []).map(async (v) => ({
-      cardId: v.card_id, userId: v.user_id, value: await crypto.decField(key, v.value),
+      cardId: v.card_id, userId: v.user_id, ...parseVote(await crypto.decField(key, v.value)),
     }))),
     ratingToken: snap.rating_token ? await crypto.decField(key, snap.rating_token) : "",
     settings: parseSettings(snap.settings ? await crypto.decField(key, snap.settings) : ""),

@@ -24,7 +24,7 @@ import { createFontsPanel } from "./fontspanel.js";
 import { createAuthorCountPanel } from "./authorcount.js";
 import { createAppealsPanels, isAppeals, isManual } from "./appealspanel.js";
 import { appealHeading, appealProof, createAppealCard, statusText } from "./appealcard.js";
-import { parseAppeal, parseMeta, questionCard, readyStatus, tally, verdictStatus, type VoteValue } from "./appeals.js";
+import { analogous, composeVote, parseAppeal, parseMeta, questionCard, readyStatus, tally, verdictStatus, type Vote } from "./appeals.js";
 import { xyApp, xySizes } from "./app.js";
 import { xyInstance } from "./instance.js";
 import { xyCrypto } from "./crypto.js";
@@ -1059,18 +1059,28 @@ function appealQuestion(listId: number, n: number): HTMLElement {
   return node;
 }
 
-async function castVote(cardId: number, value: VoteValue | null): Promise<void> {
-  const me = state.me?.user_id;
-  if (me == null) return;
-  setStatus("saving");
-  try {
-    if (value) await put("putVote", `/api/cards/${cardId}/vote`, { value: await xyCrypto.encField(mustDK(), value) });
-    else await del("deleteVote", `/api/cards/${cardId}/vote`);
-    state.votes = state.votes.filter((v) => !(v.cardId === cardId && v.userId === me));
-    if (value) state.votes.push({ cardId, userId: me, value });
-    setStatus("saved");
-    render();
-  } catch (err) { setStatus("error"); alert(errMsg(err)); }
+// saveVote stores the member's whole vote on an appeal. Saves queue up, and each
+// change is worked out in its turn, so quick clicks do not undo one another.
+let voteQueue: Promise<void> = Promise.resolve();
+function saveVote(cardId: number, change: (mine: Vote) => Partial<Vote>): Promise<void> {
+  voteQueue = voteQueue.then(async () => {
+    const me = state.me?.user_id;
+    if (me == null) return;
+    const isMine = (v: Vote): boolean => v.cardId === cardId && v.userId === me;
+    const mine = state.votes.find(isMine) || { cardId, userId: me, value: "" };
+    const next = { ...mine, ...change(mine) };
+    const raw = composeVote(next.value, next.also || []);
+    setStatus("saving");
+    try {
+      if (raw) await put("putVote", `/api/cards/${cardId}/vote`, { value: await xyCrypto.encField(mustDK(), raw) });
+      else await del("deleteVote", `/api/cards/${cardId}/vote`);
+      state.votes = state.votes.filter((v) => !isMine(v));
+      if (raw) state.votes.push(next);
+      setStatus("saved");
+      render();
+    } catch (err) { setStatus("error"); alert(errMsg(err)); }
+  });
+  return voteQueue;
 }
 
 function renderCard(card: BoardCard, number?: string | null): HTMLElement {
@@ -1393,7 +1403,7 @@ function renderPreviewBody(screen: boolean): void {
     for (const card of cards) {
       const a = parseAppeal(card.desc);
       if (!a) continue;
-      const node = appealProof(a, pvEditBtn(card), appealBadges(card));
+      const node = appealProof(a, pvEditBtn(card), appealBadges(card), analogous(a, state.votes, card.id));
       node.dataset.cardId = String(card.id);
       body.append(node);
     }
@@ -1575,7 +1585,8 @@ const appealCard = createAppealCard({
   memberName: (uid) => (state.memberNames || {})[uid] || `#${uid}`,
   myId: () => state.me?.user_id ?? null,
   question: appealQuestion,
-  vote: castVote,
+  vote: (cardId, value) => saveVote(cardId, () => ({ value: value || "" })),
+  back: (cardId, id, on) => saveVote(cardId, ({ also = [] }) => ({ also: [...also.filter((x) => x !== id), ...(on ? [id] : [])] })),
   manual: (listId) => { const l = state.lists.find((x) => x.id === listId); return l ? isManual(l) : false; },
 });
 const cardDetail = createCardDetail({

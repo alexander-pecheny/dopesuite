@@ -75,7 +75,9 @@ export interface AppealsMeta {
 export const NO_META: AppealsMeta = { tournamentId: null, packetListId: null, manual: false };
 
 export type VoteValue = "for" | "against";
-export interface Vote { cardId: number; userId: number; value: string }
+// also names the controversials the member would accept along with the appealed
+// answer, by id.
+export interface Vote { cardId: number; userId: number; value: string; also?: number[] }
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
@@ -131,6 +133,19 @@ export function composeAppeal(a: Appeal): string {
   });
 }
 
+// A vote is sealed as its bare value, or as JSON once it names controversials.
+export function composeVote(value: string, also: ReadonlyArray<number>): string {
+  return also.length ? JSON.stringify({ value, also }) : value;
+}
+
+export function parseVote(raw: string): { value: string; also: number[] } {
+  if (!raw.startsWith("{")) return { value: raw, also: [] };
+  try {
+    const o = JSON.parse(raw) as Record<string, unknown>;
+    return { value: str(o.value), also: Array.isArray(o.also) ? o.also.filter((id) => num(id) != null) : [] };
+  } catch { return { value: "", also: [] }; }
+}
+
 export interface Tally { for: number; against: number }
 
 export function tally(votes: ReadonlyArray<Vote>, cardId: number): Tally {
@@ -160,6 +175,34 @@ const JURY_SIZE = 3;
 export function readyStatus(a: Appeal, t: Tally): Status {
   const v = verdictStatus(a, t);
   return a.verdict.text.trim() && (v.byHand || t.for + t.against >= JURY_SIZE) ? v.status : "";
+}
+
+// How many jurors have to back a controversial before it is accepted by analogy.
+const ANALOGY_VOTES = 2;
+
+// takesAnalogies is whether the jury now votes on the controversials: an
+// answer was accepted, so others may be equivalent to it.
+export function takesAnalogies(a: Appeal, t: Tally): boolean {
+  return a.type === "A" && readyStatus(a, t) === "A";
+}
+
+// backersOf is who backs each controversial of an appeal, by its id.
+export function backersOf(votes: ReadonlyArray<Vote>, cardId: number): Map<number, number[]> {
+  const out = new Map<number, number[]>();
+  for (const v of votes) {
+    if (v.cardId !== cardId) continue;
+    for (const id of v.also || []) out.set(id, [...(out.get(id) || []), v.userId]);
+  }
+  return out;
+}
+
+export const enoughBackers = (users: ReadonlyArray<number> | undefined): boolean => (users?.length ?? 0) >= ANALOGY_VOTES;
+
+// analogous is the answers for the organisers to accept along with the appeal.
+export function analogous(a: Appeal, votes: ReadonlyArray<Vote>, cardId: number): Controversial[] {
+  if (!takesAnalogies(a, tally(votes, cardId))) return [];
+  const backers = backersOf(votes, cardId);
+  return a.controversials.filter((c) => c.status !== "A" && c.id !== a.controversial && enoughBackers(backers.get(c.id)));
 }
 
 // order is the List's order: by question, then the appealed answer, then the
@@ -298,5 +341,6 @@ export function questionCard<C>(cards: ReadonlyArray<C>, numbers: ReadonlyArray<
 
 export const xyAppeals = {
   parseMeta, composeMeta, relinkPacket, parseAppeal, composeAppeal, tally, verdictStatus, readyStatus, compareAppeals,
+  composeVote, parseVote, takesAnalogies, backersOf, analogous,
   fromSite, planRefresh, addManual, planExport, verdictRows, questionCard,
 };

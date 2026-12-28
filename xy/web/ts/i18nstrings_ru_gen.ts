@@ -39,7 +39,11 @@ export const RU: Strings = {
       unfold: () => "Показать целиком",
     },
     controversial: {
+      accept: () => "зачесть",
       accepted: () => "Зачтены",
+      alsoLabel: () => "Зачесть по аналогии:",
+      back: () => "Зачесть по аналогии",
+      backedBy: (names: string) => `Зачесть по аналогии: ${names}`,
       declined: () => "Не зачтены",
       open: () => "Не рассмотрены",
     },

@@ -43,6 +43,13 @@ fold = "Свернуть"
 accepted = "Зачтены"
 declined = "Не зачтены"
 open = "Не рассмотрены"
+# Once the appeal is accepted, a juror backs the answers equivalent to it: the
+# thumb's tooltip, who backed one, the badge of one with enough backers, and the
+# label before those answers in the list preview.
+back = "Зачесть по аналогии"
+backed_by = 'Зачесть по аналогии: {{.names}}'
+accept = "зачесть"
+also_label = "Зачесть по аналогии:"
 
 [status]
 # An appeal's status: the jury's verdict, and what the site says.

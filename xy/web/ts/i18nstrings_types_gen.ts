@@ -38,7 +38,11 @@ export type Strings = {
       unfold: () => string;
     };
     controversial: {
+      accept: () => string;
       accepted: () => string;
+      alsoLabel: () => string;
+      back: () => string;
+      backedBy: (names: string) => string;
       declined: () => string;
       open: () => string;
     };

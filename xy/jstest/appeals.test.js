@@ -58,6 +58,26 @@ test("appeals: one is ready with a verdict text and three votes, or a status set
   assert.equal(A.readyStatus(a, { for: 0, against: 0 }), "");
 });
 
+test("appeals: two jurors accept an equivalent answer once the appeal is accepted", () => {
+  const a = A.fromSite(site({ controversial: 1 }), []);
+  a.verdict.text = "Вердикт: принять";
+  a.controversials = [1, 2, 3, 4].map((id) => ({ id, answer: `ответ ${id}`, status: id === 4 ? "A" : "D", comment: "" }));
+  const also = [[1, 2, 4], [1, 2, 3, 4], []];
+  const votes = also.map((ids, i) => ({ cardId: 1, userId: i + 1, ...A.parseVote(A.composeVote("for", ids)) }));
+  assert.deepEqual(A.tally(votes, 1), { for: 3, against: 0 });
+  assert.deepEqual(A.backersOf(votes, 1).get(2), [1, 2]);
+  assert.deepEqual(A.analogous(a, votes, 1).map((c) => c.id), [2], "not the appealed one, nor one already accepted");
+  assert.deepEqual(A.analogous({ ...a, verdict: { ...a.verdict, status: "D" } }, votes, 1), []);
+  assert.deepEqual(A.analogous({ ...a, type: "R" }, votes, 1), []);
+});
+
+test("appeals: a vote that backs nothing stays a bare value", () => {
+  assert.equal(A.composeVote("for", []), "for");
+  assert.equal(A.composeVote("", []), "");
+  assert.deepEqual(A.parseVote("against"), { value: "against", also: [] });
+  assert.deepEqual(A.parseVote(A.composeVote("", [7])), { value: "", also: [7] });
+});
+
 test("appeals: a refresh adds what is new in order and keeps the jury's work", () => {
   const first = A.fromSite(site({ id: 1, questionNumber: 2, answer: "б" }), contro);
   const third = A.fromSite(site({ id: 3, questionNumber: 9, answer: "" , type: "R" }), contro);

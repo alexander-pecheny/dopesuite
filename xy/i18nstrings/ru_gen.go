@@ -53,9 +53,13 @@ var RU = Strings{
 			Unfold:    func() string { return "Показать целиком" },
 		},
 		Controversial: AppealsControversialStrings{
-			Accepted: func() string { return "Зачтены" },
-			Declined: func() string { return "Не зачтены" },
-			Open:     func() string { return "Не рассмотрены" },
+			Accept:    func() string { return "зачесть" },
+			Accepted:  func() string { return "Зачтены" },
+			AlsoLabel: func() string { return "Зачесть по аналогии:" },
+			Back:      func() string { return "Зачесть по аналогии" },
+			BackedBy:  func(names string) string { return fmt.Sprintf("Зачесть по аналогии: %s", names) },
+			Declined:  func() string { return "Не зачтены" },
+			Open:      func() string { return "Не рассмотрены" },
 		},
 		Export: AppealsExportStrings{
 			Done:      func(n string) string { return fmt.Sprintf("Отправлено: %s.", n) },
