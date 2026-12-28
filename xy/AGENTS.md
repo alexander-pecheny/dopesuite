@@ -725,7 +725,9 @@ The app is an installable PWA that works offline and resyncs on reconnect.
   When the queue is flushed, the response to each create gives the real id for
   that temporary one, and any later operation that referred to it has the
   reference rewritten, both in the URL path and in the JSON body, before it is
-  sent. Once a board's queue is empty, the UI loads a fresh snapshot. Three things
+  sent. Once a board's queue is empty, the UI loads a fresh snapshot, and a card
+  that is open under its temporary id switches to the real one. The id map is never
+  cleared, so a late write under a temporary id still reaches its card. Three things
   still require a connection: copying or moving between boards, creating a board,
   and uploading or deleting an attachment.
 

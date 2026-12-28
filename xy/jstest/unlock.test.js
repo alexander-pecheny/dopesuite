@@ -60,6 +60,7 @@ function makeDeps(opts = {}) {
       onBoardSynced(cb) { calls.boardSyncedCb = cb; },
       isOnline: () => opts.online !== false,
       pendingCountForBoard: async () => opts.pending || 0,
+      realIds: async () => ({}),
       saveSnapshot: async (_id, snap) => { calls.saved.push(snap); },
       loadSnapshot: async () => (opts.mirror !== undefined ? structuredClone(opts.mirror) : undefined),
       fetchSnapshot: (id, fetchJSON) => fetchJSON(`/api/boards/${id}`),

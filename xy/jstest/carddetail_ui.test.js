@@ -202,3 +202,35 @@ test("adding the thanks to a heading that exists fills in the testers", async ()
   cd.closeCard();
   await settle();
 });
+
+test("a card open under its temp id keeps its draft and saves once the sync gives it a real id", async () => {
+  const { cd, card, state, log } = setup();
+  p.node("cardDesc").setSelectionRange = () => {};
+  card.id = -8;
+  card.desc = "";
+  await cd.openCard(card);
+  p.node("cardTabText").fire("click");
+  p.node("cardDesc").value = "? Набрано\n! Ответ";
+  p.node("cardDesc").fire("input");
+
+  state.cards = [{ ...card, id: 26643 }];
+  cd.followRealId({ [-8]: 26643 });
+  assert.equal(cd.openCardId(), 26643);
+  assert.equal(p.node("cardDesc").value, "? Набрано\n! Ответ");
+
+  p.node("cardSave").fire("click");
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(log.at(-1)?.[1], "/api/cards/26643", p.node("cardMessage").textContent);
+});
+
+test("saving a card that was deleted elsewhere says so", async () => {
+  const { cd, card, state } = setup();
+  await cd.openCard(card);
+  p.node("cardTabText").fire("click");
+  p.node("cardDesc").value = "? Набрано";
+  p.node("cardDesc").fire("input");
+  state.cards = [];
+  p.node("cardSave").fire("click");
+  await new Promise((r) => setTimeout(r, 0));
+  assert.match(p.node("cardMessage").textContent, /больше нет на доске/);
+});

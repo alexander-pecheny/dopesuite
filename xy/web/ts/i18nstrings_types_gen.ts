@@ -1065,6 +1065,7 @@ export type Strings = {
       name: () => string;
     };
     save: {
+      gone: () => string;
       saved: () => string;
     };
     seen: {

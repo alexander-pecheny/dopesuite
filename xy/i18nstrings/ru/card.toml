@@ -210,6 +210,8 @@ handouts_preamble = "Преамбула раздаток"
 # Message line after a successful save; the dirty-state check clears it by
 # matching, so rewording happens here or nowhere.
 saved = "Карточка сохранена."
+# Message line when the card was deleted elsewhere while it was open here.
+gone = "Этой карточки больше нет на доске. Скопируйте текст, чтобы не потерять его."
 
 [create]
 # Alert (on the board, the modal is not open yet) when persisting a new card

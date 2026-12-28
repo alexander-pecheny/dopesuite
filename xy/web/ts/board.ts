@@ -178,8 +178,9 @@ const unlock = createUnlock({
     titleNode.textContent = name;
     document.title = name + " · xy";
   },
-  onState: (s) => {
+  onState: (s, { realIds }) => {
     Object.assign(state, s);
+    cardDetail.followRealId(realIds);
     sessionMetaCache = new Map();
     document.title = state.name + " · xy";
     refreshBoardMenu(); // the role came with the snapshot; delete-board wants it

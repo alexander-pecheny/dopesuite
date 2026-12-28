@@ -251,6 +251,7 @@ export interface UnlockSync {
   onBoardSynced(cb: (boardId: number) => void): unknown;
   isOnline(): boolean;
   pendingCountForBoard(boardId: number): Promise<number>;
+  realIds(): Promise<Record<number, number>>;
   saveSnapshot(boardId: number, snap: Snapshot): Promise<void>;
   // fetchSnapshot downloads the board, as a delta when the device has it
   // already (snapdelta.ts). Typed unknown for the same reason as loadSnapshot.
@@ -294,7 +295,7 @@ export interface UnlockDeps {
   onName(name: string): void;
   // offline: the state was rendered from the local mirror, not a fresh server
   // snapshot. Covers render + notif badge + members roster + deep link.
-  onState(state: BoardState, info: { offline: boolean }): void;
+  onState(state: BoardState, info: { offline: boolean; realIds: Record<number, number> }): void;
   // No snapshot and no network: board.js hides the kanban and titles the page
   // "Board unavailable offline" (status.set("error") has already fired).
   onUnavailable(): void;
@@ -496,7 +497,7 @@ export function createUnlock(deps: UnlockDeps): Unlock {
       // The caller's per-user display prefs (same on every board); absent (never
       // set) → defaults. Apply now so the board renders at the user's saved sizes.
       deps.applySizes(state.sizes);
-      deps.onState(state, { offline: fromMirror });
+      deps.onState(state, { offline: fromMirror, realIds: await sync.realIds() });
       status.set("saved");
       pingVisit(); // stamp last-visit so the board list can order by it (online-only, once)
     } catch (e) {

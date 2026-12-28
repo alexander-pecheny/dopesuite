@@ -292,6 +292,7 @@ export interface CardDetail {
   openCard(card: BoardCard, opts?: { returnTo?: CardReturn | null }): Promise<void>;
   closeCard(): void;
   openCardId(): number | null;
+  followRealId(realIds: Record<number, number>): void;
   maybeOpenDeepLink(): void;
   highlightComment(eventId: number): Promise<void>;
   copyCommentLink(eventId: number): Promise<void>;
@@ -1499,15 +1500,28 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     cardOverlay.hidden = false;
     // Opened from a list preview, the card takes that preview's place rather
     // than stacking on top of it — one step forward, so one back gets out.
-    const entry = { el: cardOverlay, close: hideCard, confirm: confirmLeaveCard };
-    if (cardReturn) overlayStack.replace(previewOverlay, entry, cardUrl(card.id));
-    else if (!overlayStack.isTop(cardOverlay)) overlayStack.open(entry, cardUrl(card.id));
-    else overlayStack.replace(cardOverlay, entry, cardUrl(card.id));
+    if (cardReturn) overlayStack.replace(previewOverlay, stackEntry, cardUrl(card.id));
+    else if (!overlayStack.isTop(cardOverlay)) overlayStack.open(stackEntry, cardUrl(card.id));
+    else overlayStack.replace(cardOverlay, stackEntry, cardUrl(card.id));
+  }
+  const stackEntry = { el: cardOverlay, close: hideCard, confirm: confirmLeaveCard };
+
+  // followRealId keeps a card that was created offline open once the sync has
+  // given it a real id. The draft on screen is left as it is.
+  function followRealId(realIds: Record<number, number>): void {
+    const card = openCardId != null && state().cards.find((c) => c.id === realIds[openCardId as number]);
+    if (!card) return;
+    openCardId = card.id;
+    deps.onOpenCard?.(card.id);
+    if (overlayStack.isTop(cardOverlay)) overlayStack.replace(cardOverlay, stackEntry, cardUrl(card.id));
+    deps.renderLabelPicker(card);
+    void deps.attachments.load(card.id);
+    void deps.timeline.load(card.id);
   }
 
   async function openCard(card: BoardCard, opts: { returnTo?: CardReturn | null; fresh?: boolean } = {}): Promise<void> {
     stopReadTracking(); // tear down any timer/observer left over from a previous card
-    freshCard = !!opts.fresh;
+    freshCard = !!opts.fresh || !card.desc.trim();
     kindStub = "";
     versionIdx = 0;
     cardReturn = opts.returnTo || null;
@@ -2029,7 +2043,7 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     captureDraft(); // fold the active view's edits into draft.desc / draft.meta
     const msg = cardMessageEl;
     const card = state().cards.find((c) => c.id === openCardId);
-    if (!card) return false;
+    if (!card) { msg.textContent = S.card.save.gone(); return false; }
     const newDesc = draft.desc;
     const newMeta = draft.normalizedMeta();
     // The alias is deliberately absent here — it autosaves (saveAlias).
@@ -2139,6 +2153,7 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     openCard,
     closeCard,
     openCardId: () => openCardId,
+    followRealId,
     copyPlain: copyText,
     maybeOpenDeepLink,
     highlightComment,

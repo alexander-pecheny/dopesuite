@@ -329,7 +329,6 @@ const allIdMap = (): Promise<Record<number, number>> =>
     for (let i = 0; i < keys.length; i++) m[keys[i] as number] = vals[i];
     return m;
   });
-const clearIdMap = (): Promise<undefined> => tx("idmap", "readwrite", (s) => req(s.clear()));
 
 // ---- members (plaintext roster, per board) ----
 // Cached so an offline card open still resolves author names and @-mentions;
@@ -373,6 +372,6 @@ export const xyStore = {
   getTgBot, putTgBot, getTgTarget, putTgTarget,
   getAttachment, putAttachment,
   addOp, allOps, deleteOp, putOp, countOps,
-  putIdMap, allIdMap, clearIdMap,
+  putIdMap, allIdMap,
   nextTempId, renameLegacyFields,
 };

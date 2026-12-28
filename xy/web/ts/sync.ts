@@ -9,8 +9,9 @@
 // through board.js (which treats ids as opaque numbers). On flush, each create's
 // response yields temp→real, recorded in the idmap; every later op has its temp
 // id references (in the URL path and JSON body) rewritten to the real id before
-// it is sent. After a board's queue drains, the UI reloads a fresh snapshot, so
-// temp ids never outlive a sync.
+// it is sent. After a board's queue drains, the UI reloads a fresh snapshot. The
+// idmap is kept after that, because a card opened under its temp id can still
+// be on screen, and what it writes next has to reach the real card.
 //
 // The pure functions (substitute*, applyOpToSnapshot, pendingTimeline) carry the
 // tricky logic and take no globals, so jstest can exercise them without IndexedDB.
@@ -70,10 +71,10 @@ function substituteValue(v: unknown, idmap: Record<number, number>): unknown {
 
 // substitutePath rewrites negative-id path segments (e.g. "/api/cards/-5") to
 // their real ids using the idmap.
-function substitutePath(path: string, idmap: Record<string, number>): string {
+function substitutePath(path: string, idmap: Record<number, number>): string {
   return path
     .split("/")
-    .map((seg) => (/^-\d+$/.test(seg) && Object.prototype.hasOwnProperty.call(idmap, seg) ? String(idmap[seg]) : seg))
+    .map((seg) => (/^-\d+$/.test(seg) && Object.prototype.hasOwnProperty.call(idmap, seg) ? String(idmap[Number(seg)]) : seg))
     .join("/");
 }
 
@@ -301,6 +302,11 @@ async function rawSend(method: string, path: string, body: unknown): Promise<unk
   return ct.includes("json") ? res.json() : null;
 }
 
+// sendOp sends one op with every temp id it mentions replaced by the real one.
+async function sendOp(op: OutboxOp, idmap: Record<number, number>): Promise<MutationResult | null> {
+  return (await rawSend(op.method, substitutePath(op.path, idmap), substituteValue(op.body, idmap))) as MutationResult | null;
+}
+
 // ---- status broadcasting ----
 
 const listeners = new Set<(st: SyncStatus) => void>();
@@ -376,7 +382,7 @@ async function mutate(op: OutboxOp): Promise<{ id: number | null }> {
   const queued = pending > 0 || (await xyStore.countOps()) > 0;
   if (isOnline() && !queued) {
     try {
-      const res = (await rawSend(op.method, op.path, op.body)) as MutationResult | null;
+      const res = await sendOp(op, await xyStore.allIdMap());
       await applyToMirror(op, res && res.id);
       return { id: res && res.id != null ? res.id : null };
     } catch (e) {
@@ -405,23 +411,18 @@ async function flush(): Promise<void> {
   const drainedBoards = new Set<number>();
   try {
     const idmap = await xyStore.allIdMap();
-    // negative-string keys for path substitution
-    const idmapStr: Record<string, number> = {};
-    for (const [k, v] of Object.entries(idmap)) idmapStr["-" + Math.abs(Number(k))] = v;
-
     while (isOnline()) {
       const ops = await xyStore.allOps();
       if (!ops.length) break;
       const op = ops[0];
-      const path = substitutePath(op.path, idmapStr);
-      const body = op.body ? substituteValue(op.body, idmap) : op.body;
       let res: MutationResult | null;
       try {
-        res = (await rawSend(op.method, path, body)) as MutationResult | null;
+        res = await sendOp(op, idmap);
       } catch (e) {
         if (e instanceof OfflineError) break; // network dropped — resume on reconnect
         // server rejected this op: drop it, record, keep going
         const msg = e instanceof Error ? e.message : String(e);
+        const path = substitutePath(op.path, idmap);
         deadletters.push({ kind: op.kind, path, error: msg });
         try { console.warn("xy sync: server rejected queued op, dropping", op.kind, path, msg); } catch (_) {}
         await xyStore.deleteOp(op.seq);
@@ -432,7 +433,6 @@ async function flush(): Promise<void> {
       }
       if (op.mint && res && res.id != null && op.tempId != null) {
         idmap[op.tempId] = res.id;
-        idmapStr["-" + Math.abs(op.tempId)] = res.id;
         await xyStore.putIdMap(op.tempId, res.id);
       }
       await xyStore.deleteOp(op.seq);
@@ -440,8 +440,6 @@ async function flush(): Promise<void> {
       pending = await xyStore.countOps();
       emit();
     }
-
-    if (pending === 0) await xyStore.clearIdMap();
   } finally {
     flushing = false;
     emit();
@@ -478,6 +476,9 @@ async function pendingCountForBoard(board: number): Promise<number> {
   return ops.filter((o) => o.board === board).length;
 }
 async function pendingOps(): Promise<OutboxOp[]> { return direct() ? [] : xyStore.allOps(); }
+
+// realIds maps every temp id this device has synced to its real id.
+async function realIds(): Promise<Record<number, number>> { return direct() ? {} : xyStore.allIdMap(); }
 
 // timelineFor returns the cached server timeline for a card merged with any
 // pending (un-synced) events derived from the outbox, oldest→newest.
@@ -529,7 +530,7 @@ function start(): void {
 export const xySync = {
   mutate, flush, start,
   isOnline, requireOnline, status, onStatus, onBoardSynced,
-  saveSnapshot, loadSnapshot, fetchSnapshot, pendingCount, pendingCountForBoard, pendingOps,
+  saveSnapshot, loadSnapshot, fetchSnapshot, pendingCount, pendingCountForBoard, pendingOps, realIds,
   timelineFor, cacheTimeline,
   getAttachment, putAttachment, getBoardList, putBoardList,
   // pure helpers (exported for tests)

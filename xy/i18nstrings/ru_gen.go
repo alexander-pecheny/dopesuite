@@ -1328,6 +1328,9 @@ var RU = Strings{
 			Name: func() string { return "Реакции" },
 		},
 		Save: CardSaveStrings{
+			Gone: func() string {
+				return "Этой карточки больше нет на доске. Скопируйте текст, чтобы не потерять его."
+			},
 			Saved: func() string { return "Карточка сохранена." },
 		},
 		Seen: CardSeenStrings{

@@ -159,3 +159,15 @@ test("a desc edit made offline replays and surfaces in the pending timeline", as
   await xySync.flush();
   assert.equal(await xySync.pendingCount(), 0);
 });
+
+test("a write under a temp id reaches the real card after the queue has drained", async () => {
+  navigator.onLine = false;
+  const card = await xySync.mutate({ kind: "createCard", method: "POST", path: "/api/lists/1/cards", body: { description: "", rank: "a0", kind: "question" }, board: 3, mint: true });
+  navigator.onLine = true;
+  await xySync.flush();
+  const real = (await xySync.realIds())[card.id];
+  assert.ok(real > 0);
+
+  await xySync.mutate({ kind: "patchCard", method: "PATCH", path: `/api/cards/${card.id}`, body: { description: "typed" }, board: 3 });
+  assert.equal(sent.at(-1).path, `/api/cards/${real}`);
+});
