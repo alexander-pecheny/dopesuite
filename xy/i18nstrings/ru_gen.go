@@ -1380,6 +1380,12 @@ var RU = Strings{
 			},
 			Offline: func() string { return "Разбор текста доступен только онлайн." },
 		},
+		Unsaved: CardUnsavedStrings{
+			Restored: func() string { return "Восстановлен несохранённый текст." },
+			RestoredOverNewer: func() string {
+				return "Восстановлен несохранённый текст. Карточку с тех пор изменили, и при сохранении эти изменения пропадут."
+			},
+		},
 		Version: CardVersionStrings{
 			FallbackName: func(n string) string { return fmt.Sprintf("Версия %s", n) },
 			PromoteAria:  func() string { return "Сделать первой" },

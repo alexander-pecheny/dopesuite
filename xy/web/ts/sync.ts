@@ -434,6 +434,11 @@ async function flush(): Promise<void> {
       if (op.mint && res && res.id != null && op.tempId != null) {
         idmap[op.tempId] = res.id;
         await xyStore.putIdMap(op.tempId, res.id);
+        const unsaved = op.kind === "createCard" && await xyStore.getUnsaved(op.tempId);
+        if (unsaved) {
+          await xyStore.putUnsaved(res.id, unsaved);
+          await xyStore.putUnsaved(op.tempId, null);
+        }
       }
       await xyStore.deleteOp(op.seq);
       if (op.board) drainedBoards.add(op.board);
@@ -479,6 +484,14 @@ async function pendingOps(): Promise<OutboxOp[]> { return direct() ? [] : xyStor
 
 // realIds maps every temp id this device has synced to its real id.
 async function realIds(): Promise<Record<number, number>> { return direct() ? {} : xyStore.allIdMap(); }
+
+// A card's unsaved text is kept under its real id as soon as it has one.
+async function getUnsaved(cardId: number): Promise<string | undefined> {
+  return direct() ? undefined : xyStore.getUnsaved((await realIds())[cardId] ?? cardId);
+}
+async function putUnsaved(cardId: number, sealed: string | null): Promise<void> {
+  if (!direct()) await xyStore.putUnsaved((await realIds())[cardId] ?? cardId, sealed);
+}
 
 // timelineFor returns the cached server timeline for a card merged with any
 // pending (un-synced) events derived from the outbox, oldest→newest.
@@ -530,7 +543,7 @@ function start(): void {
 export const xySync = {
   mutate, flush, start,
   isOnline, requireOnline, status, onStatus, onBoardSynced,
-  saveSnapshot, loadSnapshot, fetchSnapshot, pendingCount, pendingCountForBoard, pendingOps, realIds,
+  saveSnapshot, loadSnapshot, fetchSnapshot, pendingCount, pendingCountForBoard, pendingOps, realIds, getUnsaved, putUnsaved,
   timelineFor, cacheTimeline,
   getAttachment, putAttachment, getBoardList, putBoardList,
   // pure helpers (exported for tests)

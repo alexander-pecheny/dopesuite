@@ -234,3 +234,15 @@ test("saving a card that was deleted elsewhere says so", async () => {
   await new Promise((r) => setTimeout(r, 0));
   assert.match(p.node("cardMessage").textContent, /больше нет на доске/);
 });
+
+test("a blank card with only the default author filled in has nothing to save", async () => {
+  const { cd, card, state } = setup();
+  state.defaultAuthor = "Иван Тестов";
+  card.desc = "";
+  await cd.openCard(card, { fresh: true });
+  assert.equal(p.node("cardViewFields").hidden, false);
+  assert.equal(p.node("cardSave").disabled, true);
+  cd.closeCard();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(p.node("dirtyOverlay").hidden, true, "closing it asks nothing");
+});

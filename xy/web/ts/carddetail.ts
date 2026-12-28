@@ -26,6 +26,7 @@ import { watchFocus } from "./core/richtext.js";
 import { createVisualFields } from "./visualfields.js";
 import { parseSession, serializeSession } from "./sessions.js";
 import { normalizeAlias, xyCardDraft } from "./carddraft.js";
+import { createUnsavedText } from "./unsavedtext.js";
 import { xyRank } from "./rank.js";
 import { counter, forListType, isTheme as holdsTheme, KIND, ladder, numbered, versioned } from "./chgk/cardkind.js";
 import { KINDS } from "./chgk/cardkind_gen.js";
@@ -589,13 +590,45 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     fieldsBaseline = { source, composed: compose() };
   }
 
+  // isDirty tells whether there is anything to save. A blank card that holds only
+  // the prefilled default author has not been touched yet.
+  function isDirty(): boolean {
+    const untouched = freshCard && !isTheme() && !draft.normalizedMeta()
+      && !openCardCard()?.desc.trim() && isBlankStub(draft.desc, state().defaultAuthor);
+    return draft.contentDirty(false) && !untouched;
+  }
+
+  const unsaved = createUnsavedText(mustDK);
+  function dropUnsaved(): void { if (openCardId != null) unsaved.drop(openCardId); }
+
+  // restoreUnsaved brings back what was typed into this card and never saved.
+  async function restoreUnsaved(card: BoardCard): Promise<void> {
+    const text = await unsaved.read(card.id);
+    if (!text || openCardId !== card.id || isDirty()) return;
+    cardView = ""; // the view on screen must not overwrite the restored draft
+    draft.desc = text.desc;
+    draft.meta = text.meta;
+    setCardView(isDirty() ? lastEditView : "preview");
+    if (!isDirty()) return;
+    cardMessageEl.textContent = text.base === card.desc ? S.card.unsaved.restored() : S.card.unsaved.restoredOverNewer();
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "hidden" || openCardId == null) return;
+    refreshSaveState();
+    unsaved.flush();
+  });
+
   // refreshSaveState enables the save button only when the draft differs from what
   // was last persisted, so it's obvious whether the current edits are applied. A
   // new (unsaved) card has no baseline — save stays enabled while it has content.
   function refreshSaveState(): void {
     captureDraft();
     const btn = cardSaveBtn;
-    const dirty = draft.contentDirty(false);
+    const dirty = isDirty();
+    const card = openCardCard();
+    if (dirty && card) unsaved.keep(card.id, { desc: draft.desc, meta: draft.normalizedMeta(), base: card.desc });
+    else if (!dirty) dropUnsaved();
     btn.disabled = !dirty;
     ui.revert.hidden = !dirty;
     // The preview view is read-only, so nothing can be dirty there; the button hides.
@@ -1543,7 +1576,7 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     // Before the load: a card opens on the reader's own timeline default, whatever
     // the previously open card was narrowed to.
     deps.timeline.resetFilter();
-    await Promise.all([deps.attachments.load(card.id), deps.timeline.load(card.id)]);
+    await Promise.all([restoreUnsaved(card), deps.attachments.load(card.id), deps.timeline.load(card.id)]);
     armReadTracking(card);
   }
 
@@ -1916,6 +1949,7 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
   // dismissCard closes a card that no longer exists — deleted, or moved to
   // another board. There is nothing left to save, so the dirty gate is skipped.
   function dismissCard(): void {
+    dropUnsaved();
     draft.open("", null, null); // clean baseline: nothing to prompt about
     openCardId = null; // and no alias flush onto a card that is gone
     deps.onOpenCard?.(null);
@@ -1934,6 +1968,7 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     const answer = dirtyAnswer;
     dirtyAnswer = null;
     dirtyOverlay.hidden = true;
+    if (leave) dropUnsaved();
     if (answer) answer(leave);
   }
 
@@ -1948,14 +1983,14 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     if (aliasTimer) void saveAlias();
     // A typed-but-unsent comment is unsaved work too: leaving raises the same
     // prompt, where Save posts it.
-    if (!draft.contentDirty(false) && !deps.timeline.commentDraft()) return Promise.resolve(true);
+    if (!isDirty() && !deps.timeline.commentDraft()) return Promise.resolve(true);
     ui.dirty.message.textContent = "";
     dirtyOverlay.hidden = false;
     return new Promise<boolean>((resolve) => { dirtyAnswer = resolve; });
   }
 
   ui.dirty.save.addEventListener("click", async () => {
-    if (draft.contentDirty(false)) {
+    if (isDirty()) {
       const saved = await saveCard();
       if (!saved) { ui.dirty.message.textContent = S.card.dirty.saveFailed(); return; }
     }

@@ -1103,6 +1103,10 @@ export type Strings = {
       failed: (error: string) => string;
       offline: () => string;
     };
+    unsaved: {
+      restored: () => string;
+      restoredOverNewer: () => string;
+    };
     version: {
       fallbackName: (n: string) => string;
       promoteAria: () => string;

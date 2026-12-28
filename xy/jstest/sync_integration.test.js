@@ -171,3 +171,17 @@ test("a write under a temp id reaches the real card after the queue has drained"
   await xySync.mutate({ kind: "patchCard", method: "PATCH", path: `/api/cards/${card.id}`, body: { description: "typed" }, board: 3 });
   assert.equal(sent.at(-1).path, `/api/cards/${real}`);
 });
+
+test("unsaved text follows its card from the temp id to the real one", async () => {
+  navigator.onLine = false;
+  const card = await xySync.mutate({ kind: "createCard", method: "POST", path: "/api/lists/1/cards", body: { description: "", rank: "a0", kind: "question" }, board: 3, mint: true });
+  await xySync.putUnsaved(card.id, "before");
+  navigator.onLine = true;
+  await xySync.flush();
+  const real = (await xySync.realIds())[card.id];
+  assert.equal(await xySync.getUnsaved(real), "before");
+  await xySync.putUnsaved(card.id, "after");
+  assert.equal(await xySync.getUnsaved(real), "after");
+  await xySync.putUnsaved(real, null);
+  assert.equal(await xySync.getUnsaved(real), undefined);
+});

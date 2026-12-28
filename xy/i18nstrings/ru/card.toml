@@ -213,6 +213,11 @@ saved = "Карточка сохранена."
 # Message line when the card was deleted elsewhere while it was open here.
 gone = "Этой карточки больше нет на доске. Скопируйте текст, чтобы не потерять его."
 
+[unsaved]
+# Message lines when an opened card gets back text typed here earlier and never saved.
+restored = "Восстановлен несохранённый текст."
+restored_over_newer = "Восстановлен несохранённый текст. Карточку с тех пор изменили, и при сохранении эти изменения пропадут."
+
 [create]
 # Alert (on the board, the modal is not open yet) when persisting a new card
 # failed.

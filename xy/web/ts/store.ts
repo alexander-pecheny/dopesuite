@@ -338,6 +338,14 @@ const getMembers = (boardId: number | string): Promise<unknown[] | undefined> =>
 const putMembers = (boardId: number | string, members: unknown[]): Promise<IDBValidKey> =>
   tx("meta", "readwrite", (s) => req(s.put(members, "members:" + Number(boardId))));
 
+// ---- unsaved card text (one envelope per card, see unsavedtext.ts) ----
+const unsavedKey = (cardId: number): string => "unsaved:" + cardId;
+const getUnsaved = (cardId: number): Promise<string | undefined> =>
+  tx("meta", "readonly", (s) => req<string | undefined>(s.get(unsavedKey(cardId))));
+const putUnsaved = (cardId: number, sealed: string | null): Promise<unknown> =>
+  tx("meta", "readwrite", async (s): Promise<unknown> =>
+    sealed ? req(s.put(sealed, unsavedKey(cardId))) : req(s.delete(unsavedKey(cardId))));
+
 // ---- telegram publishing (per device) ----
 // The bot is one per device and the target is one per board, so they are two
 // keys rather than one record: a person publishes several packages through the
@@ -369,6 +377,7 @@ export const xyStore = {
   getIndex, putIndex, deleteIndex, allIndexes,
   getTimeline, putTimeline,
   getMembers, putMembers,
+  getUnsaved, putUnsaved,
   getTgBot, putTgBot, getTgTarget, putTgTarget,
   getAttachment, putAttachment,
   addOp, allOps, deleteOp, putOp, countOps,

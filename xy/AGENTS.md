@@ -369,6 +369,8 @@ web/ts/                strict-TS ES-module sources; built by `just build-web` in
                        group when in one); leaving a dirty card by any route raises the
                        Save / Discard prompt. Автор/Источник inputs autocomplete via
                        suggestWrap (<datalist> never opens on iOS Safari)
+    unsavedtext.ts     text typed into a card and not saved yet, encrypted into store.ts «meta» twice a
+                       second and when the page hides; carddetail.ts restores it on open
     carddetail.ts      the card kernel: open/close, the draft (carddraft.ts) and its
                        dirty gate, the three views (Просмотр / Поля / Текст) and the tools
                        row, versions, alias, the clone and the move dialog (over transfer.ts), read
