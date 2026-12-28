@@ -45,6 +45,19 @@ test("appeals: the votes decide unless the status is set by hand", () => {
   assert.deepEqual(A.verdictStatus(a, t), { status: "D", byHand: true });
 });
 
+test("appeals: one is ready with a verdict text and three votes, or a status set by hand", () => {
+  const a = A.fromSite(site(), contro);
+  assert.equal(A.readyStatus(a, { for: 0, against: 3 }), "", "no text yet");
+  a.verdict.text = "Вердикт: отклонить";
+  assert.equal(A.readyStatus(a, { for: 0, against: 2 }), "", "a juror has not voted");
+  assert.equal(A.readyStatus(a, { for: 1, against: 2 }), "D");
+  assert.equal(A.readyStatus(a, { for: 2, against: 2 }), "", "a tie");
+  a.verdict.status = "A";
+  assert.equal(A.readyStatus(a, { for: 0, against: 0 }), "A");
+  a.verdict.text = " ";
+  assert.equal(A.readyStatus(a, { for: 0, against: 0 }), "");
+});
+
 test("appeals: a refresh adds what is new in order and keeps the jury's work", () => {
   const first = A.fromSite(site({ id: 1, questionNumber: 2, answer: "б" }), contro);
   const third = A.fromSite(site({ id: 3, questionNumber: 9, answer: "" , type: "R" }), contro);
@@ -76,17 +89,18 @@ test("appeals: two new appeals between the same cards get two ranks", () => {
   assert.ok("a0" < x && x < y, `${x} ${y}`);
 });
 
-test("appeals: the export sends only decided verdicts the site does not have", () => {
+test("appeals: the export sends only ready verdicts the site does not have", () => {
   const decided = A.fromSite(site({ id: 1 }), []);
   decided.verdict = { status: "", text: "Вердикт: принять" };
   const same = A.fromSite(site({ id: 2, status: "D", comment: "Вердикт: отклонить" }), []);
   const open = A.fromSite(site({ id: 3 }), []);
   const held = [{ cardId: 10, rank: "a", appeal: decided }, { cardId: 20, rank: "b", appeal: same }, { cardId: 30, rank: "c", appeal: open }];
-  const votes = [{ cardId: 10, userId: 1, value: "for" }];
+  const votes = [1, 2, 3].map((userId) => ({ cardId: 10, userId, value: "for" }));
   const now = [site({ id: 1 }), site({ id: 2, status: "D", comment: "Вердикт: отклонить\r\n" }), site({ id: 3 })];
   assert.deepEqual(A.planExport(held, votes, now), [
     { cardId: 10, appealId: 1, status: "A", comment: "Вердикт: принять", siteStatus: "N", siteComment: "" },
   ]);
+  assert.deepEqual(A.planExport(held, votes.slice(1), now), [], "a juror has not voted");
 });
 
 test("appeals: the settings survive a round trip and a broken value", () => {
@@ -108,12 +122,12 @@ test("appeals: a travelling list keeps its packet only if the packet came too", 
   assert.deepEqual(A.parseMeta(A.relinkPacket(meta, new Map())), { tournamentId: 7, packetListId: null, manual: false });
 });
 
-test("appeals: the verdict table has a row per appeal, an undecided one with no status", () => {
+test("appeals: the verdict table has a row per appeal, one that is not ready with no status", () => {
   const voted = A.fromSite(site({ id: 1 }), []);
   voted.verdict.text = "Вердикт: принять\n";
   const open = A.fromSite(site({ id: 2, type: "R", questionNumber: 3, answer: "" }), []);
   const held = [{ cardId: 10, rank: "a", appeal: voted }, { cardId: 20, rank: "b", appeal: open }];
-  assert.deepEqual(A.verdictRows(held, [{ cardId: 10, userId: 1, value: "for" }]), [
+  assert.deepEqual(A.verdictRows(held, [1, 2, 3].map((userId) => ({ cardId: 10, userId, value: "for" }))), [
     [" ID", "Тип", "№", "Ответ", "Статус", "Комментарий"],
     [1, "A", 28, "аутсайдер", "A", "Вердикт: принять"],
     [2, "R", 3, "", "", ""],

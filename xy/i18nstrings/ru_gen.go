@@ -49,7 +49,8 @@ var RU = Strings{
 			TextChanged: func(at string) string {
 				return fmt.Sprintf("Текст апелляции изменился на сайте (%s).", at)
 			},
-			Unfold: func() string { return "Показать целиком" },
+			TextLabel: func() string { return "Апелляция:" },
+			Unfold:    func() string { return "Показать целиком" },
 		},
 		Controversial: AppealsControversialStrings{
 			Accepted: func() string { return "Зачтены" },
@@ -60,7 +61,7 @@ var RU = Strings{
 			Done:      func(n string) string { return fmt.Sprintf("Отправлено: %s.", n) },
 			FailedOne: func(id string, reason string) string { return fmt.Sprintf("Апелляция %s: %s", id, reason) },
 			Hint: func() string {
-				return "Здесь решённые апелляции, у которых на сайте другой статус или другой текст вердикта. Снимите галочку с тех, что отправлять пока не нужно."
+				return "Здесь готовые апелляции, у которых на сайте другой статус или другой текст вердикта. Снимите галочку с тех, что отправлять пока не нужно."
 			},
 			Label:   func() string { return "Выгрузить вердикты" },
 			Loading: func() string { return "Сверка вердиктов с сайтом…" },
@@ -68,7 +69,7 @@ var RU = Strings{
 				return "Чтобы выгрузить вердикты, задайте токен турнирного сайта в настройках апелляций. Если у вашего токена нет прав на запись, скачайте вердикты в .xlsx и загрузите этот файл на турнирном сайте."
 			},
 			Nothing: func() string {
-				return "Все решённые апелляции уже на сайте в том же виде."
+				return "Все готовые апелляции уже на сайте в том же виде."
 			},
 			Send:    func(n string) string { return fmt.Sprintf("Отправить (%s)", n) },
 			Sending: func(n string) string { return fmt.Sprintf("Отправка вердиктов: %s…", n) },
@@ -81,7 +82,7 @@ var RU = Strings{
 			Remove:    func() string { return "снятие" },
 		},
 		List: AppealsListStrings{
-			Count: func(total string, decided string) string { return fmt.Sprintf("%s · решено %s", total, decided) },
+			Count: func(ready string, total string) string { return fmt.Sprintf("готово %s/%s", ready, total) },
 			Sent:  func() string { return "Вердикт уже на турнирном сайте" },
 			Type:  func() string { return "Апелляции" },
 		},
@@ -166,6 +167,7 @@ var RU = Strings{
 				return "Обоснование вердикта. Оно уйдёт на турнирный сайт."
 			},
 			StatusLabel: func() string { return "Решение" },
+			TextLabel:   func() string { return "Вердикт:" },
 			Undecided:   func() string { return "Не решено" },
 		},
 		Vote: AppealsVoteStrings{
@@ -1392,8 +1394,10 @@ var RU = Strings{
 			TabText:   func() string { return "Формат 4s" },
 		},
 		Visual: CardVisualStrings{
-			Off: func() string { return "plain" },
-			On:  func() string { return "wysiwyg" },
+			Bullets: func() string { return "Маркированный список" },
+			Numbers: func() string { return "Нумерованный список" },
+			Off:     func() string { return "plain" },
+			On:      func() string { return "wysiwyg" },
 		},
 	},
 	Chgk: ChgkStrings{

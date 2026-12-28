@@ -152,6 +152,16 @@ export function verdictStatus(a: Appeal, t: Tally): { status: Status; byHand: bo
   return { status: "", byHand: false };
 }
 
+// An appeal jury is three people.
+const JURY_SIZE = 3;
+
+// readyStatus is the verdict once there is nothing left to do on the appeal: it
+// has a text, and every juror has voted or the status was set by hand.
+export function readyStatus(a: Appeal, t: Tally): Status {
+  const v = verdictStatus(a, t);
+  return a.verdict.text.trim() && (v.byHand || t.for + t.against >= JURY_SIZE) ? v.status : "";
+}
+
 // order is the List's order: by question, then the appealed answer, then the
 // order the appeals were filed in. Removal appeals have no answer and lead
 // their question.
@@ -254,12 +264,12 @@ export interface Outgoing {
   siteComment: string;
 }
 
-// planExport is every decided appeal whose verdict the site does not have yet.
+// planExport is every ready appeal whose verdict the site does not have yet.
 export function planExport(held: ReadonlyArray<Held>, votes: ReadonlyArray<Vote>, site: ReadonlyArray<SiteAppeal>): Outgoing[] {
   const now = new Map(site.map((s) => [s.id, s]));
   const out: Outgoing[] = [];
   for (const h of held) {
-    const { status: st } = verdictStatus(h.appeal, tally(votes, h.cardId));
+    const st = readyStatus(h.appeal, tally(votes, h.cardId));
     const s = now.get(h.appeal.id);
     if (!st || !s) continue;
     const comment = h.appeal.verdict.text.trim();
@@ -271,11 +281,11 @@ export function planExport(held: ReadonlyArray<Held>, votes: ReadonlyArray<Vote>
 }
 
 // verdictRows is the verdict table the rating site takes as a file upload: one
-// row per appeal, an undecided one with an empty status. It is for juries
+// row per appeal, one that is not ready with an empty status. It is for juries
 // whose token cannot write.
 export function verdictRows(held: ReadonlyArray<Held>, votes: ReadonlyArray<Vote>): (string | number)[][] {
   const rows = held.map(({ cardId, appeal: a }) =>
-    [a.id, a.type, a.question, a.answer, verdictStatus(a, tally(votes, cardId)).status, a.verdict.text.trim()]);
+    [a.id, a.type, a.question, a.answer, readyStatus(a, tally(votes, cardId)), a.verdict.text.trim()]);
   const head = [S.appeals.xlsx.headId(), S.appeals.xlsx.headType(), S.appeals.xlsx.headQuestion(), S.appeals.xlsx.headAnswer(), S.appeals.xlsx.headStatus(), S.appeals.xlsx.headComment()];
   return [head, ...rows];
 }
@@ -287,6 +297,6 @@ export function questionCard<C>(cards: ReadonlyArray<C>, numbers: ReadonlyArray<
 }
 
 export const xyAppeals = {
-  parseMeta, composeMeta, relinkPacket, parseAppeal, composeAppeal, tally, verdictStatus, compareAppeals,
+  parseMeta, composeMeta, relinkPacket, parseAppeal, composeAppeal, tally, verdictStatus, readyStatus, compareAppeals,
   fromSite, planRefresh, addManual, planExport, verdictRows, questionCard,
 };

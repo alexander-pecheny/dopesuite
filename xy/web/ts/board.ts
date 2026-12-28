@@ -23,8 +23,8 @@ import { createCopyBoardPanel } from "./copyboard.js";
 import { createFontsPanel } from "./fontspanel.js";
 import { createAuthorCountPanel } from "./authorcount.js";
 import { createAppealsPanels, isAppeals, isManual } from "./appealspanel.js";
-import { appealHeading, createAppealCard } from "./appealcard.js";
-import { parseAppeal, parseMeta, questionCard, tally, verdictStatus, type VoteValue } from "./appeals.js";
+import { appealHeading, appealProof, createAppealCard, statusText } from "./appealcard.js";
+import { parseAppeal, parseMeta, questionCard, readyStatus, tally, verdictStatus, type VoteValue } from "./appeals.js";
 import { xyApp, xySizes } from "./app.js";
 import { xyInstance } from "./instance.js";
 import { xyCrypto } from "./crypto.js";
@@ -713,7 +713,7 @@ function renderList(list: BoardList, precomputedNumbers?: Array<string | null>):
     else void cardDetail.addCard(list);
   });
   // An appeals list filled from the rating site has its + refresh it, and a
-  // manual one has it add an appeal by hand. Neither has a packet to preview.
+  // manual one has it add an appeal by hand.
   if (isManual(list)) {
     addCardBtn.title = S.appeals.manual.label();
     addCardBtn.setAttribute("aria-label", S.appeals.manual.label());
@@ -731,7 +731,7 @@ function renderList(list: BoardList, precomputedNumbers?: Array<string | null>):
   menuWrap.append(menuBtn);
   // The preview is the other thing people open a list for. Always this one
   // list: the whole group stays a ⋯ row.
-  const previewBtn = el("button", { class: "kadd", title: S.board.preview.title(), "aria-label": S.board.preview.title(), hidden: isAppeals(list) }, icon("eye"));
+  const previewBtn = el("button", { class: "kadd", title: S.board.preview.title(), "aria-label": S.board.preview.title() }, icon("eye"));
   previewBtn.addEventListener("click", () => { void previewList(list); });
   const cards = cardsOf(list.id);
   const name = list.title || S.board.list.untitled();
@@ -1018,28 +1018,27 @@ function testChip(color: string, n: number): HTMLElement {
 let testNumbers = new Map<number, number>();
 
 // ---- appeals (ADR-0021) ----
-// appealsCount is an appeals list's head: how many appeals, and how many of
-// them the jury has decided.
+// appealsCount is an appeals list's head: how many of its appeals are ready.
 function appealsCount(cards: ReadonlyArray<BoardCard>): HTMLElement {
-  let decided = 0;
-  for (const c of cards) {
+  const ready = cards.filter((c) => {
     const a = parseAppeal(c.desc);
-    if (a && verdictStatus(a, tally(state.votes, c.id)).status) decided++;
-  }
-  return el("span", { class: "klist-count", text: S.appeals.list.count(String(cards.length), String(decided)) });
+    return a && readyStatus(a, tally(state.votes, c.id));
+  }).length;
+  return el("span", { class: "klist-count", text: S.appeals.list.count(String(ready), String(cards.length)) });
 }
 
-// appealBadges lead an appeal card's row: the decided status, the votes, and
+// appealBadges lead an appeal card's row: the status once it is ready, the votes, and
 // a tick once the site has the verdict as the jury wrote it.
 function appealBadges(card: BoardCard): HTMLElement[] {
   const a = parseAppeal(card.desc);
   if (!a) return [];
   const t = tally(state.votes, card.id);
-  const v = verdictStatus(a, t);
+  const status = readyStatus(a, t);
   const out: HTMLElement[] = [];
-  if (v.status) out.push(el("span", { class: "badge " + (v.status === "A" ? "badge-positive" : "badge-negative"), text: v.status === "A" ? S.appeals.status.accepted() : S.appeals.status.declined() }));
-  if (t.for || t.against) out.push(el("span", { class: "kcard-votes", title: S.appeals.vote.title(String(t.for), String(t.against)) }, ...iconed("thumbs-up", `${t.for}:${t.against}`)));
-  if (v.status && a.site.status === v.status && a.site.comment.trim() === a.verdict.text.trim()) {
+  if (status) out.push(el("span", { class: "badge " + (status === "A" ? "badge-positive" : "badge-negative"), text: statusText(status) }));
+  if (t.for || t.against) out.push(el("span", { class: "kcard-votes", title: S.appeals.vote.title(String(t.for), String(t.against)) }, ...iconed(t.against > t.for ? "thumbs-down" : "thumbs-up", `${t.for}:${t.against}`)));
+  const decided = verdictStatus(a, t).status;
+  if (decided && a.site.status === decided && a.site.comment.trim() === a.verdict.text.trim()) {
     out.push(el("span", { class: "kcard-handout", title: S.appeals.list.sent() }, icon("check")));
   }
   return out;
@@ -1390,6 +1389,16 @@ function renderPreviewBody(screen: boolean): void {
   body.replaceChildren();
   if (!previewCtx) return;
   const { cards, numbers, imgMap } = previewCtx;
+  if (previewListRef && isAppeals(previewListRef)) {
+    for (const card of cards) {
+      const a = parseAppeal(card.desc);
+      if (!a) continue;
+      const node = appealProof(a, pvEditBtn(card), appealBadges(card));
+      node.dataset.cardId = String(card.id);
+      body.append(node);
+    }
+    return;
+  }
   const order = previewListRef ? tourCommentFirst(state, previewListRef) : false;
   cards.forEach((card, i) => body.append(renderPreviewCard(card, numbers[i], imgMap, screen, { edit: pvEditBtn, commentFirst: order })));
 }
@@ -1417,7 +1426,7 @@ async function previewList(list: BoardList, wholeGroup = false): Promise<void> {
   // the way exportSource folds it — every wording page-broken under one number.
   // (The card editor's Preview is the other thing: there you are reading ONE
   // version, so it renders the body it is handed.)
-  const cards = scopeLists.flatMap((l) => cardsOf(l.id)).filter((c) => exported(c.kind))
+  const cards = scopeLists.flatMap((l) => cardsOf(l.id)).filter((c) => (isAppeals(list) ? c.kind === KIND.appeal : exported(c.kind)))
     .map((c) => (xyVersions.versionCount(c.desc) > 1 ? { ...c, desc: xyVersions.composeVersions(c.desc) } : c));
   const title = byId("previewTitle");
   if (group) title.replaceChildren(...iconed("link", group.name || S.board.list.groupFallback()));
@@ -1427,7 +1436,7 @@ async function previewList(list: BoardList, wholeGroup = false): Promise<void> {
   previewCtx = null;
   previewListRef = list;
   previewGroupMode = !!group;
-  q(".preview-screen-toggle").hidden = false;
+  q(".preview-screen-toggle").hidden = isAppeals(list);
   showPreviewOutputs(listScope(board, list));
   previewOverlay.hidden = false;
   overlayStack.open({ el: previewOverlay, close: hidePreview });
@@ -1460,8 +1469,8 @@ const previewHandouts = byId<HTMLButtonElement>("previewHandouts");
 let previewScope: ListScope | null = null;
 function showPreviewOutputs(scope: ListScope): void {
   previewScope = scope;
-  previewExport.hidden = !(exportPanel.offered?.(scope) ?? true);
-  previewHandouts.hidden = !(handoutsPanel.offered?.(scope) ?? true);
+  previewExport.hidden = isAppeals(scope.list) || !(exportPanel.offered?.(scope) ?? true);
+  previewHandouts.hidden = isAppeals(scope.list) || !(handoutsPanel.offered?.(scope) ?? true);
 }
 previewExport.addEventListener("click", () => { if (previewScope) exportPanel.open(previewScope); });
 previewHandouts.addEventListener("click", () => { if (previewScope) handoutsPanel.open(previewScope); });
@@ -1922,7 +1931,7 @@ registerPanel(
 
   // The list's cards
   questions({ id: "add-card", menu: "list", icon: "plus", label: S.board.list.addCard(), open: (s) => { void cardDetail.addCard(s.list); } }),
-  questions({ id: "preview", menu: "list", icon: "eye", label: (s) => s.grouped ? S.board.preview.list() : S.board.preview.title(), open: (s) => { void previewList(s.list); } }),
+  { id: "preview", menu: "list", icon: "eye", label: (s) => s.grouped ? S.board.preview.list() : S.board.preview.title(), open: (s) => { void previewList(s.list); } },
   questions({ id: "preview-group", menu: "list", icon: "eye", label: S.board.preview.group(), offered: (s) => s.grouped, open: (s) => { void previewList(s.list, true); } }),
   appealsPanels.add,
   appealsPanels.refresh,

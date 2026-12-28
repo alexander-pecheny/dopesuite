@@ -24,6 +24,10 @@ site by hand. xy now does the same job on an ordinary board.
   «против») is an Envelope. The verdict's status is the majority of the votes
   unless somebody sets it by hand, and a hand-set status always wins. Votes are
   optional: a jury that discusses in comments just sets the status.
+- An appeal is ready, and shows its status on the board, once the verdict has a
+  text and either three votes are in or the status was set by hand. A jury is
+  three people, and xy does not check who of the board's members is on it. The
+  export and the .xlsx send a status only for an appeal that is ready.
 - The board keeps one rating API token (`rt_…`) in `boards.rating_token`, an
   Envelope. The token is the jury member's own, from their page on the rating
   site, and needs the right to resolve appeals on that tournament.

@@ -3,8 +3,8 @@
 // on the page follows one mode, kept on this device.
 import { el } from "./chgk/dom.js";
 import { plugins4s } from "./chgk/richtext4s.js";
-import { QUOTE, commentSyntax } from "./commentmarkup.js";
-import { stockMark, stockQuote } from "./core/richmarks.js";
+import { commentSyntax } from "./commentmarkup.js";
+import { stockBlock, stockMark } from "./core/richmarks.js";
 import { createRichEditor, createRichToolbar } from "./core/richtext.js";
 import S from "./i18nstrings.js";
 import { visualMode } from "./visualmode.js";
@@ -23,7 +23,9 @@ export interface CommentBox {
 export function attachCommentBox(area: HTMLTextAreaElement): CommentBox {
   const plugins = [
     ...plugins4s(stockMark, { links: true }).filter((p) => HELD.has(p.name)),
-    { ...stockQuote({ label: S.timeline.comment.quote(), title: S.timeline.comment.quote() }), name: QUOTE },
+    stockBlock("quote", S.timeline.comment.quote()),
+    stockBlock("bullet", S.card.visual.bullets()),
+    stockBlock("number", S.card.visual.numbers()),
   ];
   const editor = createRichEditor({
     syntax: commentSyntax, plugins, class: "card-desc comment-input comment-visual", fieldClass: "input",

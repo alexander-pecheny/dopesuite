@@ -20,7 +20,7 @@ import type { DiffOp } from "./diff.js";
 import type { OpBody, TimelineEvent } from "./store.js";
 import { commentSyntax, plainComment } from "./commentmarkup.js";
 import { attachCommentBox, type CommentBox } from "./visualcomments.js";
-import type { Piece } from "./core/richtext.js";
+import type { BlockPiece, Piece } from "./core/richtext.js";
 import { icon, iconed } from "./icons_gen.js";
 import S from "./i18nstrings.js";
 
@@ -429,10 +429,21 @@ function wordNodes(text: string, names: readonly string[], meName?: string | nul
 const linkNode = (href: string, text: string): HTMLElement =>
   el("a", { href, target: "_blank", rel: "noopener noreferrer", text });
 
-// commentBody renders a comment: its quotes, emphasis, links and mentions.
+const LIST_TAGS: Record<string, string> = { bullet: "ul", number: "ol" };
+
+// commentBody renders a comment: its quotes, lists, emphasis, links and mentions.
 export function commentBody(source: string, mentionNames: readonly string[] = [], meName?: string | null): HTMLElement {
-  const draw = (pieces: readonly Piece[]): Node[] => pieces.flatMap((p): Node[] => {
-    if ("block" in p) return [el("blockquote", {}, draw(p.pieces))];
+  const draw = (pieces: readonly Piece[]): Node[] => pieces.flatMap((p, i): Node[] => {
+    if ("block" in p) {
+      const tag = LIST_TAGS[p.block];
+      if (!tag) return [el("blockquote", {}, draw(p.pieces))];
+      const sameList = (q: Piece | undefined): q is BlockPiece => !!q && "block" in q && q.block === p.block;
+      if (sameList(pieces[i - 1])) return [];
+      const rest = pieces.slice(i);
+      const end = rest.findIndex((q) => !sameList(q));
+      const items = (end < 0 ? rest : rest.slice(0, end)).filter(sameList);
+      return [el(tag, {}, items.map((q) => el("li", {}, draw(q.pieces))))];
+    }
     if ("text" in p) return p.marks.reduce((inner, m): Node[] => [el(MARK_TAGS[m], {}, inner)], wordNodes(p.text, mentionNames, meName));
     if (p.atom === "link") return [linkNode(p.data.url, p.data.text)];
     return wordNodes(commentSyntax.write([p]), mentionNames, meName);
@@ -664,6 +675,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     if (born) frag.append(born);
     if (seq !== loadSeq) return; // a newer load owns the timeline now
     tl.replaceChildren(frag);
+    ui.commentForm.hidden = false;
     ui.cardReactions.replaceChildren(chipsRow(null, true) ?? "");
   }
 
@@ -1069,7 +1081,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   }
 
   // startCommentEdit swaps the comment's body for a textarea in place, so the
-  // surrounding timeline stays put while it is edited.
+  // surrounding timeline stays put while it is edited. The composer hides until
+  // the timeline is drawn again.
   function startCommentEdit(ev: CardEvent, decoded: CommentPayload, wrap: HTMLElement | null): void {
     if (!wrap || wrap.querySelector(".tl-edit")) return;
     const body = wrap.querySelector(".tl-comment");
@@ -1094,6 +1107,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       onclick: () => { void refreshFeeds(); },
     });
     body.replaceWith(el("div", { class: "tl-editbox" }, ta, el("div", { class: "tl-editrow" }, save, cancel)));
+    if (ui.timeline.contains(wrap)) ui.commentForm.hidden = true;
     attachCommentBox(ta).focus();
   }
 

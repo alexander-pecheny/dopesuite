@@ -34,6 +34,7 @@ export type Strings = {
       question: () => string;
       text: () => string;
       textChanged: (at: string) => string;
+      textLabel: () => string;
       unfold: () => string;
     };
     controversial: {
@@ -60,7 +61,7 @@ export type Strings = {
       remove: () => string;
     };
     list: {
-      count: (total: string, decided: string) => string;
+      count: (ready: string, total: string) => string;
       sent: () => string;
       type: () => string;
     };
@@ -125,6 +126,7 @@ export type Strings = {
       noText: () => string;
       placeholder: () => string;
       statusLabel: () => string;
+      textLabel: () => string;
       undecided: () => string;
     };
     vote: {
@@ -1113,6 +1115,8 @@ export type Strings = {
       tabText: () => string;
     };
     visual: {
+      bullets: () => string;
+      numbers: () => string;
       off: () => string;
       on: () => string;
     };

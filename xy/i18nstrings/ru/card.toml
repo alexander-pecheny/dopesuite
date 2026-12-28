@@ -68,6 +68,9 @@ source_to_text = "Сделать текстом"
 [visual]
 on = "wysiwyg"
 off = "plain"
+# The list buttons of the toolbar, here and over a comment.
+bullets = "Маркированный список"
+numbers = "Нумерованный список"
 
 # The fields of a heading card.
 [heading]

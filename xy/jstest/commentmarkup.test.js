@@ -19,6 +19,26 @@ test("an empty quote is not stored, and neighbouring quotes become one", () => {
   assert.equal(write([quote(t("а")), quote(t("б"))]), "> а\n> б");
 });
 
+test("lines that start with a dash or a number are lists", () => {
+  const item = (block, ...pieces) => ({ block, pieces });
+  assert.deepEqual(parse("два факта:\n\n- раз\n- __два__\n\nитог"), [t("два факта:\n\n"), item("bullet", t("раз")), item("bullet", t("два", "bold")), t("\nитог")]);
+  assert.deepEqual(parse("1. а\n2. б\nв"), [item("number", t("а")), item("number", t("б")), t("в")]);
+  for (const s of ["- а\n- б\n1. в\n2. г\n> д\n- е", "- а\n\n- б", "1. а\nб\n1. в", "- см. (url сайт|https://a.ru)"]) assert.equal(write(parse(s)), s);
+});
+
+test("a dash or a number that starts no list stays text", () => {
+  for (const s of ["-5 градусов", "- ", "2. второй пункт", "27. декабря", "1.5 балла", "1. ", "1) а"]) {
+    assert.ok(!parse(s).some((p) => p.block), s);
+    assert.equal(write(parse(s)), s);
+  }
+  assert.equal(write(parse("1. а\n3. в")), "1. а\n3. в");
+});
+
+test("numbers are counted again when items change, and an empty item is dropped", () => {
+  const item = (...pieces) => ({ block: "number", pieces });
+  assert.equal(write([item(t("а")), item(), item(t("б\nв"))]), "1. а\n2. б\n3. в");
+});
+
 test("ordinary writing is not taken for markup", () => {
   for (const s of ["~50% и ~30%", "взяли ~5 из ~20, ~ половина", "my_big_file.png", "впишите ___ и ___ сюда", "https://a.ru/b_c_d и e_f", "@anna_k_b тут", "(screen а|б) и (img a_b_c.png)"]) {
     assert.deepEqual(parse(s).filter((p) => p.marks?.length), [], s);

@@ -803,6 +803,7 @@
   #cardEditTools .seg:not([hidden]) { display: flex; flex-basis: 100%; }
   #cardEditTools .seg-btn { flex: 1 1 0; }
   :is(.rt-toolbar .btn, #cardEditTools .btn:has(.ico)) { width: 2.25rem; }
+  #cardEditTools :is(.rt-toolbar .btn, .btn:has(.ico)) { flex: 1 1 1.75rem; max-width: 2.25rem; }
 }
 /* the size and weight of the editor's own button icons (.rt-icon) */
 #cardEditTools .ico { width: 1.4em; height: 1.4em; stroke-width: 1.1; }
@@ -815,10 +816,11 @@
   bottom: calc(var(--space-3) - var(--card-pad-y) + max(var(--keyboard, 0px), env(safe-area-inset-bottom)));
   z-index: var(--z-card-head);
   align-self: flex-end;
+  padding: var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--structure);
+  box-shadow: var(--shadow-popover);
 }
-#cardSaveRow > .btn:enabled { box-shadow: var(--shadow-popover); }
-/* the default fill is the fields' own, which it floats over */
-#cardRevert:not(:hover) { background: var(--surface); }
 .card-kind-select { flex: 0 1 auto; width: auto; min-width: 0; }
 /* Test-card session heading (shown instead of the kind selector). */
 .card-detail-title { flex: 1 1 auto; min-width: 0; margin: 0; font-size: var(--text-base); font-weight: var(--fw-semibold); color: var(--text-strong); overflow: hidden; white-space: nowrap; }
@@ -945,6 +947,7 @@
 
 /* timeline */
 .timeline { display: flex; flex-direction: column; gap: var(--space-2); max-height: 320px; overflow-y: auto; }
+.timeline:has(.tl-edit) { max-height: 70dvh; }
 .tl-event { padding: var(--space-2) var(--space-3); border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: var(--page); }
 /* the лента's placeholder while the next card's comments are fetched and
    decrypted: grey bars in the shape of a comment, so the panel keeps its height
@@ -967,6 +970,8 @@
 /* copy-link affordance on a comment; revealed on hover/focus to stay quiet */
 .tl-link { border: none; background: none; cursor: pointer; padding: 0; font-size: var(--text-2xs); line-height: 1; opacity: 0; transition: opacity 0.1s; }
 .tl-comment blockquote { margin: 0; padding-left: var(--space-2); border-left: 2px solid currentColor; color: var(--muted); }
+.tl-comment :is(ul, ol) { margin: 0; padding-left: 1.75em; }
+.tl-comment li::marker { color: var(--muted); }
 .tl-event:hover .tl-link, .tl-link:focus-visible { opacity: 0.7; }
 .tl-link:hover { opacity: 1; }
 /* touch devices have no hover — keep the link visible there */

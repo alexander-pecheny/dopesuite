@@ -60,6 +60,10 @@ export interface BlockPlugin {
   kind: "block";
   name: string;
   tag: string; // the element it is drawn as, one of BLOCKS
+  pasted?: string; // the selector of the same thing on a pasted page
+  perLine?: boolean; // every line is a block of its own, as an item of a list is
+  numbered?: boolean; // neighbours are counted, in data-n
+  typed?: RegExp; // what a line holds when a space after it makes the block
   hotkey?: string;
   button?: PluginButton;
 }
@@ -181,6 +185,8 @@ export function createRichEditor(opts: RichOptions): RichEditor {
   let caret: Range | null = null;
   let popup: { atom: HTMLElement; close(): void; dismiss(): void } | null = null;
 
+  const blockNamed = (name: string | null | undefined): BlockPlugin | undefined => blocks.find((b) => b.name === name);
+
   // ---- pieces → DOM ----
 
   function drawAtom(piece: AtomPiece): Node {
@@ -206,7 +212,8 @@ export function createRichEditor(opts: RichOptions): RichEditor {
     for (const p of pieces) {
       if (isAtom(p)) { frag.append(drawAtom(p)); continue; }
       if (isBlock(p)) {
-        const box = make(blocks.find((b) => b.name === p.block)?.tag ?? "div", "", draw(p.pieces));
+        const box = make(blockNamed(p.block)?.tag ?? "div", "", draw(p.pieces));
+        box.dataset.block = p.block;
         if (!p.pieces.length || needsFiller(p.pieces)) box.append(document.createElement("br"));
         frag.append(box);
         continue;
@@ -229,7 +236,18 @@ export function createRichEditor(opts: RichOptions): RichEditor {
     popup?.close();
     text.replaceChildren(draw(pieces));
     if (needsFiller(pieces)) text.append(document.createElement("br"));
+    count();
     markEmpty();
+  }
+
+  // count numbers the neighbouring blocks that are numbered.
+  function count(): void {
+    for (const box of text.querySelectorAll<HTMLElement>("[data-block]")) {
+      if (!blockNamed(box.dataset.block)?.numbered) continue;
+      const prev = box.previousSibling;
+      const follows = prev instanceof HTMLElement && prev.dataset.block === box.dataset.block;
+      box.dataset.n = String(follows ? Number(prev.dataset.n) + 1 : 1);
+    }
   }
 
   const markEmpty = (): void => { text.classList.toggle("rt-empty", !stripFiller(read(text)).length); };
@@ -304,7 +322,7 @@ export function createRichEditor(opts: RichOptions): RichEditor {
           if (!filler) push("\n", on);
           continue;
         }
-        const plugin = blocks.find((b) => b.tag.toUpperCase() === n.tagName);
+        const plugin = blockNamed(n.dataset.block) ?? (foreign ? blocks.find((b) => b.pasted && n.matches(b.pasted)) : undefined);
         if (plugin) {
           const last = out[out.length - 1];
           newLine = !!last && !(isText(last) && last.text.endsWith("\n"));
@@ -339,7 +357,7 @@ export function createRichEditor(opts: RichOptions): RichEditor {
   };
   const source = (): string => syntax.write(stripFiller(read(text)).filter((p) => !isBlank(p))
     .map((p) => (isBlock(p) ? { ...p, pieces: p.pieces.filter((q) => !isBlank(q)) } : p)));
-  const changed = (): void => { markEmpty(); opts.onChange?.(source()); };
+  const changed = (): void => { count(); markEmpty(); opts.onChange?.(source()); };
 
   // ---- editing ----
 
@@ -361,6 +379,7 @@ export function createRichEditor(opts: RichOptions): RichEditor {
   const piecesIn = (r: Range): Piece[] => read(r.cloneContents(), marksAt(r.commonAncestorContainer));
 
   function insertDrawn(pieces: Piece[]): void {
+    if (!blockAt() && pieces.some(isBlock)) { insertBlocks(pieces); return; }
     const box = document.createElement("div");
     box.append(draw(blockAt() ? flat(pieces) : pieces));
     document.execCommand("insertHTML", false, box.innerHTML);
@@ -405,7 +424,13 @@ export function createRichEditor(opts: RichOptions): RichEditor {
       if (isAtom(p)) { if (p.atom === EDGE) inside = !inside; return p; }
       return inside ? { text: p.text, marks: flip(p.marks) } : p;
     };
-    const pieces = readWithEdges(r).map((p): Piece => (isBlock(p) ? { ...p, pieces: p.pieces.map(walk) } : walk(p)));
+    redraw(readWithEdges(r).map((p): Piece => (isBlock(p) ? { ...p, pieces: p.pieces.map(walk) } : walk(p))));
+  }
+
+  // ---- changes the browser has no command for ----
+
+  // redraw shows pieces that have their EDGEs, and selects what is between them.
+  function redraw(pieces: Piece[]): void {
     const nodes = drawnNodes(pieces);
     swap([...text.childNodes], nodes, () => {
       const [from, to] = text.querySelectorAll(EDGE_TAG);
@@ -417,8 +442,6 @@ export function createRichEditor(opts: RichOptions): RichEditor {
       return at;
     });
   }
-
-  // ---- changes the browser has no command for ----
 
   // readWithEdges reads the whole document with an EDGE atom at both ends of r.
   function readWithEdges(r: Range): Piece[] {
@@ -450,6 +473,7 @@ export function createRichEditor(opts: RichOptions): RichEditor {
     out[0].before(...into);
     for (const n of out) n.remove();
     const at = place();
+    count();
     swaps.push({ out, into: into.filter((n) => n.parentNode === text), html: text.innerHTML, caret: was });
     select(at);
     changed();
@@ -473,12 +497,10 @@ export function createRichEditor(opts: RichOptions): RichEditor {
 
   // ---- blocks ----
 
-  const blockTags = blocks.map((b) => b.tag).join();
-
   // blockAt is the block the caret, or the start of the selection, is in.
   function blockAt(): HTMLElement | null {
     const at = (selected() ?? caret)?.startContainer;
-    const box = blockTags ? (at instanceof Element ? at : at?.parentElement)?.closest<HTMLElement>(blockTags) : null;
+    const box = (at instanceof Element ? at : at?.parentElement)?.closest<HTMLElement>("[data-block]");
     return box && text.contains(box) ? box : null;
   }
 
@@ -494,64 +516,100 @@ export function createRichEditor(opts: RichOptions): RichEditor {
     return r;
   }
 
-  // lineBreaks are the ranges that end a line outside the blocks: a newline, a
-  // <br>, a whole block.
-  function lineBreaks(): Range[] {
-    const out: Range[] = [];
-    const walk = (parent: Node): void => {
-      for (const n of parent.childNodes) {
-        if (n instanceof Text) {
-          for (const m of n.data.matchAll(/\n/g)) {
-            const r = document.createRange();
-            r.setStart(n, m.index);
-            r.setEnd(n, m.index + 1);
-            out.push(r);
-          }
-        } else if (n.nodeName === "BR" || (n instanceof Element && blockTags && n.matches(blockTags))) out.push(rangeOf(n));
-        else if (!(n instanceof Element && n.matches(".rt-atom"))) walk(n);
+  interface Line { block: string | null; pieces: InlinePiece[] }
+
+  function toLines(pieces: Piece[]): Line[] {
+    const out: Line[] = [];
+    const add = (block: string | null, run: InlinePiece[]): void => {
+      let line: Line = { block, pieces: [] };
+      out.push(line);
+      for (const p of run) {
+        if (!isText(p)) { line.pieces.push(p); continue; }
+        p.text.split("\n").forEach((t, i) => {
+          if (i) out.push(line = { block, pieces: [] });
+          if (t) line.pieces.push({ text: t, marks: p.marks });
+        });
       }
     };
-    walk(text);
+    let run: InlinePiece[] = [];
+    for (const p of pieces) {
+      if (!isBlock(p)) { run.push(p); continue; }
+      if (run.length) add(null, stripFiller(run) as InlinePiece[]);
+      run = [];
+      add(p.block, p.pieces);
+    }
+    if (run.length || !out.length) add(null, run);
     return out;
   }
 
-  // wholeLines is the selection grown to whole lines, with the newline that ends
-  // them; a block it ends in goes in whole.
-  function wholeLines(r: Range): Range {
-    const lines = document.createRange();
-    lines.selectNodeContents(text);
-    for (const br of lineBreaks()) {
-      // The constants name the other range's end first: here br's end, then br's start.
-      if (br.compareBoundaryPoints(Range.START_TO_END, r) <= 0) { lines.setStart(br.endContainer, br.endOffset); continue; }
-      if (br.compareBoundaryPoints(Range.END_TO_START, r) < 0) continue;
-      const box = !(br.startContainer instanceof Text) && br.startContainer.childNodes[br.startOffset].nodeName !== "BR";
-      if (box) lines.setEnd(br.startContainer, br.startOffset);
-      else lines.setEnd(br.endContainer, br.endOffset);
-      break;
-    }
-    return lines;
+  function fromLines(lines: Line[]): Piece[] {
+    const out: Piece[] = [];
+    lines.forEach(({ block, pieces }, i) => {
+      const last = out[out.length - 1];
+      if (!block) out.push(...pieces, ...(i < lines.length - 1 ? [{ text: "\n", marks: [] }] : []));
+      else if (last && isBlock(last) && last.block === block && !blockNamed(block)?.perLine) last.pieces.push({ text: "\n", marks: [] }, ...pieces);
+      else out.push({ block, pieces: [...pieces] });
+    });
+    return out;
   }
 
-  function endOf(box: Node): Range {
-    const r = document.createRange();
-    r.selectNodeContents(box);
-    const last = box.lastChild;
-    if (last?.nodeName === "BR") r.setEndBefore(last);
-    r.collapse(false);
-    return r;
-  }
+  const isEdge = (p: Piece): boolean => isAtom(p) && p.atom === EDGE;
 
+  // toggleBlock turns the selected lines into the block, or back into text. One
+  // line of a block that holds many stands for all of them.
   function toggleBlock(plugin: BlockPlugin): void {
-    const old = blockAt();
-    if (old) { unwrapBlock(old, "end"); return; }
     const r = selected();
     if (!r) return;
-    const pieces = readWithEdges(wholeLines(r));
-    const [from, to] = pieces.flatMap((p, i) => (!isBlock(p) && isAtom(p) && p.atom === EDGE ? [i] : []));
-    const block = { block: plugin.name, pieces: flat(stripFiller(pieces.slice(from + 1, to))) };
-    const nodes = drawnNodes([...pieces.slice(0, from), block, ...pieces.slice(to + 1)]);
-    const made = nodes.filter((n) => n instanceof Element && n.matches(blockTags))[pieces.slice(0, from).filter(isBlock).length];
-    swap([...text.childNodes], nodes, () => endOf(made));
+    const lines = toLines(readWithEdges(r));
+    const marked = lines.flatMap((l, i) => (l.pieces.some(isEdge) ? [i] : []));
+    let from = marked[0], to = marked[marked.length - 1];
+    if (to > from && isEdge(lines[to].pieces[0])) to--;
+    const on = lines.slice(from, to + 1).every((l) => l.block === plugin.name);
+    if (on && !plugin.perLine) {
+      while (lines[from - 1]?.block === plugin.name) from--;
+      while (lines[to + 1]?.block === plugin.name) to++;
+    }
+    for (const l of lines.slice(from, to + 1)) l.block = on ? null : plugin.name;
+    redraw(fromLines(lines));
+  }
+
+  // splitItem starts the next item at the caret.
+  function splitItem(): boolean {
+    if (!blockNamed(blockAt()?.dataset.block)?.perLine) return false;
+    if (!selected()?.collapsed) document.execCommand("delete");
+    const r = selected();
+    if (!r) return false;
+    redraw(fromLines(toLines(readWithEdges(r).map((p): Piece => {
+      if (!isBlock(p)) return p;
+      const at = p.pieces.findIndex(isEdge);
+      return at < 0 ? p : { ...p, pieces: [...p.pieces.slice(0, at), { text: "\n", marks: [] }, ...p.pieces.slice(at)] };
+    }))));
+    blockAt()?.scrollIntoView({ block: "nearest" });
+    return true;
+  }
+
+  // typedBlock makes the block whose sign, such as "-", is all its line holds so far.
+  function typedBlock(): boolean {
+    const r = selected();
+    if (!r?.collapsed || !blocks.some((b) => b.typed) || blockAt()) return false;
+    const lines = toLines(readWithEdges(r));
+    const line = lines.find((l) => l.pieces.some(isEdge));
+    const [sign, edge] = line?.pieces ?? [];
+    const plugin = isText(sign) && edge && isEdge(edge) ? blocks.find((b) => b.typed?.test(sign.text)) : undefined;
+    if (!line || !plugin) return false;
+    line.block = plugin.name;
+    line.pieces.shift();
+    redraw(fromLines(lines));
+    return true;
+  }
+
+  function insertBlocks(pieces: Piece[]): void {
+    if (!selected()?.collapsed) document.execCommand("delete");
+    const r = selected();
+    if (!r) return;
+    const all = readWithEdges(r);
+    const at = all.findIndex(isEdge);
+    redraw(fromLines(toLines(at < 0 ? all : [...all.slice(0, at), ...pieces, ...all.slice(at)])));
   }
 
   const lineAfter = (box: HTMLElement): ChildNode => (box.nextSibling ? document.createTextNode("\n") : document.createElement("br"));
@@ -658,7 +716,7 @@ export function createRichEditor(opts: RichOptions): RichEditor {
 
   function isActive(plugin: RichPlugin): boolean {
     if (plugin.kind === "atom") return false;
-    if (plugin.kind === "block") return !!blockAt()?.matches(plugin.tag);
+    if (plugin.kind === "block") return blockAt()?.dataset.block === plugin.name;
     const r = selected();
     if (r && !r.collapsed) {
       const words = flat(piecesIn(r)).filter((p): p is TextPiece => isText(p) && /\S/.test(p.text));
@@ -760,7 +818,9 @@ export function createRichEditor(opts: RichOptions): RichEditor {
   });
   text.addEventListener("beforeinput", (e) => {
     if (e.inputType === "historyUndo" && undoSwap()) { e.preventDefault(); return; }
-    if (e.inputType === "insertParagraph" && leaveBlock()) { e.preventDefault(); return; }
+    const newLine = e.inputType === "insertParagraph" || e.inputType === "insertLineBreak";
+    if ((e.inputType === "insertParagraph" && leaveBlock()) || (newLine && splitItem())) { e.preventDefault(); return; }
+    if (e.inputType === "insertText" && e.data === " " && typedBlock()) { e.preventDefault(); return; }
     if (e.inputType === "deleteContentBackward") {
       const box = edgeOfBlock("start");
       if (box) { e.preventDefault(); unwrapBlock(box, "start"); return; }

@@ -24,7 +24,7 @@ for_screen = "Для экрана"
 # The button that makes a (url …) of the selected text, and the two fields of the
 # pill's popup. Only the fields about the package have it, not a question's.
 label = "ссылка"
-title = "Ссылка"
+title = "Ссылка (Ctrl+K)"
 text = "Текст"
 url = "Адрес"
 

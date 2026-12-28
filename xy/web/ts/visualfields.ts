@@ -3,11 +3,14 @@
 // reader, copy button and dirty check works on its value, and the editor writes
 // the 4s back into it on each keystroke. Which mode is on is this device's.
 import { plugins4s, syntax4s, syntax4sMeta } from "./chgk/richtext4s.js";
-import { stockMark } from "./core/richmarks.js";
+import { blockSyntax, stockBlock, stockMark } from "./core/richmarks.js";
 import { createRichEditor, createRichToolbar, type RichEditor } from "./core/richtext.js";
+import S from "./i18nstrings.js";
 import { visualMode } from "./visualmode.js";
 
 const STORAGE_KEY = "xy.fields-mode";
+// 4s numbers its own "- " lists when it exports them, so a bullet is a real one.
+const metaSyntax = blockSyntax(syntax4sMeta, { bullet: "•" });
 
 export interface VisualFieldsDeps {
   mode: HTMLElement; // the switch's container; the toolbar goes after it
@@ -29,8 +32,9 @@ export function createVisualFields(deps: VisualFieldsDeps): VisualFields {
   const editors = new Map<HTMLTextAreaElement, { label: string; meta: boolean; editor: RichEditor | null }>();
   const isOurs = (ed: RichEditor): boolean => [...editors.values()].some((f) => f.editor === ed);
   const kinds = [false, true].map((meta) => {
-    const plugins = plugins4s(stockMark, { drawImage: deps.drawImage, links: meta });
-    return { syntax: meta ? syntax4sMeta : syntax4s, plugins, toolbar: createRichToolbar(plugins, "btn btn-ghost btn-small", isOurs) };
+    const lists = [stockBlock("bullet", S.card.visual.bullets()), stockBlock("number", S.card.visual.numbers())];
+    const plugins = [...plugins4s(stockMark, { drawImage: deps.drawImage, links: meta }), ...(meta ? lists : [])];
+    return { syntax: meta ? metaSyntax : syntax4s, plugins, toolbar: createRichToolbar(plugins, "btn btn-ghost btn-small", isOurs) };
   });
   let shown = false, shownMeta = false;
 

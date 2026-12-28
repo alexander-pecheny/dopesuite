@@ -1,42 +1,12 @@
 // commentmarkup.ts — what a comment is written in: the emphasis and the named
-// links of 4s, and quotes as lines that start with "> ". The same Syntax serves
-// the visual editor, the timeline's rendering and the plain words of a comment.
+// links of 4s, quotes as lines that start with "> ", and lists as lines that
+// start with "- " or a number. The same Syntax serves the visual editor, the
+// timeline's rendering and the plain words of a comment.
 import { syntax4sProse } from "./chgk/richtext4s.js";
-import type { InlinePiece, Piece } from "./core/richtext.js";
+import { blockSyntax } from "./core/richmarks.js";
+import type { Piece } from "./core/richtext.js";
 
-export const QUOTE = "quote";
-const QUOTED = /^>(?: |$)/;
-
-export const commentSyntax = {
-  parse(source: string): Piece[] {
-    const runs: Array<{ quoted: boolean; lines: string[] }> = [];
-    for (const line of source.split("\n")) {
-      const quoted = QUOTED.test(line);
-      const last = runs[runs.length - 1];
-      const words = quoted ? line.replace(QUOTED, "") : line;
-      if (last?.quoted === quoted) last.lines.push(words);
-      else runs.push({ quoted, lines: [words] });
-    }
-    return runs.flatMap(({ quoted, lines }, i): Piece[] => {
-      const text = lines.join("\n");
-      if (quoted) return [{ block: QUOTE, pieces: syntax4sProse.parse(text) }];
-      return syntax4sProse.parse(i < runs.length - 1 ? `${text}\n` : text);
-    });
-  },
-
-  write(pieces: Piece[]): string {
-    let out = "", run: InlinePiece[] = [];
-    const flush = (): void => { out += syntax4sProse.write(run); run = []; };
-    pieces.forEach((p, i) => {
-      if (!("block" in p)) { run.push(p); return; }
-      flush();
-      if (!p.pieces.length) return;
-      out += syntax4sProse.write(p.pieces).replace(/^/gm, "> ") + (i < pieces.length - 1 ? "\n" : "");
-    });
-    flush();
-    return out;
-  },
-};
+export const commentSyntax = blockSyntax(syntax4sProse, { quote: ">", bullet: "-" });
 
 // plainComment is a comment's words without the markup: what search, a preview
 // and the mentions read.

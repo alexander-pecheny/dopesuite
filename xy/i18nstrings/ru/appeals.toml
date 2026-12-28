@@ -8,8 +8,8 @@ offline = "Турнирный сайт недоступен без сети."
 [list]
 # The List Type, in every type picker.
 type = "Апелляции"
-# The list head: how many appeals, and how many have a decided status.
-count = '{{.total}} · решено {{.decided}}'
+# The list head: how many of the appeals are ready.
+count = 'готово {{.ready}}/{{.total}}'
 # Tooltip of the ✓ on a card whose verdict the site already has.
 sent = "Вердикт уже на турнирном сайте"
 
@@ -24,6 +24,8 @@ host_error = "снятие из-за ошибки ведущего"
 heading = 'Вопрос {{.n}} · {{.what}}'
 question = "Вопрос из пакета"
 text = "Текст апелляции"
+# The label before the appeal's text in the list preview.
+text_label = "Апелляция:"
 no_packet = "Пакет не привязан. Его можно выбрать в настройках апелляций."
 no_question = 'В пакете «{{.packet}}» нет вопроса {{.n}}.'
 text_changed = 'Текст апелляции изменился на сайте ({{.at}}).'
@@ -59,6 +61,8 @@ title = 'Голосов за: {{.pro}}, против: {{.contra}}'
 
 [verdict]
 label = "Вердикт"
+# The label before the verdict's text in the list preview.
+text_label = "Вердикт:"
 status_label = "Решение"
 # The status option that leaves the decision to the votes.
 follow_votes = "По голосам"
@@ -109,8 +113,8 @@ label = "Выгрузить вердикты"
 title = "Выгрузка вердиктов"
 loading = "Сверка вердиктов с сайтом…"
 need_token = "Чтобы выгрузить вердикты, задайте токен турнирного сайта в настройках апелляций. Если у вашего токена нет прав на запись, скачайте вердикты в .xlsx и загрузите этот файл на турнирном сайте."
-nothing = "Все решённые апелляции уже на сайте в том же виде."
-hint = "Здесь решённые апелляции, у которых на сайте другой статус или другой текст вердикта. Снимите галочку с тех, что отправлять пока не нужно."
+nothing = "Все готовые апелляции уже на сайте в том же виде."
+hint = "Здесь готовые апелляции, у которых на сайте другой статус или другой текст вердикта. Снимите галочку с тех, что отправлять пока не нужно."
 site_now = 'Сейчас на сайте: {{.status}}'
 send = 'Отправить ({{.n}})'
 sending = "Отправка вердиктов: {{.n}}…"

@@ -155,7 +155,7 @@ var RU = Strings{
 		Link: RichtextLinkStrings{
 			Label: func() string { return "ссылка" },
 			Text:  func() string { return "Текст" },
-			Title: func() string { return "Ссылка" },
+			Title: func() string { return "Ссылка (Ctrl+K)" },
 			Url:   func() string { return "Адрес" },
 		},
 		Mark: RichtextMarkStrings{

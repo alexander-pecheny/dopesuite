@@ -9,7 +9,7 @@ import S from "./i18nstrings.js";
 import { xyApp } from "./app.js";
 import { iconed } from "./icons_gen.js";
 import { linkSegments } from "./timeline.js";
-import { composeAppeal, tally, verdictStatus, type Appeal, type AppealFields, type Status, type Vote, type VoteValue } from "./appeals.js";
+import { composeAppeal, readyStatus, tally, verdictStatus, type Appeal, type AppealFields, type Status, type Vote, type VoteValue } from "./appeals.js";
 
 const { el } = xyApp;
 
@@ -91,8 +91,22 @@ export function appealFields(f: AppealFields, onInput: () => void, fail: (text: 
   };
 }
 
-const prose = (text: string): HTMLElement => el("div", { class: "pv-field" },
+const prose = (text: string, label = ""): HTMLElement => el("div", { class: "pv-field" },
+  label ? el("span", { class: "pv-label", text: `${label} ` }) : null,
   linkSegments(text).map((s) => (s.href ? el("a", { class: "pv-link", href: s.href, target: "_blank", rel: "noopener noreferrer", text: s.text }) : s.text)));
+
+// appealProof is an appeal in the list preview: its name, its text and the
+// verdict, with edit before the name and badges after it.
+export function appealProof(a: Appeal, edit: Node, badges: Node[]): HTMLElement {
+  const label = S.appeals.verdict.textLabel();
+  // Juries often open the text with the label's own word.
+  const verdict = a.verdict.text.startsWith(label) ? a.verdict.text.slice(label.length).trimStart() : a.verdict.text;
+  return el("div", { class: "pv-q" },
+    el("div", { class: "u-row u-gap-sm u-align-center u-wrap" }, el("span", {}, edit, el("span", { class: "pv-label", text: appealHeading(a) })),
+      el("span", { class: "u-row u-gap-sm u-align-center" }, ...badges)),
+    prose(a.text, S.appeals.card.textLabel()),
+    prose(verdict || S.appeals.verdict.noText(), label));
+}
 
 // foldedBlock is a block cut to its first lines, with a toggle in its head
 // that shows only when there is more to see.
@@ -165,13 +179,13 @@ export function createAppealCard(deps: AppealCardDeps): AppealCard {
       ...who);
   }
 
-  // decided is the status line: what the jury decided and how.
+  // decided is the status line: what the jury decided and how, once it is ready.
   function decided(cardId: number, a: Appeal): HTMLElement {
     const t = tally(deps.votes(), cardId);
-    const v = verdictStatus(a, t);
-    const how = v.byHand ? S.appeals.verdict.byHand() : v.status ? S.appeals.verdict.byVotes(String(t.for), String(t.against)) : "";
+    const status = readyStatus(a, t);
+    const how = !status ? "" : verdictStatus(a, t).byHand ? S.appeals.verdict.byHand() : S.appeals.verdict.byVotes(String(t.for), String(t.against));
     const row = el("div", { class: "u-row u-gap-sm u-align-center u-wrap" },
-      el("span", { class: "badge" + tone(v.status), text: v.status ? statusText(v.status) : S.appeals.verdict.undecided() }));
+      el("span", { class: "badge" + tone(status), text: status ? statusText(status) : S.appeals.verdict.undecided() }));
     if (how) row.append(el("span", { class: "hint", text: how }));
     return row;
   }
@@ -223,7 +237,7 @@ export function createAppealCard(deps: AppealCardDeps): AppealCard {
     const status = el("div");
     const drawStatus = (): void => { status.replaceChildren(decided(cardId, read())); };
     sel.addEventListener("change", () => { drawStatus(); onInput(); });
-    text.addEventListener("input", onInput);
+    text.addEventListener("input", () => { drawStatus(); onInput(); });
     const votesBox = el("div", { class: "fld-wide" });
     const drawVotes = (): void => { votesBox.replaceChildren(votes(cardId, () => { drawVotes(); drawStatus(); })); };
     drawVotes();

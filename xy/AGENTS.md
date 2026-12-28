@@ -389,9 +389,9 @@ web/ts/                strict-TS ES-module sources; built by `just build-web` in
                        hold is chgksuite/web/ts/richtext4s.ts
     visualmode.ts      the wysiwyg / plain switch itself: one choice per device and per place
                        (Поля, comments), shown by every switch mounted for it
-    commentmarkup.ts   what a comment is written in: 4s emphasis and named links, and quotes as
-                       lines starting with "> "; also plainComment, the words that search, the
-                       🔔 and mentions read
+    commentmarkup.ts   what a comment is written in: 4s emphasis and named links, quotes as lines
+                       starting with "> ", lists as lines starting with "- " or "1. "; also
+                       plainComment, the words that search, the 🔔 and mentions read
     visualcomments.ts  the visual editor over every comment box (card, thread, edit, session)
     headingfields.ts   a heading card's 4s as the fields of Поля (Заголовок, Редактор, Дата,
                        Благодарности тестерам, Номер первого вопроса): a field is rewritten

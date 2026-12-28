@@ -130,7 +130,7 @@ export const RU: Strings = {
     link: {
       label: () => "ссылка",
       text: () => "Текст",
-      title: () => "Ссылка",
+      title: () => "Ссылка (Ctrl+K)",
       url: () => "Адрес",
     },
     mark: {

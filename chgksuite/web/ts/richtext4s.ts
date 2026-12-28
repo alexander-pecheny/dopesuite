@@ -250,6 +250,7 @@ export function plugins4s(mark: typeof stockMark, opts: Plugins4sOptions = {}): 
         return /^https?:/.test(url) && text && text !== url ? { text, url: linkAddress(url) } : null;
       },
       unwrap: (d) => d.text || d.url,
+      hotkey: "KeyK",
       button: { label: S.richtext.link.label(), title: S.richtext.link.title(), icon: LINK },
     })] : []),
     atom("img", (d) => opts.drawImage?.(image(d.body)) ?? image(d.body)),
