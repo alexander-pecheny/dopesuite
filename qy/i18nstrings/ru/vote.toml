@@ -19,6 +19,8 @@ opens = 'Откроется {{.date}}'
 # A portion whose day has come that the organisers have not checked yet.
 preparing = "Скоро откроется"
 next_preparing = "Следующая порция откроется, как только оргкомитет её проверит."
+# The toggle at the end of a portion with no like: the juror read it all.
+none_liked = "Ничего из этой порции не понравилось"
 
 # The tab after the last portion: every question the juror liked.
 [liked]

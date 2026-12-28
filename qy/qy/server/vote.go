@@ -207,10 +207,36 @@ func (s *server) portionBody(ctx context.Context, r *http.Request, c contest.Con
 	head = append(head, answersToggle())
 	form := []ui.Item{
 		ui.Hiddenfield(ui.Name("portion"), ui.Value(strconv.Itoa(k)))}
+	anyLiked := false
 	for _, q := range inReaderOrder(qs, fmt.Sprintf("%d/%d/%d", c.Year, k, j.userID)) {
+		anyLiked = anyLiked || liked[q.ID]
 		form = append(form, likeCard(q, juryCard(q).withoutFactcheck(), liked[q.ID]))
 	}
+	passed, err := passedPortion(ctx, s.db, c.Year, j.userID, k)
+	if err != nil {
+		return nil, err
+	}
+	form = append(form, ui.Row(noneLikedToggle(passed, anyLiked)))
 	return []ui.Item{ui.Section(head...), ui.Section(likesForm(c, form))}, nil
+}
+
+// noneLikedToggle ends a portion: the juror read it all and liked nothing.
+// A like hides it, here and in forms.ts as the likes are clicked.
+func noneLikedToggle(on, anyLiked bool) ui.Item {
+	items := []ui.Item{ui.Name("none"), ui.Value("1"), ui.Data("none-liked", ""), text(str.Vote.Portion.NoneLiked())}
+	if on && !anyLiked {
+		items = append(items, ui.Checked())
+	}
+	if anyLiked {
+		items = append(items, ui.Hidden())
+	}
+	return ui.Toggle(items...)
+}
+
+func passedPortion(ctx context.Context, q store.Querier, year int, userID int64, k int) (bool, error) {
+	var n int
+	err := q.QueryRowContext(ctx, `select count(*) from portion_passes where user_id = ? and year = ? and portion = ?`, userID, year, k).Scan(&n)
+	return n > 0, err
 }
 
 // likesForm is a page of likes: it saves itself on every change, and its
@@ -495,8 +521,9 @@ func (s *server) handleVote(w http.ResponseWriter, r *http.Request, sc route.Sco
 	liked := stage == contest.Prelim && r.FormValue("portion") == likedTab
 	k, _ := strconv.Atoi(r.FormValue("portion"))
 	fav, _ := idstr.Parse(r.FormValue("favourite"))
+	none := r.FormValue("none") != ""
 	err = s.withWriteTx(ctx, "vote", func(ctx context.Context, tx *sql.Tx) error {
-		return s.saveVote(ctx, tx, c, j, voteForm{stage, k, liked, posted, fav})
+		return s.saveVote(ctx, tx, c, j, voteForm{stage, k, liked, posted, fav, none})
 	})
 	if err != nil {
 		return err
@@ -515,13 +542,15 @@ func (s *server) handleVote(w http.ResponseWriter, r *http.Request, sc route.Sco
 }
 
 // voteForm is one posted page of likes: its stage, its portion (or the liked
-// tab), the likes it left on, and the favourite on the liked tab.
+// tab), the likes it left on, the favourite on the liked tab, and whether a
+// portion was marked as read with nothing liked.
 type voteForm struct {
 	stage  contest.Stage
 	k      int
 	liked  bool
 	posted map[int64]bool
 	fav    int64
+	none   bool
 }
 
 func (s *server) saveVote(ctx context.Context, tx *sql.Tx, c contest.Contest, j juror, f voteForm) error {
@@ -535,15 +564,30 @@ func (s *server) saveVote(ctx context.Context, tx *sql.Tx, c contest.Contest, j 
 	if err != nil {
 		return err
 	}
+	none := f.none
 	for _, q := range scope {
+		none = none && !f.posted[q.ID]
 		if err := s.setLike(ctx, tx, j.userID, q.ID, f.posted[q.ID], f.stage == contest.Prelim); err != nil {
 			return err
 		}
 	}
-	if !f.liked {
-		return nil
+	switch {
+	case f.liked:
+		return setFavourite(ctx, tx, c.Year, j.userID, f.fav)
+	case f.stage == contest.Prelim:
+		return s.setPass(ctx, tx, c.Year, j.userID, f.k, none)
 	}
-	return setFavourite(ctx, tx, c.Year, j.userID, f.fav)
+	return nil
+}
+
+func (s *server) setPass(ctx context.Context, tx *sql.Tx, year int, userID int64, k int, on bool) error {
+	var err error
+	if on {
+		_, err = tx.ExecContext(ctx, `insert or ignore into portion_passes(user_id, year, portion, created_at) values(?, ?, ?, ?)`, userID, year, k, s.stamp())
+	} else {
+		_, err = tx.ExecContext(ctx, `delete from portion_passes where user_id = ? and year = ? and portion = ?`, userID, year, k)
+	}
+	return err
 }
 
 // voteScope is what the page being saved showed the juror.

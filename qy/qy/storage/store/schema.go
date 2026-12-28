@@ -319,6 +319,17 @@ create table tiebreak_scores(
   primary key(user_id, question_id)
 );
 `)},
+	{Version: 11, Name: "portions a juror read and liked nothing in", Up: schema.Exec(`
+-- A juror who read portion k of the first stage and liked nothing in it, told
+-- apart from one who has not read it yet. A like in the portion clears it.
+create table portion_passes(
+  user_id integer not null references users(id) on delete cascade,
+  year integer not null references contests(year) on delete cascade,
+  portion integer not null,
+  created_at text not null,
+  primary key(user_id, year, portion)
+);
+`)},
 }
 
 func Migrate(db *sql.DB) error { return schema.Apply(db, Migrations) }

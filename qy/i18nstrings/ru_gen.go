@@ -432,13 +432,14 @@ var RU = Strings{
 			Liked:        func() string { return "Отмеченные вопросы" },
 			Likes:        func() string { return "Отмечено" },
 			NoJurors:     func() string { return "Жюри этого года ещё не назначено." },
+			NoneLiked:    func() string { return "0" },
 			NotVoted:     func() string { return "—" },
 			People:       func() string { return "Народное жюри" },
 			PeopleLetter: func() string { return "Н" },
 			Portion:      func(n string) string { return fmt.Sprintf("Порция %s:", n) },
 			Progress:     func() string { return "Кто проголосовал" },
 			ProgressLead: func() string {
-				return "Сколько вопросов каждый член жюри отметил в открытых порциях. Прочерк значит, что в порции нет ни одной отметки."
+				return "Сколько вопросов каждый член жюри отметил в открытых порциях. Прочерк значит, что в порции нет ни одной отметки, а ноль — что член жюри дочитал порцию и ему ничего не понравилось."
 			},
 			Question: func(qy string, answer string) string { return fmt.Sprintf("%s (%s)", qy, answer) },
 			Score:    func(question string, score string) string { return fmt.Sprintf("%s: %s", question, score) },
@@ -862,6 +863,7 @@ var RU = Strings{
 			NextPreparing: func() string {
 				return "Следующая порция откроется, как только оргкомитет её проверит."
 			},
+			NoneLiked: func() string { return "Ничего из этой порции не понравилось" },
 			NotOpen:   func() string { return "Эта порция ещё не открыта." },
 			Opens:     func(date string) string { return fmt.Sprintf("Откроется %s", date) },
 			Preparing: func() string { return "Скоро откроется" },

@@ -28,6 +28,7 @@ type jurorVotes struct {
 	liked      []store.Question // in QY order
 	favourite  store.Question   // the zero question for none
 	scores     []jurorScore     // in QY order
+	passed     map[int]bool     // the portions read with nothing liked
 }
 
 type jurorScore struct {
@@ -184,7 +185,7 @@ func likesRows(c contest.Contest, jurors []jurorVotes) []ui.Item {
 }
 
 // progressRows are how many questions each juror liked in each open portion,
-// so the admins see whom to remind.
+// or that they read it and liked nothing, so the admins see whom to remind.
 func progressRows(c contest.Contest, jurors []jurorVotes, open int) []ui.Item {
 	head := []string{str.Admin.Votes.Juror()}
 	for k := 1; k <= open; k++ {
@@ -199,10 +200,13 @@ func progressRows(c contest.Contest, jurors []jurorVotes, open int) []ui.Item {
 			}
 		}
 		cells := []ui.Item{jurorLine(j)}
-		for _, n := range liked[1:] {
+		for k := 1; k <= open; k++ {
 			mark := str.Admin.Votes.NotVoted()
-			if n > 0 {
-				mark = strconv.Itoa(n)
+			switch {
+			case liked[k] > 0:
+				mark = strconv.Itoa(liked[k])
+			case j.passed[k]:
+				mark = str.Admin.Votes.NoneLiked()
 			}
 			cells = append(cells, ui.Cell(text(mark)))
 		}
@@ -277,7 +281,7 @@ order by j.kind = 'people', j.name collate nocase`, c.Year)
 	for key, ids := range users {
 		j := &out[index[key]]
 		for _, id := range ids {
-			if err := s.addVotes(ctx, j, id, byID); err != nil {
+			if err := s.addVotes(ctx, j, c.Year, id, byID); err != nil {
 				return nil, err
 			}
 		}
@@ -287,9 +291,20 @@ order by j.kind = 'people', j.name collate nocase`, c.Year)
 	return out, nil
 }
 
-// addVotes adds user's likes and marks on the year's numbered questions to j.
-func (s *server) addVotes(ctx context.Context, j *jurorVotes, user int64, byID map[int64]store.Question) error {
-	err := scanRows(ctx, s.db, `select question_id, favourite from likes where user_id = ?`, []any{user}, func(rows *sql.Rows) error {
+// addVotes adds user's likes and marks on the year's numbered questions, and
+// the portions they liked nothing in, to j.
+func (s *server) addVotes(ctx context.Context, j *jurorVotes, year int, user int64, byID map[int64]store.Question) error {
+	ks, err := store.Collect(ctx, s.db, store.Scalar[int64], `select portion from portion_passes where user_id = ? and year = ?`, user, year)
+	if err != nil {
+		return err
+	}
+	if j.passed == nil {
+		j.passed = map[int]bool{}
+	}
+	for _, k := range ks {
+		j.passed[int(k)] = true
+	}
+	err = scanRows(ctx, s.db, `select question_id, favourite from likes where user_id = ?`, []any{user}, func(rows *sql.Rows) error {
 		var id int64
 		var fav bool
 		if err := rows.Scan(&id, &fav); err != nil {

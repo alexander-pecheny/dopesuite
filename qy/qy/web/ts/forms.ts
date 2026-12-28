@@ -5,8 +5,10 @@
 //     picked file that was never sent offers to attach it first.
 //   - [data-autosave] on a form: post it whenever a control changes, without
 //     leaving the page. The jury's likes and marks are saved this way, so a
-//     long portion is never lost to a closed tab. The submit button stays, and
-//     a browser without this script still saves with it.
+//     long portion is never lost to a closed tab. The submit button is for a
+//     browser without this script: here it shows only after a failed save.
+//   - [data-none-liked] in such a form: the "liked nothing" toggle, hidden
+//     while any like in its form is on.
 //   - #toggle-all-details, the archive's button that opens every answer on a
 //     results page. The old site wired it with an inline script, which the CMS
 //     strips.
@@ -56,10 +58,24 @@ document.addEventListener("submit", (event) => {
   if (window.confirm(S.forms.unattachedFile(input.files![0].name))) void attachThenSubmit(input, form, event.submitter);
 });
 
+function showSubmit(form: HTMLFormElement, on: boolean): void {
+  for (const b of form.querySelectorAll<HTMLButtonElement>("button[type=submit]")) b.hidden = !on;
+}
+
+function syncNoneLiked(form: HTMLFormElement): void {
+  const toggle = form.querySelector<HTMLElement>("[data-none-liked]");
+  if (!toggle) return;
+  const anyLiked = form.querySelector("input[name=like]:checked") !== null;
+  toggle.hidden = anyLiked;
+  const box = toggle.querySelector("input");
+  if (anyLiked && box) box.checked = false;
+}
+
 async function save(form: HTMLFormElement): Promise<void> {
   const status = form.querySelector("[data-autosave-status]");
   if (status) status.textContent = S.forms.saving();
   let text: string;
+  let ok = false;
   try {
     const res = await fetch(form.action, {
       method: "POST",
@@ -67,18 +83,24 @@ async function save(form: HTMLFormElement): Promise<void> {
       credentials: "same-origin",
       body: formBody(new FormData(form).entries()),
     });
+    ok = res.ok;
     text = statusText(res.ok, await res.text(), S.forms.failed());
   } catch {
     text = S.forms.failed();
   }
   if (status) status.textContent = text;
+  showSubmit(form, !ok);
 }
+
+for (const form of document.querySelectorAll<HTMLFormElement>("form[data-autosave]")) showSubmit(form, false);
 
 document.addEventListener("change", (event) => {
   const el = event.target;
   if (!(el instanceof HTMLInputElement || el instanceof HTMLSelectElement)) return;
   const form = el.form;
-  if (form && form.hasAttribute("data-autosave")) void save(form);
+  if (!form || !form.hasAttribute("data-autosave")) return;
+  syncNoneLiked(form);
+  void save(form);
 });
 
 // The button that opens every answer at once and closes them again: on the

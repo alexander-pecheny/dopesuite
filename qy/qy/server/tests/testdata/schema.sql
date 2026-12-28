@@ -118,6 +118,15 @@ CREATE TABLE portion_checks(
   primary key(year, portion)
 );
 
+-- table portion_passes
+CREATE TABLE portion_passes(
+  user_id integer not null references users(id) on delete cascade,
+  year integer not null references contests(year) on delete cascade,
+  portion integer not null,
+  created_at text not null,
+  primary key(user_id, year, portion)
+);
+
 -- table question_files
 CREATE TABLE question_files(
   id integer primary key,

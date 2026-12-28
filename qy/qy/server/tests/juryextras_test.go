@@ -124,3 +124,34 @@ func TestTheVotesPageShowsWhoVotedInEachPortion(t *testing.T) {
 		t.Errorf("ex2 has not voted anywhere: %s", ex2Row)
 	}
 }
+
+// A juror who read a portion and liked nothing in it says so, and the votes
+// page tells them apart from one who has not read it. A like takes it back.
+func TestAJurorSaysTheyLikedNothingInAPortion(t *testing.T) {
+	w := firstStage(t)
+	ex1 := w.user("ex1")
+	if page := w.get(ex1, "/2026/vote?portion=2", http.StatusOK); !strings.Contains(page, "Ничего из этой порции не понравилось") {
+		t.Fatal("a portion with no like should end with the liked-nothing toggle")
+	}
+	w.post(ex1, "/2026/vote", url.Values{"portion": {"2"}, "none": {"1"}}, http.StatusSeeOther)
+	progress := func() string {
+		page := w.get(w.admin, "/admin/contest/2026/votes", http.StatusOK)
+		table, _, _ := strings.Cut(page[strings.Index(page, "Кто проголосовал"):], "</table>")
+		_, row, _ := strings.Cut(table, "Ася")
+		row, _, _ = strings.Cut(row, "</tr>")
+		return row
+	}
+	if row := progress(); !strings.Contains(row, ">—</td>") || !strings.Contains(row, ">0</td>") {
+		t.Errorf("portion 1 is unread and portion 2 read with nothing liked: %s", row)
+	}
+	w.post(ex1, "/2026/vote", url.Values{"portion": {"2"}, "none": {"1"}, "like": {strconv.Itoa(w.count(`select id from questions where qy = 3`))}}, http.StatusSeeOther)
+	if n := w.count(`select count(*) from portion_passes`); n != 0 {
+		t.Errorf("a like should clear the liked-nothing mark, %d left", n)
+	}
+	if row := progress(); !strings.Contains(row, ">1</td>") || strings.Contains(row, ">0</td>") {
+		t.Errorf("portion 2 has one like now: %s", row)
+	}
+	if page := w.get(ex1, "/2026/vote?portion=2", http.StatusOK); !strings.Contains(page, "hidden data-none-liked") {
+		t.Error("a portion with a like should hide the toggle")
+	}
+}
