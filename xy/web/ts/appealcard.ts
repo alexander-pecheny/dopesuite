@@ -139,8 +139,8 @@ function foldedBlock(label: string, ...body: Node[]): HTMLElement {
 
 export function createAppealCard(deps: AppealCardDeps): AppealCard {
   // controversials groups the answers by the game jury's verdict, declined
-  // first, with the appealed one leading its group. Once the appeal is accepted
-  // the jury backs the equivalent ones, and the most backed come first.
+  // first, with the appealed one leading its group. Once most of the
+  // jury accepts the appeal, it backs the equivalent ones, and the most backed come first.
   function controversials(cardId: number, a: Appeal): HTMLElement {
     const label = S.appeals.card.controversials(String(a.question));
     if (!a.controversials.length) return block(label, el("p", { class: "hint", text: S.appeals.card.noControversials() }));

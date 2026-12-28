@@ -180,10 +180,12 @@ export function readyStatus(a: Appeal, t: Tally): Status {
 // How many jurors have to back a controversial before it is accepted by analogy.
 const ANALOGY_VOTES = 2;
 
-// takesAnalogies is whether the jury now votes on the controversials: an
-// answer was accepted, so others may be equivalent to it.
+// takesAnalogies is whether the jury now votes on the controversials: most of it
+// accepts the answer, so others may be equivalent to it. The verdict's text does
+// not matter, because it is written once those are known.
 export function takesAnalogies(a: Appeal, t: Tally): boolean {
-  return a.type === "A" && readyStatus(a, t) === "A";
+  const v = verdictStatus(a, t);
+  return a.type === "A" && v.status === "A" && (v.byHand || t.for > JURY_SIZE / 2);
 }
 
 // backersOf is who backs each controversial of an appeal, by its id.

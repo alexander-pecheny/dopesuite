@@ -28,8 +28,9 @@ site by hand. xy now does the same job on an ordinary board.
   text and either three votes are in or the status was set by hand. A jury is
   three people, and xy does not check who of the board's members is on it. The
   export and the .xlsx send a status only for an appeal that is ready.
-- Once an appeal to accept an answer is ready and accepted, the jury backs the
-  controversial answers equivalent to it. Two backers are enough, and then the
+- Once two jurors vote for an appeal to accept an answer, or it is accepted by
+  hand, the jury backs the controversial answers equivalent to it. This does not
+  wait for the verdict's text, which usually names those answers. Two backers are enough, and then the
   organisers accept the answer on the site for the jury. xy only shows which
   ones. What a member backs is sealed inside their vote on the appeal, so the
   server stores no new kind of row.

@@ -58,9 +58,8 @@ test("appeals: one is ready with a verdict text and three votes, or a status set
   assert.equal(A.readyStatus(a, { for: 0, against: 0 }), "");
 });
 
-test("appeals: two jurors accept an equivalent answer once the appeal is accepted", () => {
+test("appeals: two jurors accept an equivalent answer once most of the jury accepts the appeal", () => {
   const a = A.fromSite(site({ controversial: 1 }), []);
-  a.verdict.text = "Вердикт: принять";
   a.controversials = [1, 2, 3, 4].map((id) => ({ id, answer: `ответ ${id}`, status: id === 4 ? "A" : "D", comment: "" }));
   const also = [[1, 2, 4], [1, 2, 3, 4], []];
   const votes = also.map((ids, i) => ({ cardId: 1, userId: i + 1, ...A.parseVote(A.composeVote("for", ids)) }));
@@ -69,6 +68,10 @@ test("appeals: two jurors accept an equivalent answer once the appeal is accepte
   assert.deepEqual(A.analogous(a, votes, 1).map((c) => c.id), [2], "not the appealed one, nor one already accepted");
   assert.deepEqual(A.analogous({ ...a, verdict: { ...a.verdict, status: "D" } }, votes, 1), []);
   assert.deepEqual(A.analogous({ ...a, type: "R" }, votes, 1), []);
+  assert.equal(A.takesAnalogies(a, { for: 1, against: 0 }), false, "no majority yet");
+  assert.equal(A.takesAnalogies(a, { for: 2, against: 0 }), true);
+  assert.equal(A.takesAnalogies(a, { for: 2, against: 2 }), false, "a tie");
+  assert.equal(A.takesAnalogies({ ...a, verdict: { status: "A", text: "" } }, { for: 0, against: 0 }), true);
 });
 
 test("appeals: a vote that backs nothing stays a bare value", () => {
