@@ -179,6 +179,8 @@ function previewText(kind: string, desc: string | null | undefined, mode: string
 
 // A question's lead-in: «Внимание» as a word, in any letter case.
 const ATTENTION_LEAD = /^внимание(?![а-яё])/i;
+// Looser than isHandoutBody, which decides what the exports print.
+const HANDOUT_LEAD = /^\s*раздат/i;
 
 // skipLead drops what opens a question before the question itself: a handout
 // bracket and a «Внимание, …» sentence (a replacement notice, a blitz
@@ -191,7 +193,7 @@ function skipLead(text: string): string {
     let next = t;
     if (t.startsWith("[")) {
       const end = findMatchingBracket(t, 0);
-      if (end !== -1 && isHandoutBody(t.slice(1, end))) next = t.slice(end + 1).trim();
+      if (end !== -1 && HANDOUT_LEAD.test(t.slice(1, end))) next = t.slice(end + 1).trim();
     } else if (ATTENTION_LEAD.test(t)) {
       // the sentence ends at its first . ! ? or …, or at the end of its line
       const m = /[.!?…](?=\s|$)|\n/.exec(t);

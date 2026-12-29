@@ -496,6 +496,8 @@ test("a question previews past a leading Внимание sentence", () => {
 test("a question previews past a leading handout bracket", () => {
   assert.equal(chgk4s.previewText("question", "? [Раздаточный материал: (img foto.jpg)]\nНа фото Икс."), "На фото Икс.");
   assert.equal(chgk4s.previewText("question", "? [Раздаточный материал:\nстрока один\nстрока два]\nВнимание, замена.\nЭто Икс."), "Это Икс.");
+  assert.equal(chgk4s.previewText("question", "? [\nРаздаточный материал:\na \\_\\_ artist\n]\nБэнкси борется."), "Бэнкси борется.");
+  assert.equal(chgk4s.previewText("question", "? [раздаточный материал: (img foto.jpg) ]\nСлова ОН и ОНА."), "Слова ОН и ОНА.");
 });
 
 test("only the lead is skipped, and a question that is nothing but a lead keeps it", () => {
