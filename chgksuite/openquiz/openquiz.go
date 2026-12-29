@@ -108,8 +108,8 @@ type Options struct {
 
 var (
 	reHandoutShort  = regexp.MustCompile(`[Рр][Аа][Зз][Дд][Аа][Тт]`)
-	reHandoutBlock  = regexp.MustCompile(`(?s)\[[Рр][Аа][Зз][Дд][Аа][Тт](.+?)\]`)
-	reHandoutInline = regexp.MustCompile(`(?s)\[[Рр][Аа][Зз][Дд][Аа][Тт].+?: ?(.+)\]`)
+	reHandoutBlock  = regexp.MustCompile(`(?s)\[\s*[Рр][Аа][Зз][Дд][Аа][Тт](.+?)\]`)
+	reHandoutInline = regexp.MustCompile(`(?s)\[\s*[Рр][Аа][Зз][Дд][Аа][Тт].+?: ?(.+)\]`)
 	reCommaRun      = regexp.MustCompile(`, *`)
 	reBrackets      = regexp.MustCompile(`\[.+\]`)
 )

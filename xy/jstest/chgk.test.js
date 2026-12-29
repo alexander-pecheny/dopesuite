@@ -120,6 +120,8 @@ test("removeSquareBrackets drops host notes but keeps handouts", () => {
     removeSquareBrackets("вопрос [Раздаточный материал: фото] и всё"),
     "вопрос [Раздаточный материал: фото] и всё",
   );
+  for (const h of ["[\nРаздаточный материал:\nфото\n]\nвсё", "[раздаточный материал: фото] всё"]) assert.equal(removeSquareBrackets(h), h);
+  assert.equal(removeSquareBrackets("[раздать до чтения] всё"), "всё");
 });
 
 test("removeSquareBrackets unescapes literal brackets", () => {

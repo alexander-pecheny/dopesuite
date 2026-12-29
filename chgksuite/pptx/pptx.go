@@ -168,7 +168,7 @@ func measurementFont(spec string, cfg *Config) string {
 // buffered until the next one arrives.
 func (e *exporter) run(doc fsource.Doc) error {
 	label := e.labels.Field("handout")
-	e.handoutRe1 = regexp.MustCompile(`(?s)\[` + regexp.QuoteMeta(label) + `.(.+?)\]`)
+	e.handoutRe1 = regexp.MustCompile(`(?s)\[\s*(?i:` + regexp.QuoteMeta(label) + `).(.+?)\]`)
 	e.handoutRe2 = regexp.MustCompile(`^` + regexp.QuoteMeta(label) + `.(.+?)$`)
 	e.templateSlideCount = len(e.pkg.slides)
 
@@ -210,8 +210,8 @@ func (e *exporter) run(doc fsource.Doc) error {
 
 var (
 	reSpaces      = regexp.MustCompile(` +`)
-	reHandoutTail = regexp.MustCompile(`(?s)\[[Рр][Аа][Зз][Дд][Аа][Тт].+?: ?(.+)\]`)
-	reHandoutCut  = regexp.MustCompile(`(?s)\[[Рр][Аа][Зз][Дд][Аа][Тт](.+?)\]`)
+	reHandoutTail = regexp.MustCompile(`(?s)\[\s*[Рр][Аа][Зз][Дд][Аа][Тт].+?: ?(.+)\]`)
+	reHandoutCut  = regexp.MustCompile(`(?s)\[\s*[Рр][Аа][Зз][Дд][Аа][Тт](.+?)\]`)
 	reHandoutWord = regexp.MustCompile(`[Рр][Аа][Зз][Дд][Аа][Тт]`)
 	reSizedImage  = regexp.MustCompile(`(?:^|\s)[wh]=`)
 )

@@ -179,8 +179,6 @@ function previewText(kind: string, desc: string | null | undefined, mode: string
 
 // A question's lead-in: «Внимание» as a word, in any letter case.
 const ATTENTION_LEAD = /^внимание(?![а-яё])/i;
-// Looser than isHandoutBody, which decides what the exports print.
-const HANDOUT_LEAD = /^\s*раздат/i;
 
 // skipLead drops what opens a question before the question itself: a handout
 // bracket and a «Внимание, …» sentence (a replacement notice, a blitz
@@ -193,7 +191,7 @@ function skipLead(text: string): string {
     let next = t;
     if (t.startsWith("[")) {
       const end = findMatchingBracket(t, 0);
-      if (end !== -1 && HANDOUT_LEAD.test(t.slice(1, end))) next = t.slice(end + 1).trim();
+      if (end !== -1 && isHandoutBody(t.slice(1, end))) next = t.slice(end + 1).trim();
     } else if (ATTENTION_LEAD.test(t)) {
       // the sentence ends at its first . ! ? or …, or at the end of its line
       const m = /[.!?…](?=\s|$)|\n/.exec(t);
@@ -314,9 +312,9 @@ export function numberQuestionCards(cards: ReadonlyArray<ChgkCard>): Array<strin
 // those, so they (and accents inside them) are preserved. Used by the "copy
 // for testing" action.
 
-// handout_short regex from chgksuite (regexes_ru.json): a bracket body that
-// begins with "Razdat" (in any letter case) is a handout, not a host note.
-const HANDOUT_SHORT = /^Р[Аа][Зз][Дд][Аа][Тт]/;
+// inline/screen.go's reHandoutShort: a bracket body that begins with "Razdat"
+// is a handout, not a host note, also after a line break or in lowercase.
+const HANDOUT_SHORT = /^(?:Р[Аа][Зз][Дд][Аа][Тт]|\s*[Рр][Аа][Зз][Дд][Аа][Тт][ОоКк])/;
 
 function isEscapedBracket(s: string, i: number): boolean {
   return s[i] === "\\" && i + 1 < s.length && (s[i + 1] === "[" || s[i + 1] === "]");

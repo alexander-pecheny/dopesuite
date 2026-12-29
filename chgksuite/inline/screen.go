@@ -15,8 +15,10 @@ import (
 // marker is a handout — the players see it, so it and everything inside it
 // survive both passes. The same port lives in web/ts/chgk.ts for the browser.
 
-// reHandoutShort is regexes_ru.json's handout_short.
-var reHandoutShort = regexp.MustCompile(`^Р[Аа][Зз][Дд][Аа][Тт]`)
+// reHandoutShort is regexes_ru.json's handout_short, and wider than the Python
+// tool's: the marker may follow a line break or start in lowercase. The letter
+// after the stem keeps a lowercase «раздать …» a note to the host.
+var reHandoutShort = regexp.MustCompile(`^(?:Р[Аа][Зз][Дд][Аа][Тт]|[\s\p{Z}]*(?i:раздат[ок]))`)
 
 // IsHandoutBody reports whether a square-bracket body is a handout marker.
 func IsHandoutBody(body string) bool { return reHandoutShort.MatchString(body) }

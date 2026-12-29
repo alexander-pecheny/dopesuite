@@ -260,7 +260,7 @@ func (f *formatter) label(q *fsource.Question, field string) string {
 // handoutImgRe matches the "[<handout label>: <picture>]" wrapper: in a
 // message that embeds the picture itself, the wrapper says nothing.
 func handoutImgRe(labels i18n.Labels) *regexp.Regexp {
-	return regexp.MustCompile(`\[` + regexp.QuoteMeta(labels.Field("handout")) +
+	return regexp.MustCompile(`\[\s*(?i:` + regexp.QuoteMeta(labels.Field("handout")) + `)` +
 		`:\s*(\x00img:[^\x00]+\x00)\s*\]`)
 }
 

@@ -55,7 +55,7 @@ func Generate(doc fsource.Doc, base, dir string, o GenerateOptions) ([]File, []W
 	if short == nil {
 		return nil, nil, corei18n.User(s.Docs.Handout.LanguageMissing(o.Language))
 	}
-	handoutRe, err := regexp.Compile(`(?s)\[` + short.String() + `.+?:( |\n)(?P<handout_text>.+?)\]`)
+	handoutRe, err := regexp.Compile(`(?s)\[\s*(?i:` + short.String() + `).+?:( |\n)(?P<handout_text>.+?)\]`)
 	if err != nil {
 		return nil, nil, err
 	}
