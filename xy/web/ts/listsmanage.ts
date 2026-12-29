@@ -9,15 +9,13 @@ import S from "./i18nstrings.js";
 import { xyApp, DECIMAL_RADIX } from "./app.js";
 import { xyCrypto } from "./crypto.js";
 import { xySync } from "./sync.js";
-import { xyRank } from "./rank.js";
-import { byRank, dragAfterIn } from "./dragrank.js";
+import { byRank, dragAfterIn, placeBlock, reranks } from "./dragrank.js";
 import { icon, iconed } from "./icons_gen.js";
 import { modal } from "./modal.js";
 import type { Board, BoardPanel } from "./panels.js";
 import type { BoardList } from "./unlock.js";
 
 const { jpost, jpatch, jdelete, el, byId, errMsg } = xyApp;
-const { keyBetween } = xyRank;
 
 export interface Unit { kind: "group" | "list"; id: number; key: string; lists: BoardList[] }
 
@@ -192,9 +190,7 @@ export function createListsManage(board: Board): ListsManage {
     e.preventDefault();
     const dragging = listsManageRows.querySelector(".lm-unit.dragging");
     if (!dragging) return;
-    const after = manageDragAfter(e.clientY);
-    if (after == null) listsManageRows.append(dragging);
-    else listsManageRows.insertBefore(dragging, after);
+    placeBlock(listsManageRows, [dragging], manageDragAfter(e.clientY));
   });
   listsManageRows.addEventListener("drop", (e) => {
     if (manageDragKey == null) return;
@@ -221,18 +217,16 @@ export function createListsManage(board: Board): ListsManage {
   }
 
   // applyUnitOrder rewrites list ranks to match the given unit order (groups stay
-  // contiguous because their member lists are emitted together). Only changed
-  // ranks are patched. Offline-capable (rank patches flow through the sync engine).
+  // contiguous because their member lists are emitted together). Only the
+  // lists that need a new rank are patched. Offline-capable (rank patches flow through the sync engine).
   async function applyUnitOrder(orderedUnits: Unit[]): Promise<void> {
     const msg = byId("listsManageMessage");
-    const flat = orderedUnits.flatMap((u) => u.lists);
-    let r: string | null = null;
-    const patches: Array<[BoardList, string]> = [];
-    for (const l of flat) { r = keyBetween(r, null); if (l.rank !== r) patches.push([l, r]); }
+    const patches = reranks(orderedUnits.flatMap((u) => u.lists));
     if (!patches.length) { renderManage(); return; }
     board.setStatus("saving");
     try {
-      for (const [l, rank] of patches) { l.rank = rank; await board.verbs.patch("patchList", `/api/lists/${l.id}`, { rank }); }
+      for (const [l, rank] of patches) l.rank = rank;
+      for (const [l, rank] of patches) await board.verbs.patch("patchList", `/api/lists/${l.id}`, { rank });
       board.setStatus("saved");
       board.render();
       renderManage();

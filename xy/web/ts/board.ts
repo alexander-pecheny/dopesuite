@@ -47,7 +47,7 @@ import { authorPills } from "./authorpills.js";
 import { create as createAttachments } from "./attachments.js";
 import { boardFonts } from "./boardfonts.js";
 import { createUnlock, listType, tourCommentFirst } from "./unlock.js";
-import { boardOrder, byRank, dragAfterIn, dragAfterInX, rankAfterMove, rankForSlot } from "./dragrank.js";
+import { boardOrder, byRank, dragAfterIn, dragAfterInX, placeBlock, rankAfterMove, rankForSlot } from "./dragrank.js";
 import { createTimeline, eventAuthor } from "./timeline.js";
 import { openPayloads, sealPayload } from "./eventpayload.js";
 import { createCardDetail, nowStamp } from "./carddetail.js";
@@ -1234,7 +1234,7 @@ kanban.addEventListener("dragover", (e) => {
 // Chrome refuses a drop on an element that has accepted neither dragenter nor
 // dragover, which a quick release over the next card would otherwise hit.
 kanban.addEventListener("dragenter", (e) => {
-  if (isCardDrag(e) && cardsUnder(e.clientX)) e.preventDefault();
+  if (listDragId != null || (isCardDrag(e) && cardsUnder(e.clientX))) e.preventDefault();
 });
 kanban.addEventListener("dragleave", (e) => {
   if (!kanban.contains(e.relatedTarget as Node | null)) markDrop(null);
@@ -1302,8 +1302,7 @@ kanban.addEventListener("dragover", (e) => {
   if (!block.length) return;
   const others = [...kanban.querySelectorAll(".klist[data-list-id]:not(.dragging)")];
   const after = snapToUnitStart(dragAfterInX(others, e.clientX));
-  const anchor = after || kanban.querySelector(".klist-add");
-  for (const n of block) kanban.insertBefore(n, anchor);
+  placeBlock(kanban, block, after || kanban.querySelector(".klist-add"));
 });
 
 kanban.addEventListener("drop", (e) => {

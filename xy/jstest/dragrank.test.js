@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { xyDragRank } from "../web/assets/static/dist/dragrank.js";
 import { xyRank } from "../web/assets/static/dist/rank.js";
 
-const { byRank, boardOrder, dragAfterIndex, dragAfterIndexX, dragAfterIn, dragAfterInX, rankAfterMove, rankForSlot } = xyDragRank;
+const { byRank, boardOrder, dragAfterIndex, dragAfterIndexX, dragAfterIn, dragAfterInX, rankAfterMove, rankForSlot, placeBlock, reranks } = xyDragRank;
 const { keyBetween } = xyRank;
 
 // ---- byRank ----
@@ -181,4 +181,58 @@ test("boardOrder reads down the board: lists by rank, cards by rank within", () 
   const lists = [{ id: 1, rank: "b" }, { id: 2, rank: "a" }];
   const cards = [{ id: 10, listId: 1, rank: "b" }, { id: 11, listId: 1, rank: "a" }, { id: 20, listId: 2, rank: "z" }];
   assert.deepEqual(boardOrder(lists, cards).map((c) => c.id), [20, 11, 10]);
+});
+
+// ---- reranks ----
+
+const RANKED = ["a0", "a1", "a2", "a3", "a4", "a5"].map((rank, id) => ({ id, rank }));
+const ordered = (...ids) => ids.map((id) => ({ ...RANKED[id] }));
+const applied = (order) => {
+  const changed = reranks(order);
+  for (const [x, rank] of changed) x.rank = rank;
+  assert.deepEqual([...order].sort(byRank).map((x) => x.id), order.map((x) => x.id));
+  assert.equal(new Set(order.map((x) => x.rank)).size, order.length);
+  return changed.map(([x]) => x.id);
+};
+
+test("reranks: only the moved list gets a new rank, whichever way it went", () => {
+  assert.deepEqual(applied(ordered(0, 1, 2, 3, 4, 5)), []);
+  assert.deepEqual(applied(ordered(5, 0, 1, 2, 3, 4)), [5]);
+  assert.deepEqual(applied(ordered(1, 2, 3, 4, 5, 0)), [0]);
+  assert.deepEqual(applied(ordered(0, 2, 3, 1, 4, 5)), [1]);
+});
+
+test("reranks: a group moves as a block", () => {
+  assert.deepEqual(applied(ordered(0, 4, 5, 1, 2, 3)), [4, 5]);
+});
+
+test("reranks: equal ranks are told apart", () => {
+  applied([{ id: 0, rank: "a0" }, { id: 1, rank: "a0" }, { id: 2, rank: "a0" }, { id: 3, rank: "a1" }]);
+});
+
+test("reranks: any order comes out right", () => {
+  applied(ordered(5, 4, 3, 2, 1, 0));
+  applied(ordered(3, 0, 5, 1, 4, 2));
+});
+
+// ---- placeBlock ----
+
+test("placeBlock touches the page only when the block has to move", () => {
+  const parent = { kids: [], moves: 0, insertBefore(n, anchor) {
+    this.moves++;
+    this.kids = this.kids.filter((k) => k !== n);
+    this.kids.splice(anchor ? this.kids.indexOf(anchor) : this.kids.length, 0, n);
+  } };
+  const node = (name) => ({ name, parentElement: parent, get nextElementSibling() { return parent.kids[parent.kids.indexOf(this) + 1] ?? null; } });
+  const [a, b, c, d] = ["a", "b", "c", "d"].map(node);
+  parent.kids = [a, b, c, d];
+  placeBlock(parent, [b, c], d);
+  assert.equal(parent.moves, 0);
+  placeBlock(parent, [b, c], a);
+  assert.equal(parent.kids.map((n) => n.name).join(""), "bcad");
+  placeBlock(parent, [b, c], null);
+  assert.equal(parent.kids.map((n) => n.name).join(""), "adbc");
+  const { moves } = parent;
+  placeBlock(parent, [b, c], null);
+  assert.equal(parent.moves, moves);
 });
