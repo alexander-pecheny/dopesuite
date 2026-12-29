@@ -504,6 +504,8 @@
    smaller, down to --klist-title-min, then cuts its middle. Its line keeps
    the height of the largest size, so every head is one height and the first
    cards line up across the board. */
+/* The browser skips the lists that are off screen, which is most of a big board. */
+.klist:not(.klist-add) { content-visibility: auto; contain-intrinsic-height: auto 100vh; }
 .klist {
   --klist-title-max: var(--text-md);
   --klist-title-min: var(--text-xs);

@@ -635,13 +635,6 @@ function columnInputs(): (list: BoardList, numbers?: Array<string | null>) => un
   ];
 }
 
-// redraw is a render that trusts no column on the page: a drag that came to
-// nothing has moved cards and columns without the state knowing.
-function redraw(): void {
-  columns.forget();
-  render();
-}
-
 function render(): void {
   kanban.hidden = false;
   scheduleReindex();
@@ -655,11 +648,7 @@ function render(): void {
   // The list "⋯" menu floats on <body>: a rebuild would strand it next to a
   // stale anchor, so close it with the DOM it was opened for.
   if (openListMenu) openListMenu.close();
-  // A redrawn column starts at its top and a moved one loses its scroll, so the
-  // board's scroll and each list's are put back once the DOM is in place.
   const scrollLeft = kanban.scrollLeft;
-  const listScroll = new Map<string | undefined, number>();
-  for (const b of kanban.querySelectorAll<HTMLElement>(".kcards")) listScroll.set(b.dataset.listId, b.scrollTop);
   const inputs = columnInputs();
   const placed: HTMLElement[] = [];
   const place = (list: BoardList, numbers?: Array<string | null>): void => {
@@ -686,6 +675,11 @@ function render(): void {
       i++;
     }
   }
+  // A redrawn column starts at its top and a moved one loses its scroll. Only
+  // those are read: asking an off-screen list for its scroll lays it out.
+  const cardsOn = new Map([...kanban.children].map((c) => [(c as HTMLElement).dataset.listId, c.querySelector(".kcards")]));
+  const scrolls = placed.filter((col, i) => kanban.children[i] !== col)
+    .map((col) => [col.querySelector(".kcards"), cardsOn.get(col.dataset.listId)?.scrollTop ?? 0] as const);
   placeChildren(kanban, [...placed, renderAddList()]);
   centreInk(kanban, '.kcard-chip:not([style*="--ink-dx"])');
   // The workspace width caps the board only while the lists fit inside it, and
@@ -701,10 +695,7 @@ function render(): void {
   // deleted under it, and the bar has to stop naming it.
   labelFilter.renderBar();
   kanban.scrollLeft = scrollLeft;
-  for (const b of kanban.querySelectorAll<HTMLElement>(".kcards")) {
-    const top = listScroll.get(b.dataset.listId);
-    if (top != null && b.scrollTop !== top) b.scrollTop = top;
-  }
+  for (const [cards, top] of scrolls) if (cards && top) cards.scrollTop = top;
 }
 
 // A list title is one full-width line. fitListTitles sets one that does not
@@ -840,7 +831,7 @@ function renderList(list: BoardList, precomputedNumbers?: Array<string | null>):
     listDragId = null;
     // Aborted gesture: `dragover` may have relocated the block without a commit
     // to back it — re-render from state so the DOM matches the source of truth.
-    if (!listDragCommitted) redraw();
+    if (!listDragCommitted) render();
   });
 
   // card drop target
@@ -853,9 +844,16 @@ function renderList(list: BoardList, precomputedNumbers?: Array<string | null>):
     if (labelFilter.active()) { body.classList.toggle("kcards-drop", draggedCardListId() !== list.id); return; }
     const after = dragAfter(body, e.clientY);
     const dragging = document.querySelector(".kcard.dragging");
-    if (!dragging) return;
-    if (after == null) body.append(dragging);
-    else body.insertBefore(dragging, after);
+    if (!dragging || (dragging.parentElement === body && dragging.nextElementSibling === after)) return;
+    // Both columns now differ from the state, so neither may outlive the drag.
+    columns.forget(draggedCardListId() ?? undefined);
+    columns.forget(list.id);
+    body.insertBefore(dragging, after);
+  });
+  // Chrome refuses a drop on an element that has accepted neither dragenter nor
+  // dragover, which a quick release over the next card would otherwise hit.
+  body.addEventListener("dragenter", (e) => {
+    if (e.dataTransfer?.types.includes("text/xy-card")) e.preventDefault();
   });
   // dragleave also fires moving between the column's own children, and stripping
   // the outline there makes it flicker for the length of the drag.
@@ -1210,7 +1208,7 @@ function renderCard(card: BoardCard, number?: string | null): HTMLElement {
   // uncommitted node reads as a duplicate. See the duplication bug investigation.
   node.addEventListener("dragend", () => {
     node.classList.remove("dragging");
-    if (!cardDragCommitted) redraw();
+    if (!cardDragCommitted) render();
   });
   return node;
 }
@@ -1558,7 +1556,7 @@ async function commitCardTo(cardId: number, targetListId: number, rank: string):
     await patch("patchCard", `/api/cards/${cardId}`, { list_id: targetListId, rank });
     setStatus("saved");
     render();
-  } catch (err) { setStatus("error"); columns.forget(); void unlock.load(); }
+  } catch (err) { setStatus("error"); void unlock.load(); }
 }
 
 // ---- copy a question to the clipboard for a test session ----
