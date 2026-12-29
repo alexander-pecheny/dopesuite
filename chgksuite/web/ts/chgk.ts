@@ -173,8 +173,8 @@ function answerText(desc: string | null | undefined): string {
 function previewText(kind: string, desc: string | null | undefined, mode: string | null | undefined): string {
   let text = dropHidden(titleSource(kind, desc, mode));
   if (kind !== KIND.question) text = unwrapLinks(text);
-  if (kind !== KIND.question || (mode === "answer" && answerText(desc) !== "")) return text;
-  return skipLead(text);
+  else if (mode !== "answer" || answerText(desc) === "") text = skipLead(text);
+  return text.replace(/\\([_~[\]])/g, "$1");
 }
 
 // A question's lead-in: «Внимание» as a word, in any letter case.

@@ -23,7 +23,10 @@ interface PopupDeps {
   onClose?(): void;
 }
 
-export function place(node: HTMLElement, anchor: HTMLElement, align: "start" | "end" = "end"): void {
+// What a popup is placed against: a node, or the point of a right click.
+export type Anchor = Pick<Element, "getBoundingClientRect">;
+
+export function place(node: HTMLElement, anchor: Anchor, align: "start" | "end" = "end"): void {
   const r = anchor.getBoundingClientRect();
   const pad = VIEWPORT_MARGIN;
   const want = align === "start" ? r.left : r.right - node.offsetWidth;
@@ -34,7 +37,7 @@ export function place(node: HTMLElement, anchor: HTMLElement, align: "start" | "
   node.style.top = top + "px";
 }
 
-export function anchorPopup(node: HTMLElement, anchor: HTMLElement, deps: PopupDeps = {}): AnchoredPopup {
+export function anchorPopup(node: HTMLElement, anchor: Anchor, deps: PopupDeps = {}): AnchoredPopup {
   document.body.append(node);
   place(node, anchor, deps.align);
 

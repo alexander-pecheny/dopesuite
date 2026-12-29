@@ -834,49 +834,6 @@ function renderList(list: BoardList, precomputedNumbers?: Array<string | null>):
     if (!listDragCommitted) render();
   });
 
-  // card drop target
-  body.addEventListener("dragover", (e) => {
-    if (!e.dataTransfer?.types.includes("text/xy-card")) return;
-    e.preventDefault();
-    // Under a filter the cards between two visible ones are hidden, so an
-    // insertion point among them means nothing — the column only says «drop
-    // here» and the drop appends to the list's true end.
-    if (labelFilter.active()) { body.classList.toggle("kcards-drop", draggedCardListId() !== list.id); return; }
-    const after = dragAfter(body, e.clientY);
-    const dragging = document.querySelector(".kcard.dragging");
-    if (!dragging || (dragging.parentElement === body && dragging.nextElementSibling === after)) return;
-    // Both columns now differ from the state, so neither may outlive the drag.
-    columns.forget(draggedCardListId() ?? undefined);
-    columns.forget(list.id);
-    body.insertBefore(dragging, after);
-  });
-  // Chrome refuses a drop on an element that has accepted neither dragenter nor
-  // dragover, which a quick release over the next card would otherwise hit.
-  body.addEventListener("dragenter", (e) => {
-    if (e.dataTransfer?.types.includes("text/xy-card")) e.preventDefault();
-  });
-  // dragleave also fires moving between the column's own children, and stripping
-  // the outline there makes it flicker for the length of the drag.
-  body.addEventListener("dragleave", (e) => {
-    if (!body.contains(e.relatedTarget as Node | null)) body.classList.remove("kcards-drop");
-  });
-  body.addEventListener("drop", (e) => {
-    if (!e.dataTransfer?.types.includes("text/xy-card")) return;
-    e.preventDefault();
-    body.classList.remove("kcards-drop");
-    if (cardDragCommitted) return; // ignore a stray second drop from the same gesture
-    const cardId = Number(e.dataTransfer.getData("text/xy-card"));
-    if (labelFilter.active()) {
-      // Reorder is off; only a move to ANOTHER list means anything.
-      const card = state.cards.find((c) => c.id === cardId);
-      if (!card || card.listId === list.id) return;
-      cardDragCommitted = true;
-      void commitCardAppend(cardId, list.id);
-      return;
-    }
-    cardDragCommitted = true;
-    void commitCardMove(cardId, list.id, body);
-  });
   return col;
 }
 
@@ -1240,6 +1197,68 @@ function dragAfter(container: HTMLElement, y: number): Element | null {
   return dragAfterIn([...container.querySelectorAll(".kcard:not(.dragging)")], y);
 }
 
+// ---- card drop ----
+// A card lands in the list whose column of the board the pointer is in, below
+// the list too: an empty list is only its head tall.
+const isCardDrag = (e: DragEvent): boolean => !!e.dataTransfer?.types.includes("text/xy-card");
+
+// The strip between two lists belongs to the left one.
+function cardsUnder(x: number): HTMLElement | null {
+  const col = [...kanban.querySelectorAll<HTMLElement>(".klist[data-list-id]")]
+    .find((c) => x < (c.nextElementSibling?.getBoundingClientRect().left ?? Infinity));
+  return col?.querySelector<HTMLElement>(".kcards") ?? null;
+}
+
+function markDrop(body: HTMLElement | null): void {
+  for (const n of kanban.querySelectorAll(".kcards-drop")) if (n !== body) n.classList.remove("kcards-drop");
+  body?.classList.add("kcards-drop");
+}
+
+kanban.addEventListener("dragover", (e) => {
+  const body = isCardDrag(e) ? cardsUnder(e.clientX) : null;
+  if (!body) return;
+  e.preventDefault();
+  const listId = Number(body.dataset.listId);
+  // Under a filter the cards between two visible ones are hidden, so an
+  // insertion point among them means nothing — the column only says «drop
+  // here» and the drop appends to the list's true end.
+  if (labelFilter.active()) { markDrop(draggedCardListId() === listId ? null : body); return; }
+  const after = dragAfter(body, e.clientY);
+  const dragging = document.querySelector(".kcard.dragging");
+  if (!dragging || (dragging.parentElement === body && dragging.nextElementSibling === after)) return;
+  // Both columns now differ from the state, so neither may outlive the drag.
+  columns.forget(draggedCardListId() ?? undefined);
+  columns.forget(listId);
+  body.insertBefore(dragging, after);
+});
+// Chrome refuses a drop on an element that has accepted neither dragenter nor
+// dragover, which a quick release over the next card would otherwise hit.
+kanban.addEventListener("dragenter", (e) => {
+  if (isCardDrag(e) && cardsUnder(e.clientX)) e.preventDefault();
+});
+kanban.addEventListener("dragleave", (e) => {
+  if (!kanban.contains(e.relatedTarget as Node | null)) markDrop(null);
+});
+kanban.addEventListener("drop", (e) => {
+  const body = isCardDrag(e) ? cardsUnder(e.clientX) : null;
+  if (!body) return;
+  e.preventDefault();
+  markDrop(null);
+  if (cardDragCommitted) return; // ignore a stray second drop from the same gesture
+  const cardId = Number(e.dataTransfer?.getData("text/xy-card"));
+  const listId = Number(body.dataset.listId);
+  if (labelFilter.active()) {
+    // Reorder is off; only a move to ANOTHER list means anything.
+    const card = state.cards.find((c) => c.id === cardId);
+    if (!card || card.listId === listId) return;
+    cardDragCommitted = true;
+    void commitCardAppend(cardId, listId);
+    return;
+  }
+  cardDragCommitted = true;
+  void commitCardMove(cardId, listId, body);
+});
+
 // ---- board-level list reorder (drag a column) ----
 // Orderable units are standalone lists and whole groups, same as the
 // lists-management modal: the dragged block is every column of the
@@ -1348,9 +1367,9 @@ function renderAddList(): HTMLElement {
 // absolutely-positioned menu inside the kanban scroll container got CLIPPED at
 // the work area's edge whenever it was wider than the space beside its list.
 // Closes on outside click / Escape / scroll / item choice.
-// Reused by the per-list "⋯" menu.
+// Reused by the per-list "⋯" menu. `at` puts it at a point instead (a right click).
 let openListMenu: { anchor: HTMLElement; close: () => void } | null = null; // { anchor, close } of the one open menu
-function popupMenu(anchor: HTMLElement, items: MenuItem[]): void {
+function popupMenu(anchor: HTMLElement, items: MenuItem[], at?: DOMRect): void {
   if (openListMenu) {
     const sameAnchor = openListMenu.anchor === anchor;
     openListMenu.close();
@@ -1385,9 +1404,28 @@ function popupMenu(anchor: HTMLElement, items: MenuItem[]): void {
       onclick: () => { close(); it.onClick(); },
     }, it.icon ? [leadIcon(it.icon)] : [], it.label));
   }
-  const { close } = anchorPopup(menu, anchor, { anchor, onClose: () => { openListMenu = null; } });
+  const onClose = (): void => { openListMenu = null; };
+  const { close } = at
+    ? anchorPopup(menu, { getBoundingClientRect: () => at }, { align: "start", onClose })
+    : anchorPopup(menu, anchor, { anchor, onClose });
   openListMenu = { anchor, close };
 }
+
+// ---- card menu (right click) ----
+// A long press on a touch screen starts a drag, so it opens no menu there, and
+// in mass mode the actions belong to the ticked cards.
+kanban.addEventListener("contextmenu", (e) => {
+  const node = (e.target as Element).closest<HTMLElement>(".kcard");
+  if (!node || mass.mode || (e as PointerEvent).pointerType === "touch") return;
+  e.preventDefault();
+  const id = Number(node.dataset.cardId);
+  popupMenu(node, [
+    { icon: icon("link"), label: S.board.card.copyLink(), onClick: () => { void cardDetail.copyCardLink(id).catch((err) => alert(S.card.copy.failed(errMsg(err)))); } },
+    { icon: icon("copy"), label: S.card.move.cloneLabel(), onClick: () => { void cardDetail.cloneCard(id); } },
+    { icon: icon("arrow-left-right"), label: S.card.move.openLabel(), onClick: () => { void cardDetail.openMoveDialog(id); } },
+    { icon: icon("trash-2"), label: S.board.card.delete(), divider: true, onClick: () => { void cardDetail.deleteCard(id); } },
+  ], new DOMRect(e.clientX, e.clientY));
+});
 
 // ---- list preview (docx-style HTML render, entirely client-side) ----
 // Renders a whole list the way chgksuite's docx export would — questions with

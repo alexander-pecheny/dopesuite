@@ -280,6 +280,7 @@ export const RU: Strings = {
       compress: () => " сжать (WebP)",
       copy4sLabel: () => "Скопировать",
       copy4sTitle: () => "Скопировать текст в формате 4s",
+      copyLink: () => "Скопировать ссылку",
       copyTitle: () => "Скопировать вопрос или раздатку",
       createImage: () => "Создать картинку",
       delete: () => "Удалить карточку",

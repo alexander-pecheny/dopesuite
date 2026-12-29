@@ -279,6 +279,7 @@ export type Strings = {
       compress: () => string;
       copy4sLabel: () => string;
       copy4sTitle: () => string;
+      copyLink: () => string;
       copyTitle: () => string;
       createImage: () => string;
       delete: () => string;

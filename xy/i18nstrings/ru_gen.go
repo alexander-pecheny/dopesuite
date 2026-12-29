@@ -342,6 +342,7 @@ var RU = Strings{
 			Compress:            func() string { return " сжать (WebP)" },
 			Copy4sLabel:         func() string { return "Скопировать" },
 			Copy4sTitle:         func() string { return "Скопировать текст в формате 4s" },
+			CopyLink:            func() string { return "Скопировать ссылку" },
 			CopyTitle:           func() string { return "Скопировать вопрос или раздатку" },
 			CreateImage:         func() string { return "Создать картинку" },
 			Delete:              func() string { return "Удалить карточку" },

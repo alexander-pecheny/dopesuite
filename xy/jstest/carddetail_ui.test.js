@@ -246,3 +246,16 @@ test("a blank card with only the default author filled in has nothing to save", 
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(p.node("dirtyOverlay").hidden, true, "closing it asks nothing");
 });
+
+test("deleting a card from the board leaves the open one alone", async () => {
+  const { cd, card, state } = setup();
+  state.cards.push({ ...card, id: 6, rank: "b" });
+  const before = globalThis.confirm;
+  globalThis.confirm = () => true;
+  try {
+    await cd.openCard(card);
+    await cd.deleteCard(6);
+    assert.deepEqual(state.cards.map((c) => c.id), [5]);
+    assert.equal(cd.openCardId(), 5);
+  } finally { globalThis.confirm = before; }
+});

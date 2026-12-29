@@ -300,6 +300,11 @@ export interface CardDetail {
   // The clipboard write, with its insecure-context fallback — the playings panel
   // copies invite and tester lines through the same path.
   copyPlain(text: string): Promise<void>;
+  // What can be done to a card as a whole, open or not.
+  copyCardLink(cardId: number): Promise<void>;
+  openMoveDialog(cardId: number): Promise<void>;
+  cloneCard(cardId: number): Promise<void>;
+  deleteCard(cardId: number): Promise<void>;
 }
 
 interface FieldReader<T> { node: HTMLElement; read(): T }
@@ -1671,6 +1676,7 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
   // position. ----
 
   let moveCtx: MoveCtx | null = null;
+  let movingCardId: number | null = null;
   // A transfer under way. A cross-board move takes seconds, and every click
   // during them used to start another copy.
   let moving = false;
@@ -1684,7 +1690,9 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     (ui.clone as HTMLButtonElement).disabled = on;
   }
 
-  async function openMoveDialog(): Promise<void> {
+  async function openMoveDialog(cardId: number): Promise<void> {
+    movingCardId = cardId;
+    ui.move.message.textContent = "";
     moveModal ??= modal("cardMove");
     moveModal.open();
     await populateMoveBoards();
@@ -1722,14 +1730,14 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     posSel.replaceChildren();
     if (!moveCtx) return;
     const listId = Number(moveListSel.value);
-    const cards = (moveCtx.cardsByList.get(listId) || []).filter((c) => !(moveCtx && moveCtx.boardId === boardId && c.id === openCardId));
+    const cards = (moveCtx.cardsByList.get(listId) || []).filter((c) => !(moveCtx && moveCtx.boardId === boardId && c.id === movingCardId));
     posSel.append(el("option", { value: "end", text: S.card.move.toEnd() }));
     for (let i = 1; i <= cards.length; i++) posSel.append(el("option", { value: String(i), text: S.card.move.position(String(i)) }));
     posSel.value = "end";
   }
 
   async function doMove(): Promise<void> {
-    const card = state().cards.find((c) => c.id === openCardId);
+    const card = state().cards.find((c) => c.id === movingCardId);
     if (moving || !card || !moveCtx) return;
     const targetListId = Number(moveListSel.value);
     if (!targetListId) return;
@@ -1745,37 +1753,40 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
       await transfer.transferCard(card, targetListId, moveCtx, true, rank, (line) => { msg.textContent = line; });
       msg.textContent = S.card.move.moved();
       moveModal?.close();
-      if (!sameBoard) dismissCard();
+      if (!sameBoard && openCardId === card.id) dismissCard();
       deps.render();
     } catch (err) { msg.textContent = errMsg(err); }
     finally { setMoving(false); }
   }
 
-  // cloneCard puts a copy of the open card right after it in its list, with its
+  // cloneCard puts a copy of a card right after it in its list, with its
   // labels, tests, comments and attachments.
-  async function cloneCard(): Promise<void> {
-    const card = state().cards.find((c) => c.id === openCardId);
+  async function cloneCard(cardId: number): Promise<void> {
+    const card = state().cards.find((c) => c.id === cardId);
     if (moving || !card) return;
+    const isOpen = openCardId === cardId;
     const msg = cardMessageEl;
-    if (!xySync.requireOnline(S.card.move.cloneOffline(), msg)) return;
+    if (!xySync.requireOnline(S.card.move.cloneOffline(), isOpen ? msg : null)) return;
     const after = deps.cardsOf(card.listId).find((c) => c.rank > card.rank);
     let rank: string;
     try { rank = keyBetween(card.rank, after ? after.rank : null); } catch { rank = keyBetween(card.rank, null); }
     setMoving(true);
+    setStatus("saving");
     try {
       const ctx = await transfer.loadMoveBoard(boardId);
       await transfer.transferCard(card, card.listId, ctx, false, rank, (line) => { msg.textContent = line; });
       msg.textContent = S.card.move.cloned();
+      setStatus("saved");
       deps.render();
-    } catch (err) { msg.textContent = errMsg(err); }
+    } catch (err) { reportFailure(isOpen, err); }
     finally { setMoving(false); }
   }
 
   moveBoardSel.addEventListener("change", () => { void onMoveBoardChange(); });
   moveListSel.addEventListener("change", onMoveListChange);
   ui.move.btn.addEventListener("click", () => { void doMove(); });
-  ui.move.open.addEventListener("click", () => { void openMoveDialog(); });
-  ui.clone.addEventListener("click", () => { void cloneCard(); });
+  ui.move.open.addEventListener("click", () => { if (openCardId != null) void openMoveDialog(openCardId); });
+  ui.clone.addEventListener("click", () => { if (openCardId != null) void cloneCard(openCardId); });
 
   // newCardText is what an untouched new card holds once it is of this kind.
   function newCardText(kind: string, listId: number): string {
@@ -2170,18 +2181,29 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     cardAliasEl.blur(); // saves via blur, and drops the on-screen keyboard
   });
 
-  ui.del.addEventListener("click", async () => {
-    const card = state().cards.find((c) => c.id === openCardId);
+  // A card that is not open has no message line of its own on screen.
+  function reportFailure(isOpen: boolean, err: unknown): void {
+    setStatus("error");
+    if (isOpen) cardMessageEl.textContent = errMsg(err);
+    else alert(errMsg(err));
+  }
+
+  async function deleteCard(cardId: number): Promise<void> {
+    const card = state().cards.find((c) => c.id === cardId);
     if (!card || !confirm(S.card.delete.confirm())) return;
+    const isOpen = openCardId === cardId;
+    setStatus("saving");
     try {
       await verbs.del("deleteCard", `/api/cards/${card.id}`);
       const st = state();
       st.cards = st.cards.filter((c) => c.id !== card.id);
       deps.forgetCardLabels([card]);
-      dismissCard();
+      if (isOpen) dismissCard();
+      setStatus("saved");
       deps.render();
-    } catch (err) { cardMessageEl.textContent = errMsg(err); }
-  });
+    } catch (err) { reportFailure(isOpen, err); }
+  }
+  ui.del.addEventListener("click", () => { if (openCardId != null) void deleteCard(openCardId); });
 
   return {
     addCard,
@@ -2190,6 +2212,10 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     openCardId: () => openCardId,
     followRealId,
     copyPlain: copyText,
+    copyCardLink: (cardId) => copyText(cardUrl(cardId)),
+    openMoveDialog,
+    cloneCard,
+    deleteCard,
     maybeOpenDeepLink,
     highlightComment,
     copyCommentLink,

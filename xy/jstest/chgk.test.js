@@ -461,6 +461,12 @@ test("answerText returns the '! ' block, or '' when there is none", () => {
   assert.equal(chgk4s.answerText("? Кто?"), "");
 });
 
+test("previewText shows escaped characters without their slashes", () => {
+  assert.equal(chgk4s.previewText("question", "? You are a \\_\\_\\_ artist \\[sic\\]"), "You are a ___ artist [sic]");
+  assert.equal(chgk4s.previewText("question", "? Кто?\n! a\\_b\\~c", "answer"), "a_b~c");
+  assert.equal(chgk4s.previewText("meta", "# a\\_b"), "a_b");
+});
+
 test("previewText in answer mode previews a question by its answer", () => {
   const desc = "? Длинный текст вопроса\n! Пушкин";
   assert.equal(chgk4s.previewText("question", desc, "answer"), "Пушкин");
