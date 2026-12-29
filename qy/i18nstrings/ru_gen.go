@@ -439,7 +439,7 @@ var RU = Strings{
 			Portion:      func(n string) string { return fmt.Sprintf("Порция %s:", n) },
 			Progress:     func() string { return "Кто проголосовал" },
 			ProgressLead: func() string {
-				return "Сколько вопросов каждый член жюри отметил в открытых порциях. Прочерк значит, что в порции нет ни одной отметки, а ноль — что член жюри дочитал порцию и ему ничего не понравилось."
+				return "Сколько вопросов каждый член жюри отметил в открытых порциях. Прочерк значит, что в порции нет ни одной отметки, а ноль — что член жюри дочитал порцию и ему ничего не понравилось. Звёздочка в последнем столбце значит, что член жюри выбрал любимый вопрос."
 			},
 			Question: func(qy string, answer string) string { return fmt.Sprintf("%s (%s)", qy, answer) },
 			Score:    func(question string, score string) string { return fmt.Sprintf("%s: %s", question, score) },

@@ -185,12 +185,14 @@ func likesRows(c contest.Contest, jurors []jurorVotes) []ui.Item {
 }
 
 // progressRows are how many questions each juror liked in each open portion,
-// or that they read it and liked nothing, so the admins see whom to remind.
+// or that they read it and liked nothing, and whether they picked a
+// favourite, so the admins see whom to remind.
 func progressRows(c contest.Contest, jurors []jurorVotes, open int) []ui.Item {
 	head := []string{str.Admin.Votes.Juror()}
 	for k := 1; k <= open; k++ {
 		head = append(head, strconv.Itoa(k))
 	}
+	head = append(head, str.Admin.Votes.Favourite())
 	rows := []ui.Item{ui.Scroll(), ui.Compact(), headRow(head...)}
 	for _, j := range jurors {
 		liked := make([]int, open+1)
@@ -210,6 +212,11 @@ func progressRows(c contest.Contest, jurors []jurorVotes, open int) []ui.Item {
 			}
 			cells = append(cells, ui.Cell(text(mark)))
 		}
+		fav := str.Admin.Votes.NotVoted()
+		if j.favourite.ID != 0 {
+			fav = favouriteStar
+		}
+		cells = append(cells, ui.Cell(text(fav)))
 		rows = append(rows, ui.Trow(cells...))
 	}
 	return rows

@@ -111,6 +111,8 @@ func TestTheVotesPageShowsWhoVotedInEachPortion(t *testing.T) {
 	w.post(w.admin, "/admin/contest/2026/jurors", url.Values{"name": {"Молчун"}, "telegram": {"ex2"}, "kind": {"expert"}}, http.StatusSeeOther)
 	ex1 := w.user("ex1")
 	w.post(ex1, "/2026/vote", url.Values{"portion": {"1"}, "like": {w.idOf("альфа"), w.idOf("бета"), w.idOf("гамма")}}, http.StatusSeeOther)
+	first, second := strconv.Itoa(w.count(`select id from questions where qy = 1`)), strconv.Itoa(w.count(`select id from questions where qy = 2`))
+	w.post(ex1, "/2026/vote", url.Values{"portion": {"liked"}, "like": {first, second}, "favourite": {first}}, http.StatusSeeOther)
 	page := w.get(w.admin, "/admin/contest/2026/votes", http.StatusOK)
 	table, _, _ := strings.Cut(page[strings.Index(page, "Кто проголосовал"):], "</table>")
 	_, ex1Row, _ := strings.Cut(table, "Ася")
@@ -120,8 +122,11 @@ func TestTheVotesPageShowsWhoVotedInEachPortion(t *testing.T) {
 	if !strings.Contains(ex1Row, ">2</td>") || !strings.Contains(ex1Row, ">—</td>") {
 		t.Errorf("ex1 liked two in the first portion and none in the second: %s", ex1Row)
 	}
-	if strings.Count(ex2Row, ">—</td>") != 2 {
-		t.Errorf("ex2 has not voted anywhere: %s", ex2Row)
+	if strings.Count(ex2Row, ">—</td>") != 3 {
+		t.Errorf("ex2 has not voted anywhere nor picked a favourite: %s", ex2Row)
+	}
+	if !strings.Contains(ex1Row, ">★</td>") || strings.Contains(ex2Row, "★") {
+		t.Errorf("only ex1 picked a favourite: %s | %s", ex1Row, ex2Row)
 	}
 }
 
