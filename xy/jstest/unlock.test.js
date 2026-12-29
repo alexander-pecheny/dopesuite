@@ -56,7 +56,7 @@ function makeDeps(opts = {}) {
     },
     sync: {
       start() { calls.started++; },
-      onStatus(cb) { calls.onStatusCb = cb; cb({ online: true, pending: 0, syncing: false, deadletters: [] }); },
+      onStatus(cb) { calls.onStatusCb = cb; cb({ online: true, pending: 0, syncing: false, blocked: null, rejected: {} }); },
       onBoardSynced(cb) { calls.boardSyncedCb = cb; },
       isOnline: () => opts.online !== false,
       pendingCountForBoard: async () => opts.pending || 0,
@@ -260,7 +260,7 @@ test("boot forwards sync status to the badge seam", async () => {
   const u = createUnlock(deps);
   await u.boot();
   assert.equal(calls.syncStatus.length, 1);
-  calls.onStatusCb({ online: false, pending: 3, syncing: false, deadletters: [] });
+  calls.onStatusCb({ online: false, pending: 3, syncing: false, blocked: null, rejected: {} });
   assert.equal(calls.syncStatus.length, 2);
   assert.equal(calls.syncStatus[1].pending, 3);
 });

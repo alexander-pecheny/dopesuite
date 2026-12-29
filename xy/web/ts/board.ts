@@ -19,6 +19,7 @@ import { createLabelsEditor, sortLabels } from "./labelsedit.js";
 import { createTesterList } from "./testerlist.js";
 import { createBundleExportPanel } from "./bundleexport.js";
 import { createBundleImport } from "./bundleimportpanel.js";
+import { createUnsentPanel } from "./unsent.js";
 import { createCopyBoardPanel } from "./copyboard.js";
 import { createFontsPanel } from "./fontspanel.js";
 import { createAuthorCountPanel } from "./authorcount.js";
@@ -147,7 +148,7 @@ let cardDragCommitted = false;
 let listDragId: number | null = null;
 let listDragCommitted = false;
 
-const badge = xyApp.syncBadge(statusNode);
+const badge = xyApp.syncBadge(statusNode, boardId);
 const setStatus = badge.set;
 
 // ---- boot + unlock ----
@@ -273,6 +274,7 @@ async function deleteBoard(name: string): Promise<void> {
   } else if (!confirm(`${warn} ${S.board.delete.continueQ()}`)) return;
   try {
     await jdelete(`/api/boards/${boardId}`);
+    await xySync.forgetBoard(boardId);
     await forgetLocal();
     location.href = "/";
   } catch (err) { alert(S.board.delete.failed(errMsg(err))); }
@@ -284,6 +286,7 @@ async function leaveBoard(name: string): Promise<void> {
   if (!confirm(S.board.leave.confirm(what))) return;
   try {
     await jdelete(`/api/boards/${boardId}/membership`);
+    await xySync.forgetBoard(boardId);
     await forgetLocal();
     location.href = "/";
   } catch (err) { alert(S.board.leave.failed(errMsg(err))); }
@@ -1926,6 +1929,8 @@ const listsManage = createListsManage(board);
 const mass = createMassPanel(board, { kanban, transfer, forgetCardLabels, paintLabels, refreshMenu: refreshBoardMenu });
 const labelFilter = createLabelFilter({ board, paintLabels, onChange: () => { refreshBoardMenu(); render(); } });
 const copyBoard = createCopyBoardPanel(board, shell);
+const unsentPanel = createUnsentPanel(board, shell, { copyPlain: cardDetail.copyPlain, refreshMenu: refreshBoardMenu });
+statusNode.addEventListener("click", () => { if (unsentPanel.offered?.() && dk) unsentPanel.open(); });
 
 // starts marks the head of a cluster: the menu draws a rule above it. Order and
 // clustering are this file's business — a panel module has no idea what it will
@@ -1940,8 +1945,10 @@ const questions = <P extends Panel & { menu: "list" }>(p: P): P => ({ ...p, offe
 const importPanel = createImportPanel(board, renderPreviewCard, createBundleImport(board, shell));
 importButton.addEventListener("click", () => importPanel.open());
 registerPanel(
+  unsentPanel,
+
   // What is on the board
-  listsManage.panel,
+  starts(listsManage.panel),
   labelsEditor.panel,
   labelFilter.panel,
   createFontsPanel(board, shell, { fonts, picturesUsing: (hash) => attachments.picturesUsing(hash) }),

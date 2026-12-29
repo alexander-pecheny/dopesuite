@@ -185,3 +185,104 @@ test("unsaved text follows its card from the temp id to the real one", async () 
   await xySync.putUnsaved(real, null);
   assert.equal(await xySync.getUnsaved(real), undefined);
 });
+
+// ---- failures while the queue drains ----
+
+const okFetch = globalThis.fetch;
+// answer makes the server reply with a status to the paths `when` accepts.
+function answer(status, when = () => true) {
+  globalThis.fetch = async (path, init) => {
+    if (!when(path)) return okFetch(path, init);
+    sent.push({ method: init.method, path });
+    return { ok: false, status, headers: { get: () => "" }, text: async () => "нельзя" };
+  };
+}
+const patchOf = (id, board, description) => ({ kind: "patchCard", method: "PATCH", path: `/api/cards/${id}`, body: { description }, board });
+async function offline(...ops) {
+  navigator.onLine = false;
+  const ids = [];
+  for (const op of ops) ids.push((await xySync.mutate(typeof op === "function" ? op(ids) : op)).id);
+  navigator.onLine = true;
+  return ids;
+}
+
+for (const [status, blocked] of [[502, "server"], [429, "server"], [401, "login"]]) {
+  test(`a ${status} keeps every queued edit, and the next sync sends them in order`, async () => {
+    await offline(patchOf(600, 10, "A"), patchOf(601, 10, "B"));
+    answer(status);
+    sent.length = 0;
+    await xySync.flush();
+    assert.equal(sent.length, 1, "the sync stops at the first failure");
+    assert.equal(xySync.status().pending, 2);
+    assert.equal(xySync.status().blocked, blocked);
+    assert.deepEqual(xySync.status().rejected, {});
+
+    globalThis.fetch = okFetch;
+    sent.length = 0;
+    await xySync.flush();
+    assert.deepEqual(sent.map((s) => s.path), ["/api/cards/600", "/api/cards/601"]);
+    assert.equal(xySync.status().pending, 0);
+    assert.equal(xySync.status().blocked, null);
+  });
+}
+
+test("an op the server keeps answering 500 to stops holding up the queue", async () => {
+  await offline(patchOf(610, 11, "bad"), patchOf(611, 11, "good"));
+  answer(500, (p) => p.endsWith("/610"));
+  for (let i = 0; i < 4; i++) await xySync.flush();
+  assert.equal(xySync.status().pending, 2);
+  await xySync.flush();
+  globalThis.fetch = okFetch;
+  assert.equal(xySync.status().pending, 0);
+  const [op] = await xySync.rejectedOps(11);
+  assert.equal(op.body.description, "bad");
+  await xySync.dropRejected([op.seq]);
+});
+
+test("a refused create is kept with the edits that depend on it, and all of them can be sent again", async () => {
+  const [list, card] = await offline(
+    { kind: "createList", method: "POST", path: "/api/boards/12/lists", body: { title: "L" }, board: 12, mint: true },
+    ([l]) => ({ kind: "createCard", method: "POST", path: `/api/lists/${l}/cards`, body: { description: "D" }, board: 12, mint: true }),
+    ([, c]) => patchOf(c, 12, "D2"),
+    patchOf(620, 12, "other"),
+  );
+  answer(400, (p) => p.startsWith("/api/boards/12/"));
+  sent.length = 0;
+  await xySync.flush();
+  globalThis.fetch = okFetch;
+  assert.deepEqual(sent.map((s) => s.path), ["/api/boards/12/lists", "/api/cards/620"], "the dependents are not sent");
+  const ops = await xySync.rejectedOps(12);
+  assert.deepEqual(ops.map((o) => [o.kind, o.rejected.status]), [["createList", 400], ["createCard", null], ["patchCard", null]]);
+  assert.equal(ops[0].rejected.error, "нельзя");
+  assert.deepEqual(xySync.status().rejected, { 12: 2 }, "one list and one card");
+  assert.equal(await xySync.pendingCountForBoard(12), 0, "the board loads from the server again");
+
+  sent.length = 0;
+  await xySync.retryRejected([ops[2].seq]);
+  const real = await xySync.realIds();
+  assert.deepEqual(sent.map((s) => s.path), ["/api/boards/12/lists", `/api/lists/${real[list]}/cards`, `/api/cards/${real[card]}`]);
+  assert.deepEqual(xySync.status().rejected, {});
+});
+
+test("deleting what is already deleted counts as done", async () => {
+  await offline({ kind: "deleteCard", method: "DELETE", path: "/api/cards/630", board: 13 });
+  answer(404);
+  await xySync.flush();
+  globalThis.fetch = okFetch;
+  assert.equal(xySync.status().pending, 0);
+  assert.deepEqual(await xySync.rejectedOps(13), []);
+});
+
+test("leaving a board drops its queued and refused edits", async () => {
+  await offline(patchOf(640, 14, "refused"));
+  answer(404);
+  await xySync.flush();
+  globalThis.fetch = okFetch;
+  assert.deepEqual(xySync.status().rejected, { 14: 1 });
+  navigator.onLine = false;
+  await xySync.mutate(patchOf(641, 14, "queued"));
+  await xySync.forgetBoard(14);
+  navigator.onLine = true;
+  assert.deepEqual(xySync.status().rejected, {});
+  assert.equal(xySync.status().pending, 0);
+});

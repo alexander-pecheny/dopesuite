@@ -18,9 +18,20 @@
 import { xyStore } from "./store.js";
 import { xyInstance } from "./instance.js";
 import { fetchSnapshot as fetchSnapshotVia } from "./snapdelta.js";
-import type { BoardSnapshot, OpBody, OutboxOp, SnapshotCardLabel, SnapshotPlaying, TimelineEvent } from "./store.js";
+import type { BoardSnapshot, OpBody, OutboxOp, Rejection, SnapshotCardLabel, SnapshotPlaying, StoredOp, TimelineEvent } from "./store.js";
 
 const HTTP_NO_CONTENT = 204;
+const HTTP_UNAUTHORIZED = 401;
+const HTTP_NOT_FOUND = 404;
+const HTTP_REQUEST_TIMEOUT = 408;
+const HTTP_TOO_MANY_REQUESTS = 429;
+const HTTP_SERVER_ERROR = 500;
+
+const RETRY_FIRST_MS = 5_000;
+const RETRY_MAX_MS = 300_000;
+// A 500 can be the server failing on this one op for good, which would hold up
+// everything queued behind it, so after this many tries it counts as refused.
+const SERVER_ERROR_TRIES = 5;
 
 // The server's JSON reply to a mutation, as far as the engine reads it.
 interface MutationResult {
@@ -32,17 +43,14 @@ export interface HttpError extends Error {
   httpStatus?: number;
 }
 
-export interface DeadLetter {
-  kind: string;
-  path: string;
-  error: string;
-}
-
 export interface SyncStatus {
   online: boolean;
   pending: number;
   syncing: boolean;
-  deadletters: DeadLetter[];
+  // What the queue waits for: the person to log in, or the server to recover.
+  blocked: "login" | "server" | null;
+  // Board id → how many of its things (cards, lists…) have refused edits.
+  rejected: Record<number, number>;
 }
 
 // OfflineError marks a fetch that failed because the network is unreachable (vs.
@@ -311,7 +319,8 @@ async function sendOp(op: OutboxOp, idmap: Record<number, number>): Promise<Muta
 
 const listeners = new Set<(st: SyncStatus) => void>();
 let pending = 0; // outbox length (cached for synchronous status reads)
-const deadletters: DeadLetter[] = []; // ops the server rejected (surfaced once)
+let rejected: Record<number, number> = {};
+let blocked: SyncStatus["blocked"] = null;
 
 // direct is a local xy, which runs in the same app as the page: every write
 // lands on its disk at once, so there is no outbox and no mirror to keep.
@@ -322,7 +331,7 @@ function isOnline(): boolean {
   return typeof navigator === "undefined" ? true : navigator.onLine !== false;
 }
 function status(): SyncStatus {
-  return { online: isOnline(), pending, syncing: flushing, deadletters: deadletters.slice() };
+  return { online: isOnline(), pending, syncing: flushing, blocked, rejected };
 }
 function onStatus(cb: (st: SyncStatus) => void): () => void {
   listeners.add(cb); cb(status()); return () => listeners.delete(cb);
@@ -355,7 +364,7 @@ async function enqueue(op: OutboxOp): Promise<number | null> {
   if (op.mint) { tempId = await xyStore.nextTempId(); op.tempId = tempId; }
   op.ts = op.ts || nowISO();
   await xyStore.addOp(op);
-  pending = await xyStore.countOps();
+  await recount();
   await applyToMirror(op, tempId);
   emit();
   scheduleFlush();
@@ -396,17 +405,114 @@ async function mutate(op: OutboxOp): Promise<{ id: number | null }> {
 
 let flushScheduled = false;
 function scheduleFlush(): void {
-  if (flushScheduled) return;
+  if (flushScheduled || retryTimer) return;
   flushScheduled = true;
   Promise.resolve().then(() => { flushScheduled = false; flush(); });
 }
 
+// ---- refused ops ----
+
+// mentions: whether an op's path or body names the id.
+function mentions(op: OutboxOp, id: number): boolean {
+  const inBody = (v: unknown): boolean =>
+    v === id || (!!v && typeof v === "object" && Object.values(v).some(inBody));
+  return pathIds(op.path).includes(id) || inBody(op.body);
+}
+
+// entityKey names the card, list or label an op is about, so that the refused
+// edits of one card are shown together.
+function entityKey(op: StoredOp): string {
+  if (op.tempId != null) return `new:${op.tempId}`;
+  const m = /^\/api\/(cards|lists|labels|sessions)\/(-?\d+)/.exec(op.path);
+  if (!m) return `op:${op.seq}`;
+  return Number(m[2]) < 0 ? `new:${m[2]}` : `${m[1]}:${m[2]}`;
+}
+
+// rejectedOps returns a board's refused ops, under real ids where there are any.
+async function rejectedOps(board: number): Promise<StoredOp[]> {
+  if (direct()) return [];
+  const idmap = await xyStore.allIdMap();
+  return (await xyStore.rejectedOps()).filter((o) => o.board === board).map((o) => ({
+    ...o, path: substitutePath(o.path, idmap), body: substituteValue(o.body, idmap) as OpBody,
+  }));
+}
+
+async function recount(): Promise<void> {
+  pending = await xyStore.countOps();
+  const keys = new Map<number, Set<string>>();
+  for (const o of await xyStore.rejectedOps()) {
+    if (o.board != null) keys.set(o.board, (keys.get(o.board) ?? new Set()).add(entityKey(o)));
+  }
+  rejected = Object.fromEntries([...keys].map(([b, k]) => [b, k.size]));
+}
+
+// retryRejected queues refused ops again, in their old places, along with the
+// refused creates they depend on. A create always precedes its dependents.
+async function retryRejected(seqs: number[]): Promise<void> {
+  const ops = await xyStore.rejectedOps();
+  const picked = new Set(seqs);
+  for (const op of [...ops].reverse()) {
+    if (!picked.has(op.seq)) continue;
+    for (const o of ops) if (o.tempId != null && mentions(op, o.tempId)) picked.add(o.seq);
+  }
+  for (const { rejected: _, ...op } of ops) if (picked.has(op.seq)) await xyStore.putOp(op);
+  await recount();
+  emit();
+  await flush();
+}
+
+async function dropRejected(seqs: number[]): Promise<void> {
+  for (const seq of seqs) await xyStore.deleteOp(seq);
+  await recount();
+  emit();
+}
+
+// forgetBoard drops everything unsent for a board the person deleted or left.
+async function forgetBoard(board: number): Promise<void> {
+  if (direct()) return;
+  const ops = [...await xyStore.allOps(), ...await xyStore.rejectedOps()];
+  await dropRejected(ops.filter((o) => o.board === board).map((o) => o.seq));
+}
+
+let failing: { seq: number; times: number } | null = null;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+function retryLater(): void {
+  const wait = Math.min(RETRY_FIRST_MS * 2 ** ((failing?.times ?? 1) - 1), RETRY_MAX_MS);
+  retryTimer = setTimeout(() => { retryTimer = null; void flush(); }, wait);
+}
+
+// holdQueue decides what a failed send means. True: the op stays first in the
+// queue and the sync stops here. False: the server refused the op itself.
+function holdQueue(op: StoredOp, e: unknown): boolean {
+  const code = (e as HttpError).httpStatus;
+  if (code === HTTP_UNAUTHORIZED) { blocked = "login"; return true; }
+  const offline = e instanceof OfflineError;
+  const busy = code === HTTP_REQUEST_TIMEOUT || code === HTTP_TOO_MANY_REQUESTS || (code ?? 0) >= HTTP_SERVER_ERROR;
+  blocked = busy ? "server" : null;
+  if (!offline && !busy) return false;
+  failing = { seq: op.seq, times: failing?.seq === op.seq ? failing.times + 1 : 1 };
+  if (code === HTTP_SERVER_ERROR && failing.times >= SERVER_ERROR_TRIES) { blocked = null; return false; }
+  if (isOnline()) retryLater();
+  return true;
+}
+
+// refusalOf returns why the server refused an op, or null when the op is done:
+// deleting what is already gone has nothing left to do.
+function refusalOf(op: StoredOp, e: unknown): Rejection | null {
+  const status = (e as HttpError).httpStatus ?? null;
+  if (op.method === "DELETE" && status === HTTP_NOT_FOUND) return null;
+  return { status, error: e instanceof Error ? e.message : String(e), at: nowISO() };
+}
+
 // flush drains the outbox in order while online, remapping temp ids as creates
-// resolve. Stops on the first OfflineError (retry later); drops ops the server
-// rejects to a dead-letter list so the queue can't wedge.
+// resolve. It stops when the network, the server or the login fails, and tries
+// again later. An op the server refuses is marked and set aside with everything
+// that depends on it, so it cannot hold up the queue.
 async function flush(): Promise<void> {
   if (flushing || !isOnline()) return;
   flushing = true;
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = null;
   emit();
   const drainedBoards = new Set<number>();
   try {
@@ -415,21 +521,18 @@ async function flush(): Promise<void> {
       const ops = await xyStore.allOps();
       if (!ops.length) break;
       const op = ops[0];
-      let res: MutationResult | null;
-      try {
-        res = await sendOp(op, idmap);
-      } catch (e) {
-        if (e instanceof OfflineError) break; // network dropped — resume on reconnect
-        // server rejected this op: drop it, record, keep going
-        const msg = e instanceof Error ? e.message : String(e);
-        const path = substitutePath(op.path, idmap);
-        deadletters.push({ kind: op.kind, path, error: msg });
-        try { console.warn("xy sync: server rejected queued op, dropping", op.kind, path, msg); } catch (_) {}
-        await xyStore.deleteOp(op.seq);
-        if (op.board) drainedBoards.add(op.board);
-        pending = await xyStore.countOps();
-        emit();
-        continue;
+      let res: MutationResult | null = null;
+      let refusal: Rejection | null = null;
+      if ((await xyStore.rejectedOps()).some((r) => r.tempId != null && mentions(op, r.tempId))) {
+        refusal = { status: null, error: "", at: nowISO() };
+      } else {
+        try {
+          res = await sendOp(op, idmap);
+          blocked = null;
+        } catch (e) {
+          if (holdQueue(op, e)) break;
+          refusal = refusalOf(op, e);
+        }
       }
       if (op.mint && res && res.id != null && op.tempId != null) {
         idmap[op.tempId] = res.id;
@@ -440,9 +543,10 @@ async function flush(): Promise<void> {
           await xyStore.putUnsaved(op.tempId, null);
         }
       }
-      await xyStore.deleteOp(op.seq);
+      if (refusal) await xyStore.putOp({ ...op, rejected: refusal });
+      else await xyStore.deleteOp(op.seq);
       if (op.board) drainedBoards.add(op.board);
-      pending = await xyStore.countOps();
+      await recount();
       emit();
     }
   } finally {
@@ -472,7 +576,7 @@ async function fetchSnapshot(boardId: number, fetchJSON: (url: string) => Promis
   });
 }
 async function pendingCount(): Promise<number> {
-  pending = direct() ? 0 : await xyStore.countOps();
+  if (!direct()) await recount();
   return pending;
 }
 async function pendingCountForBoard(board: number): Promise<number> {
@@ -536,6 +640,7 @@ function start(): void {
   started = true;
   window.addEventListener("online", () => { emit(); flush(); });
   window.addEventListener("offline", () => emit());
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void flush(); });
   pendingCount().then(emit);
   flush();
 }
@@ -543,7 +648,7 @@ function start(): void {
 export const xySync = {
   mutate, flush, start,
   isOnline, requireOnline, status, onStatus, onBoardSynced,
-  saveSnapshot, loadSnapshot, fetchSnapshot, pendingCount, pendingCountForBoard, pendingOps, realIds, getUnsaved, putUnsaved,
+  saveSnapshot, loadSnapshot, fetchSnapshot, pendingCount, pendingCountForBoard, pendingOps, rejectedOps, retryRejected, dropRejected, forgetBoard, entityKey, realIds, getUnsaved, putUnsaved,
   timelineFor, cacheTimeline,
   getAttachment, putAttachment, getBoardList, putBoardList,
   // pure helpers (exported for tests)

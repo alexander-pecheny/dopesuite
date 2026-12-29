@@ -1558,9 +1558,10 @@ input[type="radio"]:focus-visible {
   transform: translateY(-2px) rotate(-45deg);
 }
 
-/* Offline (no connection) and pending (queued offline edits) are steady states,
-   not spinners — override the generic non-saved spinner. */
+/* Offline (no connection), pending (queued offline edits) and unsent (edits the
+   server refused) are steady states, so they override the non-saved spinner. */
 .sync-status[data-state="offline"]::before,
+.sync-status[data-state="unsent"]::before,
 .sync-status[data-state="pending"]::before {
   width: 12px;
   height: 12px;
@@ -1578,6 +1579,11 @@ input[type="radio"]:focus-visible {
   color: var(--warn-text);
 }
 
+.sync-status[data-state="unsent"] {
+  color: var(--red-dark);
+}
+
+.sync-status[data-state="unsent"]::before,
 .sync-status[data-state="pending"]::before {
   background: currentColor;
   border-color: currentColor;

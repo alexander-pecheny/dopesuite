@@ -951,6 +951,46 @@ no_test = "не выбран тест"
 no_people = "не выбран ни один человек"
 no_list = "не выбран список"
 
+[unsent]
+# The panel of edits the server refused at sync (unsent.ts). The ☰ row counts
+# the cards, lists and labels that have them.
+title = "Неотправленные правки"
+menu = 'Неотправленные правки ({{.n}})'
+empty = "Все правки отправлены."
+# The login expired: n edits wait in the queue.
+login = 'Вы вышли из аккаунта. {{.n}} изм. отправятся, когда вы войдёте.'
+login_button = "Войти"
+# What an entry is about.
+new_card = "Новая карточка"
+card = "Карточка"
+list = "Список"
+label = "Метка"
+session = "Тест"
+board = "Доска"
+# Why the server refused it. reason_other carries the server's own words.
+reason_parent = "Не отправлено, потому что сервер не принял список, карточку или метку, к которым относится правка."
+reason_gone = "Карточка или список удалены, либо у вас больше нет доступа к доске."
+reason_forbidden = "У вас нет прав на это изменение."
+reason_too_large = "Правка слишком большая."
+reason_other = 'Сервер не принял правку: {{.error}}'
+# The changes that have no text, listed after a comma.
+changes = 'Другие изменения: {{.list}}'
+change_delete = "удаление"
+change_labels = "метки"
+change_sessions = "тесты"
+change_move = "перемещение"
+change_settings = "настройки"
+# A queued comment among the entry's text.
+comment = 'Комментарий: {{.text}}'
+unreadable = "Текст не удалось расшифровать."
+# The entry's buttons. recreate stands beside a picker of lists.
+recreate = "Создать заново"
+recreated = "Карточка создана."
+retry = "Повторить"
+offline = "Повторить отправку можно только онлайн."
+delete = "Удалить"
+confirm_delete = "Удалить неотправленную правку? Восстановить её будет нельзя."
+
 [transfer]
 # The board picker of the card's move/copy row and the move-list dialog: a
 # board whose name this device cannot read, and the board already open.

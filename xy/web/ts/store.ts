@@ -53,6 +53,16 @@ export interface OutboxOp {
   tempId?: number;
   ts?: string;
   seq?: number;
+  rejected?: Rejection;
+}
+
+// Why the server refused a queued op. The op stays in the outbox with this set,
+// is skipped by every sync, and waits for the person to decide. status is null
+// when the op was never sent, because the create it depends on was refused.
+export interface Rejection {
+  status: number | null;
+  error: string;
+  at: string;
 }
 
 // An op read back from the outbox always carries its autoIncrement key.
@@ -305,9 +315,11 @@ const putAttachment = (attId: number | string, rec: AttachmentRecord): Promise<I
 function addOp(op: OutboxOp): Promise<IDBValidKey> {
   return tx("outbox", "readwrite", (s) => req(s.add(op)));
 }
-function allOps(): Promise<StoredOp[]> {
+function storedOps(): Promise<StoredOp[]> {
   return tx("outbox", "readonly", (s) => req<StoredOp[]>(s.getAll())); // sorted by seq (the key)
 }
+const allOps = async (): Promise<StoredOp[]> => (await storedOps()).filter((o) => !o.rejected);
+const rejectedOps = async (): Promise<StoredOp[]> => (await storedOps()).filter((o) => o.rejected);
 function deleteOp(seq: number): Promise<undefined> {
   return tx("outbox", "readwrite", (s) => req(s.delete(seq)));
 }
@@ -315,7 +327,7 @@ function putOp(op: StoredOp): Promise<IDBValidKey> {
   return tx("outbox", "readwrite", (s) => req(s.put(op)));
 }
 async function countOps(): Promise<number> {
-  return tx("outbox", "readonly", (s) => req(s.count()));
+  return (await allOps()).length;
 }
 
 // ---- idmap (temp → real) ----
@@ -380,7 +392,7 @@ export const xyStore = {
   getUnsaved, putUnsaved,
   getTgBot, putTgBot, getTgTarget, putTgTarget,
   getAttachment, putAttachment,
-  addOp, allOps, deleteOp, putOp, countOps,
+  addOp, allOps, rejectedOps, deleteOp, putOp, countOps,
   putIdMap, allIdMap,
   nextTempId, renameLegacyFields,
 };

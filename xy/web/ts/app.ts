@@ -2,6 +2,7 @@
 // DOM builder, derived card titles.
 import S from "./i18nstrings.js";
 import { el, type ElChild, type ElProps } from "./chgk/dom.js";
+import type { SyncStatus } from "./sync.js";
 import { type InstanceCaps, xyInstance } from "./instance.js";
 import { translit } from "./translit.js";
 
@@ -103,25 +104,36 @@ function downloadBlob(blob: Blob, filename: string): void {
 // The header's sync badge combines a transient per-write state (saving/error)
 // with the persistent sync state (offline / queued edits), the latter first.
 export type WriteState = "saved" | "saving" | "error";
+type SyncState = Pick<SyncStatus, "online" | "pending" | "syncing"> & Partial<Pick<SyncStatus, "blocked" | "rejected">>;
 export interface SyncBadge {
   set(op: WriteState): void;
-  onSync(st: { online: boolean; pending: number; syncing: boolean }): void;
+  onSync(st: SyncState): void;
 }
-function syncBadge(node: HTMLElement): SyncBadge {
+// With a board given, only that board's refused edits turn the badge red.
+function syncBadge(node: HTMLElement, board?: number): SyncBadge {
   let lastOp: WriteState = "saved";
-  let sync = { online: true, pending: 0, syncing: false };
+  let sync: SyncState = { online: true, pending: 0, syncing: false };
+  function refused(): number {
+    const all = sync.rejected ?? {};
+    return board != null ? all[board] ?? 0 : Object.values(all).reduce((n, x) => n + x, 0);
+  }
   function paint(): void {
     let state: string, title: string;
     if (!sync.online) {
       state = "offline";
       title = sync.pending ? S.chrome.sync.offlinePending(String(sync.pending)) : S.chrome.sync.offline();
+    } else if (sync.blocked === "login") {
+      state = "unsent"; title = S.chrome.sync.login(String(sync.pending));
     } else if (sync.syncing || sync.pending > 0) {
       state = "pending";
-      title = sync.pending ? S.chrome.sync.syncingPending(String(sync.pending)) : S.chrome.sync.syncing();
+      title = sync.blocked === "server" ? S.chrome.sync.serverDown(String(sync.pending))
+        : sync.pending ? S.chrome.sync.syncingPending(String(sync.pending)) : S.chrome.sync.syncing();
     } else if (lastOp === "error") {
       state = "error"; title = S.chrome.sync.writeError();
     } else if (lastOp === "saving") {
       state = "saving"; title = S.chrome.sync.saving();
+    } else if (refused()) {
+      state = "unsent"; title = S.chrome.sync.refused(String(refused()));
     } else {
       state = "saved"; title = S.chrome.sync.saved();
     }

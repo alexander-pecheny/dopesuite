@@ -919,6 +919,38 @@ export type Strings = {
       dot: () => string;
       mention: () => string;
     };
+    unsent: {
+      board: () => string;
+      card: () => string;
+      changeDelete: () => string;
+      changeLabels: () => string;
+      changeMove: () => string;
+      changeSessions: () => string;
+      changeSettings: () => string;
+      changes: (list: string) => string;
+      comment: (text: string) => string;
+      confirmDelete: () => string;
+      delete: () => string;
+      empty: () => string;
+      label: () => string;
+      list: () => string;
+      login: (n: string) => string;
+      loginButton: () => string;
+      menu: (n: string) => string;
+      newCard: () => string;
+      offline: () => string;
+      reasonForbidden: () => string;
+      reasonGone: () => string;
+      reasonOther: (error: string) => string;
+      reasonParent: () => string;
+      reasonTooLarge: () => string;
+      recreate: () => string;
+      recreated: () => string;
+      retry: () => string;
+      session: () => string;
+      title: () => string;
+      unreadable: () => string;
+    };
   };
   bot: {
     login: {
@@ -1191,6 +1223,8 @@ export type Strings = {
       title: () => string;
       unreadMentionTitle: () => string;
       unreadTitle: () => string;
+      unsent: () => string;
+      unsentBoard: (id: string) => string;
     };
     page: {
       indexTitle: () => string;
@@ -1224,10 +1258,13 @@ export type Strings = {
       upgradeBlocked: () => string;
     };
     sync: {
+      login: (n: string) => string;
       offline: () => string;
       offlinePending: (n: string) => string;
+      refused: (n: string) => string;
       saved: () => string;
       saving: () => string;
+      serverDown: (n: string) => string;
       syncing: () => string;
       syncingPending: (n: string) => string;
       writeError: () => string;

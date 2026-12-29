@@ -28,6 +28,12 @@ offline_pending = 'Офлайн · {{.n}} изм. ждут отправки'
 syncing = "Синхронизация…"
 # Syncing with a backlog; n = edits still to send.
 syncing_pending = 'Синхронизация · осталось {{.n}}'
+# The login expired, so n queued edits wait until the person logs in.
+login = 'Войдите в аккаунт · {{.n}} изм. ждут отправки'
+# The server answers with errors; n = edits waiting, retried by themselves.
+server_down = 'Сервер не отвечает · {{.n}} изм. ждут отправки'
+# The server refused edits of n cards or lists. They are kept on this device.
+refused = 'Неотправленные правки: {{.n}}'
 # The last write failed.
 write_error = "Ошибка"
 # A write is in flight.
@@ -52,6 +58,10 @@ unread_mention_title = "Вас упомянули"
 empty_named = "Досок с таким названием нет."
 # Empty grid: the account has no boards at all.
 empty_all = "Досок пока нет. Чтобы создать доску, нажмите +."
+# Above the grid: the boards with edits the server refused; each name after it
+# is a link to that board. unsent_board names a board this device cannot name.
+unsent = "Неотправленные правки:"
+unsent_board = 'доска #{{.id}}'
 # Offline guard on the create-board form.
 create_offline = "Создание доски доступно только онлайн."
 # Topbar heading and the current-page crumb of / (index.dopeui).

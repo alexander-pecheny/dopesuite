@@ -372,6 +372,10 @@ web/ts/                strict-TS ES-module sources; built by `just build-web` in
     columncache.ts     which list columns a render keeps: a column is redrawn only when
                        its inputs (board.ts boardInputs / columnInputs) changed, so
                        anything new a card face or a list head shows must join them
+    unsent.ts          «Неотправленные правки» (☰, or a tap on the red sync badge): the edits the
+                       server refused at sync, one entry per card/list/label, with copy, create
+                       the card again, retry and delete; also the way to log in when the queue
+                       waits for that. The home page links to boards that have some
     unsavedtext.ts     text typed into a card and not saved yet, encrypted into store.ts «meta» twice a
                        second and when the page hides; carddetail.ts restores it on open
     carddetail.ts      the card kernel: open/close, the draft (carddraft.ts) and its
@@ -732,7 +736,17 @@ The app is an installable PWA that works offline and resyncs on reconnect.
   reference rewritten, both in the URL path and in the JSON body, before it is
   sent. Once a board's queue is empty, the UI loads a fresh snapshot, and a card
   that is open under its temporary id switches to the real one. The id map is never
-  cleared, so a late write under a temporary id still reaches its card. Three things
+  cleared, so a late write under a temporary id still reaches its card.
+
+  No failure deletes a queued edit. When the network fails or the server answers
+  5xx, 408 or 429, the sync stops at that edit and tries again with growing
+  pauses. A 401 stops it until the person logs in. Any other error, or a 500
+  repeated five times for one edit, is a refusal: the edit stays in the outbox
+  marked `rejected`, along with every edit that depends on what it was creating,
+  and `unsent.ts` shows them until the person decides. Every read of the queue
+  skips marked edits.
+
+  Three things
   still require a connection: copying or moving between boards, creating a board,
   and uploading or deleting an attachment.
 

@@ -60,7 +60,24 @@ async function boot(): Promise<void> {
   }
   xySync.start();
   xySync.onStatus(badge.onSync);
+  xySync.onStatus((st) => { void showUnsent(Object.keys(st.rejected).map(Number)); });
   await refresh();
+}
+
+// showUnsent links to every board with refused edits. A board this person lost
+// is not in the grid any more, so its name comes from the mirror.
+const unsentNode = el("p", { class: "hint hint-danger", hidden: true });
+listNode.before(unsentNode);
+let unsentShown = "";
+async function showUnsent(ids: number[]): Promise<void> {
+  if (String(ids) === unsentShown) return;
+  unsentShown = String(ids);
+  const links = await Promise.all(ids.map(async (id) => {
+    const name = (await xySync.loadSnapshot(id))?.name || S.chrome.home.unsentBoard(String(id));
+    return el("a", { href: `/board/${id}`, text: name });
+  }));
+  unsentNode.replaceChildren(S.chrome.home.unsent(), ...links.flatMap((a, i) => [i ? ", " : " ", a]));
+  unsentNode.hidden = !ids.length;
 }
 
 // Prewarm lives in the site-wide burger, next to nothing else on this page: it

@@ -1160,6 +1160,48 @@ var RU = Strings{
 			Dot:      func() string { return "Непрочитанные изменения" },
 			Mention:  func() string { return "Вас упомянули" },
 		},
+		Unsent: BoardUnsentStrings{
+			Board:          func() string { return "Доска" },
+			Card:           func() string { return "Карточка" },
+			ChangeDelete:   func() string { return "удаление" },
+			ChangeLabels:   func() string { return "метки" },
+			ChangeMove:     func() string { return "перемещение" },
+			ChangeSessions: func() string { return "тесты" },
+			ChangeSettings: func() string { return "настройки" },
+			Changes:        func(list string) string { return fmt.Sprintf("Другие изменения: %s", list) },
+			Comment:        func(text string) string { return fmt.Sprintf("Комментарий: %s", text) },
+			ConfirmDelete: func() string {
+				return "Удалить неотправленную правку? Восстановить её будет нельзя."
+			},
+			Delete: func() string { return "Удалить" },
+			Empty:  func() string { return "Все правки отправлены." },
+			Label:  func() string { return "Метка" },
+			List:   func() string { return "Список" },
+			Login: func(n string) string {
+				return fmt.Sprintf("Вы вышли из аккаунта. %s изм. отправятся, когда вы войдёте.", n)
+			},
+			LoginButton:     func() string { return "Войти" },
+			Menu:            func(n string) string { return fmt.Sprintf("Неотправленные правки (%s)", n) },
+			NewCard:         func() string { return "Новая карточка" },
+			Offline:         func() string { return "Повторить отправку можно только онлайн." },
+			ReasonForbidden: func() string { return "У вас нет прав на это изменение." },
+			ReasonGone: func() string {
+				return "Карточка или список удалены, либо у вас больше нет доступа к доске."
+			},
+			ReasonOther: func(error string) string {
+				return fmt.Sprintf("Сервер не принял правку: %s", error)
+			},
+			ReasonParent: func() string {
+				return "Не отправлено, потому что сервер не принял список, карточку или метку, к которым относится правка."
+			},
+			ReasonTooLarge: func() string { return "Правка слишком большая." },
+			Recreate:       func() string { return "Создать заново" },
+			Recreated:      func() string { return "Карточка создана." },
+			Retry:          func() string { return "Повторить" },
+			Session:        func() string { return "Тест" },
+			Title:          func() string { return "Неотправленные правки" },
+			Unreadable:     func() string { return "Текст не удалось расшифровать." },
+		},
 	},
 	Bot: BotStrings{
 		Login: BotLoginStrings{
@@ -1482,6 +1524,8 @@ var RU = Strings{
 			Title:              func() string { return "Доски" },
 			UnreadMentionTitle: func() string { return "Вас упомянули" },
 			UnreadTitle:        func() string { return "Есть непрочитанные изменения" },
+			Unsent:             func() string { return "Неотправленные правки:" },
+			UnsentBoard:        func(id string) string { return fmt.Sprintf("доска #%s", id) },
 		},
 		Page: ChromePageStrings{
 			IndexTitle:    func() string { return "Мои доски · xy" },
@@ -1535,10 +1579,17 @@ var RU = Strings{
 			},
 		},
 		Sync: ChromeSyncStrings{
+			Login: func(n string) string {
+				return fmt.Sprintf("Войдите в аккаунт · %s изм. ждут отправки", n)
+			},
 			Offline:        func() string { return "Офлайн" },
 			OfflinePending: func(n string) string { return fmt.Sprintf("Офлайн · %s изм. ждут отправки", n) },
+			Refused:        func(n string) string { return fmt.Sprintf("Неотправленные правки: %s", n) },
 			Saved:          func() string { return "Готово" },
 			Saving:         func() string { return "Подождите" },
+			ServerDown: func(n string) string {
+				return fmt.Sprintf("Сервер не отвечает · %s изм. ждут отправки", n)
+			},
 			Syncing:        func() string { return "Синхронизация…" },
 			SyncingPending: func(n string) string { return fmt.Sprintf("Синхронизация · осталось %s", n) },
 			WriteError:     func() string { return "Ошибка" },

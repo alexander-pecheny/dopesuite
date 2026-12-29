@@ -89,6 +89,14 @@ test("the sync badge: offline beats pending beats the last write's state", () =>
   assert.equal(node.dataset.state, "error", "the failed write is still the latest word");
   badge.set("saved");
   assert.equal(node.title, "Готово");
+  badge.onSync({ online: true, pending: 3, syncing: false, blocked: "login" });
+  assert.equal(node.title, "Войдите в аккаунт · 3 изм. ждут отправки");
+  badge.onSync({ online: true, pending: 0, syncing: false, blocked: null, rejected: { 1: 2, 4: 1 } });
+  assert.equal(node.dataset.state, "unsent");
+  assert.equal(node.title, "Неотправленные правки: 3");
+  const onBoard = fakeNode("span");
+  xyApp.syncBadge(onBoard, 5).onSync({ online: true, pending: 0, syncing: false, rejected: { 4: 1 } });
+  assert.equal(onBoard.dataset.state, "saved", "another board's edits leave this one's badge alone");
 });
 
 // ---- setting a board passphrase ----
