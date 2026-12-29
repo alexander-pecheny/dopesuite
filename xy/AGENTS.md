@@ -369,6 +369,9 @@ web/ts/                strict-TS ES-module sources; built by `just build-web` in
                        group when in one); leaving a dirty card by any route raises the
                        Save / Discard prompt. Автор/Источник inputs autocomplete via
                        suggestWrap (<datalist> never opens on iOS Safari)
+    columncache.ts     which list columns a render keeps: a column is redrawn only when
+                       its inputs (board.ts boardInputs / columnInputs) changed, so
+                       anything new a card face or a list head shows must join them
     unsavedtext.ts     text typed into a card and not saved yet, encrypted into store.ts «meta» twice a
                        second and when the page hides; carddetail.ts restores it on open
     carddetail.ts      the card kernel: open/close, the draft (carddraft.ts) and its

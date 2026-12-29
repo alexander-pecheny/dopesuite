@@ -63,6 +63,7 @@ import * as people from "./people.js";
 import { createSessionsPanel } from "./sessionspanel.js";
 import { byColour, colorField, labelFill, labelInk, LABEL_COLORS } from "./colorpick.js";
 import { centreInk } from "./inkcentre.js";
+import { createColumnCache, placeChildren, rowsByCard } from "./columncache.js";
 import { anchorPopup } from "./popup.js";
 import { xyMass } from "./massaction.js";
 import { xySearchIndex } from "./searchindex.js";
@@ -333,6 +334,7 @@ function refreshCardCorner(cardId: number): void {
   const node = kanban.querySelector(`.kcard[data-card-id="${cardId}"]`);
   if (!node) return;
   const card = state.cards.find((c) => c.id === cardId);
+  if (card) columns.forget(card.listId);
   node.querySelector(".kcard-corner")?.remove();
   const corner = card && cardCorner(card);
   if (!corner) return;
@@ -614,6 +616,29 @@ function scheduleReindex(): void {
   }, REINDEX_DEBOUNCE_MS);
 }
 
+// Every column is drawn from these inputs alone: whatever a card or a list head
+// shows has to be in one of the two, or a change to it will not be redrawn.
+const columns = createColumnCache();
+const boardInputs = (): unknown =>
+  [state.labels, state.sessions, state.sessionTitleMode, state.cardTitle, state.settings, mass.mode, labelFilter.active()];
+
+function columnInputs(): (list: BoardList, numbers?: Array<string | null>) => unknown {
+  const shared = boardInputs();
+  const keep = labelFilter.keep();
+  const perCard = [state.cardLabels, state.cardSessions, state.votes].map((rows) => rowsByCard<{ cardId: number }>(rows));
+  return (list, numbers) => [
+    shared, list, list.groupId != null ? groupById(list.groupId)?.name : null, numbers,
+    cardsOf(list.id).map((c) => [c, keep?.(c), state.unread[c.id], state.commentCounts[c.id], perCard.map((rows) => rows.get(c.id))]),
+  ];
+}
+
+// redraw is a render that trusts no column on the page: a drag that came to
+// nothing has moved cards and columns without the state knowing.
+function redraw(): void {
+  columns.forget();
+  render();
+}
+
 function render(): void {
   kanban.hidden = false;
   scheduleReindex();
@@ -627,14 +652,20 @@ function render(): void {
   // The list "⋯" menu floats on <body>: a rebuild would strand it next to a
   // stale anchor, so close it with the DOM it was opened for.
   if (openListMenu) openListMenu.close();
-  // Preserve scroll positions across the full rebuild below — otherwise a drag
-  // (or any mutation that re-renders) snaps the board back to the top-left, which
-  // is jarring mid-edit. Capture the horizontal board scroll + each list's
-  // vertical scroll, then restore them once the fresh DOM is in place.
+  // A redrawn column starts at its top and a moved one loses its scroll, so the
+  // board's scroll and each list's are put back once the DOM is in place.
   const scrollLeft = kanban.scrollLeft;
   const listScroll = new Map<string | undefined, number>();
   for (const b of kanban.querySelectorAll<HTMLElement>(".kcards")) listScroll.set(b.dataset.listId, b.scrollTop);
-  kanban.replaceChildren();
+  const inputs = columnInputs();
+  const placed: HTMLElement[] = [];
+  const place = (list: BoardList, numbers?: Array<string | null>): void => {
+    placed.push(columns.column(list.id, inputs(list, numbers), () => {
+      const col = renderList(list, numbers);
+      fitListTitles(col);
+      return col;
+    }));
+  };
   const sorted = [...state.lists].sort(byRank);
   // Walk the lists in board order; a maximal run of consecutive lists sharing a
   // group_id gets continuous numbering. On the board the members render as
@@ -646,14 +677,14 @@ function render(): void {
     if (l.groupId != null) {
       const run: BoardList[] = [];
       while (i < sorted.length && sorted[i].groupId === l.groupId) { run.push(sorted[i]); i++; }
-      for (const list of run) kanban.append(renderList(list, listNumbers(board, list)));
+      for (const list of run) place(list, listNumbers(board, list));
     } else {
-      kanban.append(renderList(l));
+      place(l);
       i++;
     }
   }
-  kanban.append(renderAddList());
-  centreInk(kanban, ".kcard-chip");
+  placeChildren(kanban, [...placed, renderAddList()]);
+  centreInk(kanban, '.kcard-chip:not([style*="--ink-dx"])');
   // The workspace width caps the board only while the lists fit inside it, and
   // their number is the one thing the stylesheet cannot work out by itself.
   kanban.style.setProperty("--klist-count", String(kanban.children.length));
@@ -662,15 +693,15 @@ function render(): void {
   // mass.mode left "Done" with nothing to close.
   mass.prune();
   mass.renderBar();
+  mass.paintChecks();
   // Also unconditional, and for the same reason: a label the filter names can be
   // deleted under it, and the bar has to stop naming it.
   labelFilter.renderBar();
   kanban.scrollLeft = scrollLeft;
   for (const b of kanban.querySelectorAll<HTMLElement>(".kcards")) {
     const top = listScroll.get(b.dataset.listId);
-    if (top != null) b.scrollTop = top;
+    if (top != null && b.scrollTop !== top) b.scrollTop = top;
   }
-  fitListTitles();
 }
 
 // A list title is one full-width line. fitListTitles sets one that does not
@@ -678,40 +709,48 @@ function render(): void {
 // even there loses its middle (middletrim.ts), so its start and its end both
 // show; the tooltip has the whole name.
 const TITLE_FIT_STEP_PX = 0.5;
-let fitQueued = false;
-function fitListTitles(): void {
-  if (fitQueued) return;
-  fitQueued = true;
-  requestAnimationFrame(() => {
-    fitQueued = false;
-    for (const t of kanban.querySelectorAll<HTMLElement>(".klist-title")) {
-      const full = t.dataset.full || "";
-      t.textContent = full;
-      t.style.fontSize = "";
-      const over = (): boolean => t.scrollWidth > t.clientWidth;
-      const floor = parseFloat(getComputedStyle(t).getPropertyValue("--klist-title-min")) || 0;
-      let size = parseFloat(getComputedStyle(t).fontSize);
-      while (over() && size - TITLE_FIT_STEP_PX >= floor) {
-        size -= TITLE_FIT_STEP_PX;
-        t.style.fontSize = size + "px";
-      }
-      if (over()) t.textContent = middleTrim(full, (c) => { t.textContent = c; return !over(); });
-    }
-  });
+const titlesToFit = new Set<HTMLElement>();
+function fitListTitles(root: HTMLElement = kanban): void {
+  if (!titlesToFit.size) requestAnimationFrame(fitQueuedTitles);
+  for (const t of root.querySelectorAll<HTMLElement>(".klist-title")) titlesToFit.add(t);
 }
-window.addEventListener("resize", fitListTitles);
-void document.fonts?.ready.then(fitListTitles);
+
+// Every title is reset before any is measured, so the ones that fit cost the
+// board one layout together and not one each.
+function fitQueuedTitles(): void {
+  const titles = [...titlesToFit];
+  titlesToFit.clear();
+  for (const t of titles) {
+    t.textContent = t.dataset.full || "";
+    t.style.fontSize = "";
+  }
+  const isOver = (t: HTMLElement): boolean => t.scrollWidth > t.clientWidth;
+  for (const t of titles.filter(isOver)) {
+    const over = (): boolean => isOver(t);
+    const floor = parseFloat(getComputedStyle(t).getPropertyValue("--klist-title-min")) || 0;
+    let size = parseFloat(getComputedStyle(t).fontSize);
+    while (over() && size - TITLE_FIT_STEP_PX >= floor) {
+      size -= TITLE_FIT_STEP_PX;
+      t.style.fontSize = size + "px";
+    }
+    if (over()) t.textContent = middleTrim(t.dataset.full || "", (c) => { t.textContent = c; return !over(); });
+  }
+}
+window.addEventListener("resize", () => fitListTitles());
+void document.fonts?.ready.then(() => fitListTitles());
 
 function renderList(list: BoardList, precomputedNumbers?: Array<string | null>): HTMLElement {
   const col = el("div", { class: "klist", draggable: "true", dataset: { listId: list.id } });
+  // A reload replaces the state's objects and may keep this column.
+  const live = (): BoardList => listByIdNum(list.id) ?? list;
   const menuWrap = el("div", { class: "klist-menu-wrap" });
   // Adding a card is the most-used list action (issue #4): a dedicated "+"
   // beside the ⋯ menu saves the menu round-trip. The menu item stays too.
   const addCardBtn = el("button", { class: "kadd", title: S.board.list.addCard(), "aria-label": S.board.list.addCard() }, icon("plus"));
   addCardBtn.addEventListener("click", () => {
-    if (isManual(list)) appealsPanels.add.open(listScope(board, list));
-    else if (isAppeals(list)) appealsPanels.refresh.open(listScope(board, list));
-    else void cardDetail.addCard(list);
+    if (isManual(list)) appealsPanels.add.open(listScope(board, live()));
+    else if (isAppeals(list)) appealsPanels.refresh.open(listScope(board, live()));
+    else void cardDetail.addCard(live());
   });
   // An appeals list filled from the rating site has its + refresh it, and a
   // manual one has it add an appeal by hand.
@@ -726,14 +765,14 @@ function renderList(list: BoardList, precomputedNumbers?: Array<string | null>):
   const menuBtn = el("button", { class: "kadd", title: S.board.list.menuTitle(), "aria-haspopup": "true" }, icon("ellipsis"));
   menuBtn.addEventListener("click", (e) => {
     e.stopPropagation();
-    const items: MenuItem[] = listMenu(listScope(board, list)).map((it) => ({ icon: icon(it.icon), label: it.label, onClick: it.onClick, divider: it.divider }));
+    const items: MenuItem[] = listMenu(listScope(board, live())).map((it) => ({ icon: icon(it.icon), label: it.label, onClick: it.onClick, divider: it.divider }));
     popupMenu(menuWrap, items);
   });
   menuWrap.append(menuBtn);
   // The preview is the other thing people open a list for. Always this one
   // list: the whole group stays a ⋯ row.
   const previewBtn = el("button", { class: "kadd", title: S.board.preview.title(), "aria-label": S.board.preview.title() }, icon("eye"));
-  previewBtn.addEventListener("click", () => { void previewList(list); });
+  previewBtn.addEventListener("click", () => { void previewList(live()); });
   const cards = cardsOf(list.id);
   const name = list.title || S.board.list.untitled();
   const title = el("div", { class: "klist-title", title: name, dataset: { full: name }, text: name });
@@ -792,12 +831,13 @@ function renderList(list: BoardList, precomputedNumbers?: Array<string | null>):
     listDragCommitted = false;
     for (const n of listDragBlock()) n.classList.add("dragging");
   });
-  col.addEventListener("dragend", () => {
+  col.addEventListener("dragend", (e) => {
+    if (e.target !== col) return;
     for (const n of kanban.querySelectorAll(".klist.dragging")) n.classList.remove("dragging");
     listDragId = null;
     // Aborted gesture: `dragover` may have relocated the block without a commit
     // to back it — re-render from state so the DOM matches the source of truth.
-    if (!listDragCommitted) render();
+    if (!listDragCommitted) redraw();
   });
 
   // card drop target
@@ -1085,7 +1125,7 @@ function saveVote(cardId: number, change: (mine: Vote) => Partial<Vote>): Promis
 }
 
 function renderCard(card: BoardCard, number?: string | null): HTMLElement {
-  const node = el("div", { class: "kcard kcard-" + (card.kind || "normal"), draggable: "true", dataset: { cardId: card.id }, onclick: () => { void cardDetail.openCard(card); } });
+  const node = el("div", { class: "kcard kcard-" + (card.kind || "normal"), draggable: "true", dataset: { cardId: card.id }, onclick: () => { void cardDetail.openCard(state.cards.find((c) => c.id === card.id) ?? card); } });
   // In mass mode a card is something you pick, not something you open:
   // the tickbox swallows the click so ticking a run never opens one by accident.
   if (mass.mode) {
@@ -1167,7 +1207,7 @@ function renderCard(card: BoardCard, number?: string | null): HTMLElement {
   // uncommitted node reads as a duplicate. See the duplication bug investigation.
   node.addEventListener("dragend", () => {
     node.classList.remove("dragging");
-    if (!cardDragCommitted) render();
+    if (!cardDragCommitted) redraw();
   });
   return node;
 }
@@ -1515,7 +1555,7 @@ async function commitCardTo(cardId: number, targetListId: number, rank: string):
     await patch("patchCard", `/api/cards/${cardId}`, { list_id: targetListId, rank });
     setStatus("saved");
     render();
-  } catch (err) { setStatus("error"); void unlock.load(); }
+  } catch (err) { setStatus("error"); columns.forget(); void unlock.load(); }
 }
 
 // ---- copy a question to the clipboard for a test session ----
