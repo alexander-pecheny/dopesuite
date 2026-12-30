@@ -48,6 +48,7 @@ import { create as createAttachments } from "./attachments.js";
 import { boardFonts } from "./boardfonts.js";
 import { createUnlock, listType, tourCommentFirst } from "./unlock.js";
 import { boardOrder, byRank, dragAfterIn, dragAfterInX, placeBlock, rankAfterMove, rankForSlot } from "./dragrank.js";
+import { scrollAtEdges } from "./edgescroll.js";
 import { createTimeline, eventAuthor } from "./timeline.js";
 import { openPayloads, sealPayload } from "./eventpayload.js";
 import { createCardDetail, nowStamp } from "./carddetail.js";
@@ -1202,6 +1203,10 @@ function dragAfter(container: HTMLElement, y: number): Element | null {
 // A card lands in the list whose column of the board the pointer is in, below
 // the list too: an empty list is only its head tall.
 const isCardDrag = (e: DragEvent): boolean => !!e.dataTransfer?.types.includes("text/xy-card");
+// The margins around the board take a drop too: scrolling to a far list leaves
+// the pointer at the very edge of the screen.
+const dropZone = kanban.parentElement ?? kanban;
+scrollAtEdges(kanban, (e) => listDragId != null || isCardDrag(e));
 
 // The strip between two lists belongs to the left one.
 function cardsUnder(x: number): HTMLElement | null {
@@ -1227,7 +1232,7 @@ function placeDraggedCard(body: HTMLElement, y: number): void {
   body.insertBefore(dragging, after);
 }
 
-kanban.addEventListener("dragover", (e) => {
+dropZone.addEventListener("dragover", (e) => {
   const body = isCardDrag(e) ? cardsUnder(e.clientX) : null;
   if (!body) return;
   e.preventDefault();
@@ -1240,13 +1245,13 @@ kanban.addEventListener("dragover", (e) => {
 });
 // Chrome refuses a drop on an element that has accepted neither dragenter nor
 // dragover, which a quick release over the next card would otherwise hit.
-kanban.addEventListener("dragenter", (e) => {
+dropZone.addEventListener("dragenter", (e) => {
   if (listDragId != null || (isCardDrag(e) && cardsUnder(e.clientX))) e.preventDefault();
 });
-kanban.addEventListener("dragleave", (e) => {
-  if (!kanban.contains(e.relatedTarget as Node | null)) markDrop(null);
+dropZone.addEventListener("dragleave", (e) => {
+  if (!dropZone.contains(e.relatedTarget as Node | null)) markDrop(null);
 });
-kanban.addEventListener("drop", (e) => {
+dropZone.addEventListener("drop", (e) => {
   const body = isCardDrag(e) ? cardsUnder(e.clientX) : null;
   if (!body) return;
   e.preventDefault();
@@ -1309,13 +1314,13 @@ function placeDraggedLists(x: number): void {
   placeBlock(kanban, listDragBlock(), after || kanban.querySelector(".klist-add"));
 }
 
-kanban.addEventListener("dragover", (e) => {
+dropZone.addEventListener("dragover", (e) => {
   if (listDragId == null || !e.dataTransfer?.types.includes("text/xy-list")) return;
   e.preventDefault();
   placeDraggedLists(e.clientX);
 });
 
-kanban.addEventListener("drop", (e) => {
+dropZone.addEventListener("drop", (e) => {
   if (listDragId == null || !e.dataTransfer?.types.includes("text/xy-list")) return;
   e.preventDefault();
   listDragCommitted = true;
