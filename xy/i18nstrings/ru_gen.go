@@ -86,9 +86,10 @@ var RU = Strings{
 			Remove:    func() string { return "снятие" },
 		},
 		List: AppealsListStrings{
-			Count: func(ready string, total string) string { return fmt.Sprintf("готово %s/%s", ready, total) },
-			Sent:  func() string { return "Вердикт уже на турнирном сайте" },
-			Type:  func() string { return "Апелляции" },
+			Count:    func(ready string, total string) string { return fmt.Sprintf("готово %s/%s", ready, total) },
+			GameJury: func() string { return "Ответ зачтён игровым жюри" },
+			Sent:     func() string { return "Вердикт уже на турнирном сайте" },
+			Type:     func() string { return "Апелляции" },
 		},
 		Manual: AppealsManualStrings{
 			Added: func(appeal string) string {
@@ -151,6 +152,7 @@ var RU = Strings{
 			},
 		},
 		Site: AppealsSiteStrings{
+			GameJuryComment: func() string { return "ответ зачтён игровым жюри" },
 			Overridden: func(id string) string {
 				return fmt.Sprintf("На сайте не рассматривалась: принята апелляция %s", id)
 			},
@@ -162,6 +164,7 @@ var RU = Strings{
 			Open:     func() string { return "Не рассмотрена" },
 		},
 		Verdict: AppealsVerdictStrings{
+			ByGameJury:  func() string { return "ответ зачтён игровым жюри" },
 			ByHand:      func() string { return "выставлено вручную" },
 			ByVotes:     func(pro string, contra string) string { return fmt.Sprintf("по голосам %s:%s", pro, contra) },
 			FollowVotes: func() string { return "По голосам" },

@@ -170,9 +170,16 @@ export function verdictStatus(a: Appeal, t: Tally): { status: Status; byHand: bo
 // An appeal jury is three people.
 const JURY_SIZE = 3;
 
-// readyStatus is the verdict once there is nothing left to do on the appeal: it
-// has a text, and every juror has voted or the status was set by hand.
+// takenByGameJury is whether the game jury accepted the answer itself. The site
+// then closes the appeal with a fixed comment, and the appeal jury has nothing to do.
+export const takenByGameJury = (site: { status: string; comment?: string | null }): boolean =>
+  site.status === "A" && clean(site.comment) === S.appeals.site.gameJuryComment();
+
+// readyStatus is the verdict once there is nothing left to do on the appeal: the
+// game jury accepted the answer, or the verdict has a text and every juror has
+// voted or the status was set by hand.
 export function readyStatus(a: Appeal, t: Tally): Status {
+  if (takenByGameJury(a.site)) return "A";
   const v = verdictStatus(a, t);
   return a.verdict.text.trim() && (v.byHand || t.for + t.against >= JURY_SIZE) ? v.status : "";
 }
@@ -316,7 +323,7 @@ export function planExport(held: ReadonlyArray<Held>, votes: ReadonlyArray<Vote>
   for (const h of held) {
     const st = readyStatus(h.appeal, tally(votes, h.cardId));
     const s = now.get(h.appeal.id);
-    if (!st || !s) continue;
+    if (!st || !s || takenByGameJury(s)) continue;
     const comment = h.appeal.verdict.text.trim();
     const siteComment = clean(s.comment);
     if (s.status === st && siteComment === comment) continue;
@@ -330,7 +337,7 @@ export function planExport(held: ReadonlyArray<Held>, votes: ReadonlyArray<Vote>
 // whose token cannot write.
 export function verdictRows(held: ReadonlyArray<Held>, votes: ReadonlyArray<Vote>): (string | number)[][] {
   const rows = held.map(({ cardId, appeal: a }) =>
-    [a.id, a.type, a.question, a.answer, readyStatus(a, tally(votes, cardId)), a.verdict.text.trim()]);
+    [a.id, a.type, a.question, a.answer, readyStatus(a, tally(votes, cardId)), takenByGameJury(a.site) ? a.site.comment : a.verdict.text.trim()]);
   const head = [S.appeals.xlsx.headId(), S.appeals.xlsx.headType(), S.appeals.xlsx.headQuestion(), S.appeals.xlsx.headAnswer(), S.appeals.xlsx.headStatus(), S.appeals.xlsx.headComment()];
   return [head, ...rows];
 }

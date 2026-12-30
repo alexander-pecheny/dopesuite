@@ -28,6 +28,10 @@ site by hand. xy now does the same job on an ordinary board.
   text and either three votes are in or the status was set by hand. A jury is
   three people, and xy does not check who of the board's members is on it. The
   export and the .xlsx send a status only for an appeal that is ready.
+- The game jury may accept the answer itself while the appeal jury is still
+  deliberating. The site then closes the appeal as accepted, with the comment
+  «ответ зачтён игровым жюри». After a refresh xy shows such an appeal as ready
+  and ticked whatever the votes say, and the export leaves it alone.
 - Once two jurors vote for an appeal to accept an answer, or it is accepted by
   hand, the jury backs the controversial answers equivalent to it. This does not
   wait for the verdict's text, which usually names those answers. Two backers are enough, and then the

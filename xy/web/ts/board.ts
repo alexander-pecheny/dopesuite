@@ -25,7 +25,7 @@ import { createFontsPanel } from "./fontspanel.js";
 import { createAuthorCountPanel } from "./authorcount.js";
 import { createAppealsPanels, isAppeals, isManual } from "./appealspanel.js";
 import { appealHeading, appealProof, createAppealCard, statusText } from "./appealcard.js";
-import { analogous, composeVote, parseAppeal, parseMeta, questionCard, readyStatus, tally, verdictStatus, type Vote } from "./appeals.js";
+import { analogous, composeVote, parseAppeal, parseMeta, questionCard, readyStatus, takenByGameJury, tally, verdictStatus, type Vote } from "./appeals.js";
 import { xyApp, xySizes } from "./app.js";
 import { xyInstance } from "./instance.js";
 import { xyCrypto } from "./crypto.js";
@@ -1027,7 +1027,7 @@ function appealsCount(cards: ReadonlyArray<BoardCard>): HTMLElement {
 }
 
 // appealBadges lead an appeal card's row: the status once it is ready, the votes, and
-// a tick once the site has the verdict as the jury wrote it.
+// a tick once the site has the verdict as the jury wrote it or the game jury's own.
 function appealBadges(card: BoardCard): HTMLElement[] {
   const a = parseAppeal(card.desc);
   if (!a) return [];
@@ -1037,8 +1037,9 @@ function appealBadges(card: BoardCard): HTMLElement[] {
   if (status) out.push(el("span", { class: "badge " + (status === "A" ? "badge-positive" : "badge-negative"), text: statusText(status) }));
   if (t.for || t.against) out.push(el("span", { class: "kcard-votes", title: S.appeals.vote.title(String(t.for), String(t.against)) }, ...iconed(t.against > t.for ? "thumbs-down" : "thumbs-up", `${t.for}:${t.against}`)));
   const decided = verdictStatus(a, t).status;
-  if (decided && a.site.status === decided && a.site.comment.trim() === a.verdict.text.trim()) {
-    out.push(el("span", { class: "kcard-handout", title: S.appeals.list.sent() }, icon("check")));
+  const byGameJury = takenByGameJury(a.site);
+  if (byGameJury || (decided && a.site.status === decided && a.site.comment.trim() === a.verdict.text.trim())) {
+    out.push(el("span", { class: "kcard-handout", title: byGameJury ? S.appeals.list.gameJury() : S.appeals.list.sent() }, icon("check")));
   }
   return out;
 }

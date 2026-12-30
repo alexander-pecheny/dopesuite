@@ -66,6 +66,7 @@ export type Strings = {
     };
     list: {
       count: (ready: string, total: string) => string;
+      gameJury: () => string;
       sent: () => string;
       type: () => string;
     };
@@ -114,6 +115,7 @@ export type Strings = {
       tournament: () => string;
     };
     site: {
+      gameJuryComment: () => string;
       overridden: (id: string) => string;
       status: (status: string) => string;
     };
@@ -123,6 +125,7 @@ export type Strings = {
       open: () => string;
     };
     verdict: {
+      byGameJury: () => string;
       byHand: () => string;
       byVotes: (pro: string, contra: string) => string;
       followVotes: () => string;

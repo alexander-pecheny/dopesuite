@@ -12,6 +12,8 @@ type = "Апелляции"
 count = 'готово {{.ready}}/{{.total}}'
 # Tooltip of the ✓ on a card whose verdict the site already has.
 sent = "Вердикт уже на турнирном сайте"
+# The same ✓ when the game jury accepted the answer before the appeal jury ruled.
+game_jury = "Ответ зачтён игровым жюри"
 
 [kind]
 # What the appeal asks for, after the question number in its heading.
@@ -75,12 +77,16 @@ status_label = "Решение"
 follow_votes = "По голосам"
 undecided = "Не решено"
 by_hand = "выставлено вручную"
+by_game_jury = "ответ зачтён игровым жюри"
 by_votes = 'по голосам {{.pro}}:{{.contra}}'
 no_text = "Текст вердикта ещё не написан."
 placeholder = "Обоснование вердикта. Оно уйдёт на турнирный сайт."
 
 [site]
 status = 'На сайте: {{.status}}'
+# The comment the site itself closes an appeal with once the game jury accepts
+# the answer. xy compares against it, so it has to match the site's wording.
+game_jury_comment = "ответ зачтён игровым жюри"
 overridden = 'На сайте не рассматривалась: принята апелляция {{.id}}'
 
 [settings]

@@ -126,6 +126,22 @@ test("appeals: the export sends only ready verdicts the site does not have", () 
   assert.deepEqual(A.planExport(held, votes.slice(1), now), [], "a juror has not voted");
 });
 
+test("appeals: an answer the game jury accepted leaves the appeal jury nothing to do", () => {
+  const closed = site({ status: "A", comment: "ответ зачтён игровым жюри" });
+  const before = A.fromSite(site(), contro);
+  const votes = [1, 2, 3].map((userId) => ({ cardId: 10, userId, value: "against" }));
+  const plan = A.planRefresh([{ cardId: 10, rank: "a", appeal: before }], [closed], contro, "");
+  const a = plan.update[0].appeal;
+  assert.equal(a.verdict.status, "", "the jury's own verdict is left as it was");
+  assert.equal(A.readyStatus(a, { for: 0, against: 2 }), "A");
+  assert.equal(A.readyStatus({ ...a, site: { ...a.site, comment: "Принять" } }, { for: 0, against: 2 }), "");
+
+  const ruled = { ...before, verdict: { status: "D", text: "Вердикт: отклонить" } };
+  assert.deepEqual(A.planExport([{ cardId: 10, rank: "a", appeal: ruled }], votes, [closed]), [], "even when the card was not refreshed");
+  const row = A.verdictRows([{ cardId: 10, rank: "a", appeal: { ...ruled, site: a.site } }], votes)[1];
+  assert.deepEqual(row.slice(-2), ["A", "ответ зачтён игровым жюри"]);
+});
+
 test("appeals: the settings survive a round trip and a broken value", () => {
   const m = { tournamentId: 7696, packetListId: 4, manual: false };
   assert.deepEqual(A.parseMeta(A.composeMeta(m)), m);

@@ -9,7 +9,7 @@ import S from "./i18nstrings.js";
 import { xyApp } from "./app.js";
 import { icon, iconed } from "./icons_gen.js";
 import { linkSegments } from "./timeline.js";
-import { backersOf, composeAppeal, enoughBackers, readyStatus, takesAnalogies, tally, verdictStatus, type Appeal, type AppealFields, type Controversial, type Status, type Vote, type VoteValue } from "./appeals.js";
+import { backersOf, composeAppeal, enoughBackers, readyStatus, takenByGameJury, takesAnalogies, tally, verdictStatus, type Appeal, type AppealFields, type Controversial, type Status, type Vote, type VoteValue } from "./appeals.js";
 
 const { el } = xyApp;
 
@@ -209,7 +209,7 @@ export function createAppealCard(deps: AppealCardDeps): AppealCard {
   function decided(cardId: number, a: Appeal): HTMLElement {
     const t = tally(deps.votes(), cardId);
     const status = readyStatus(a, t);
-    const how = !status ? "" : verdictStatus(a, t).byHand ? S.appeals.verdict.byHand() : S.appeals.verdict.byVotes(String(t.for), String(t.against));
+    const how = !status ? "" : takenByGameJury(a.site) ? S.appeals.verdict.byGameJury() : verdictStatus(a, t).byHand ? S.appeals.verdict.byHand() : S.appeals.verdict.byVotes(String(t.for), String(t.against));
     const row = el("div", { class: "u-row u-gap-sm u-align-center u-wrap" },
       el("span", { class: "badge" + tone(status), text: status ? statusText(status) : S.appeals.verdict.undecided() }));
     if (how) row.append(el("span", { class: "hint", text: how }));

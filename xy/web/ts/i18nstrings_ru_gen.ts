@@ -67,6 +67,7 @@ export const RU: Strings = {
     },
     list: {
       count: (ready: string, total: string) => `готово ${ready}/${total}`,
+      gameJury: () => "Ответ зачтён игровым жюри",
       sent: () => "Вердикт уже на турнирном сайте",
       type: () => "Апелляции",
     },
@@ -115,6 +116,7 @@ export const RU: Strings = {
       tournament: () => "Номер или ссылка на турнир на турнирном сайте",
     },
     site: {
+      gameJuryComment: () => "ответ зачтён игровым жюри",
       overridden: (id: string) => `На сайте не рассматривалась: принята апелляция ${id}`,
       status: (status: string) => `На сайте: ${status}`,
     },
@@ -124,6 +126,7 @@ export const RU: Strings = {
       open: () => "Не рассмотрена",
     },
     verdict: {
+      byGameJury: () => "ответ зачтён игровым жюри",
       byHand: () => "выставлено вручную",
       byVotes: (pro: string, contra: string) => `по голосам ${pro}:${contra}`,
       followVotes: () => "По голосам",
