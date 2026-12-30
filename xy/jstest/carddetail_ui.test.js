@@ -96,6 +96,14 @@ test("a card opens on version 1 with Сохранить off; the draft turns it 
   await new Promise((r) => setTimeout(r, 0));
 });
 
+test("a card opens at its top, wherever the last one was scrolled to", async () => {
+  const { cd, card } = setup();
+  const at = [];
+  p.node("cardOverlay").firstElementChild = { scrollTo: (x, y) => at.push(x, y) };
+  await cd.openCard(card);
+  assert.deepEqual(at, [0, 0]);
+});
+
 test("Отмена puts the saved text back and stays on the tab", async () => {
   const { cd, card } = setup();
   await cd.openCard(card);

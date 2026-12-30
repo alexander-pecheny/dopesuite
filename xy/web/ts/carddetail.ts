@@ -1536,6 +1536,7 @@ export function createCardDetail(deps: CardDetailDeps): CardDetail {
     cardCloseBtn.title = back ? S.card.view.back() : S.card.view.close();
     cardCloseBtn.setAttribute("aria-label", cardCloseBtn.title);
     cardOverlay.hidden = false;
+    cardOverlay.firstElementChild?.scrollTo(0, 0);
     // Opened from a list preview, the card takes that preview's place rather
     // than stacking on top of it — one step forward, so one back gets out.
     if (cardReturn) overlayStack.replace(previewOverlay, stackEntry, cardUrl(card.id));
