@@ -365,7 +365,6 @@ var RU = Strings{
 			NewLabelPlaceholder: func() string { return "Новая метка" },
 			NewLabelTitle:       func() string { return "Создать и добавить метку" },
 			PlayingsLabel:       func() string { return "Тесты" },
-			PreviewDblclick:     func() string { return "Двойной клик — редактировать" },
 			ScreenLabel:         func() string { return " для экрана" },
 			ScreenTitle: func() string {
 				return "Экранный режим: убрать пометки ведущему [в скобках] и ударения"

@@ -131,8 +131,6 @@ to4s_title = "Разобрать простой текст вопроса в ф�
 # The screen-mode checkbox (also the list-preview overlay's identical toggle).
 screen_title = "Экранный режим: убрать пометки ведущему [в скобках] и ударения"
 screen_label = " для экрана"
-# Tooltip of the preview body: double-click edits.
-preview_dblclick = "Двойной клик — редактировать"
 # Label above the raw-text editor.
 desc_label = "Описание"
 # The button beside it that copies the editor's 4s text.

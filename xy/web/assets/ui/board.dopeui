@@ -114,7 +114,7 @@ page title=@board.page.title kind="board" scripts="dist/board.js dist/timer.js"
       tabpanel id="cardViewPreview"
         mount id="cardMissing" kind="card-missing" hidden
         checkbox id="cardPreviewScreen" kind="card-preview" title=@board.card.screen_title @board.card.screen_label
-        mount id="cardPreviewBody" kind="card-preview-body" title=@board.card.preview_dblclick
+        mount id="cardPreviewBody" kind="card-preview-body"
 
       -- Fields: structured field editor (question cards)
       tabpanel id="cardViewFields"

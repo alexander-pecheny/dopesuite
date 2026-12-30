@@ -303,7 +303,6 @@ export const RU: Strings = {
       newLabelPlaceholder: () => "Новая метка",
       newLabelTitle: () => "Создать и добавить метку",
       playingsLabel: () => "Тесты",
-      previewDblclick: () => "Двойной клик — редактировать",
       screenLabel: () => " для экрана",
       screenTitle: () => "Экранный режим: убрать пометки ведущему [в скобках] и ударения",
       seenAdd: () => "Видели вне тестов…",

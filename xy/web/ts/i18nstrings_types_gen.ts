@@ -302,7 +302,6 @@ export type Strings = {
       newLabelPlaceholder: () => string;
       newLabelTitle: () => string;
       playingsLabel: () => string;
-      previewDblclick: () => string;
       screenLabel: () => string;
       screenTitle: () => string;
       seenAdd: () => string;

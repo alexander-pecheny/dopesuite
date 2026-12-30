@@ -1214,6 +1214,18 @@ function markDrop(body: HTMLElement | null): void {
   body?.classList.add("kcards-drop");
 }
 
+// The drop places the card once more: a quick release over a new spot comes
+// without a dragover of its own.
+function placeDraggedCard(body: HTMLElement, y: number): void {
+  const after = dragAfter(body, y);
+  const dragging = document.querySelector(".kcard.dragging");
+  if (!dragging || (dragging.parentElement === body && dragging.nextElementSibling === after)) return;
+  // Both columns now differ from the state, so neither may outlive the drag.
+  columns.forget(draggedCardListId() ?? undefined);
+  columns.forget(Number(body.dataset.listId));
+  body.insertBefore(dragging, after);
+}
+
 kanban.addEventListener("dragover", (e) => {
   const body = isCardDrag(e) ? cardsUnder(e.clientX) : null;
   if (!body) return;
@@ -1223,13 +1235,7 @@ kanban.addEventListener("dragover", (e) => {
   // insertion point among them means nothing — the column only says «drop
   // here» and the drop appends to the list's true end.
   if (labelFilter.active()) { markDrop(draggedCardListId() === listId ? null : body); return; }
-  const after = dragAfter(body, e.clientY);
-  const dragging = document.querySelector(".kcard.dragging");
-  if (!dragging || (dragging.parentElement === body && dragging.nextElementSibling === after)) return;
-  // Both columns now differ from the state, so neither may outlive the drag.
-  columns.forget(draggedCardListId() ?? undefined);
-  columns.forget(listId);
-  body.insertBefore(dragging, after);
+  placeDraggedCard(body, e.clientY);
 });
 // Chrome refuses a drop on an element that has accepted neither dragenter nor
 // dragover, which a quick release over the next card would otherwise hit.
@@ -1256,6 +1262,7 @@ kanban.addEventListener("drop", (e) => {
     return;
   }
   cardDragCommitted = true;
+  placeDraggedCard(body, e.clientY);
   void commitCardMove(cardId, listId, body);
 });
 
@@ -1295,20 +1302,23 @@ function snapToUnitStart(col: Element | null): Element | null {
   return first;
 }
 
+function placeDraggedLists(x: number): void {
+  const others = [...kanban.querySelectorAll(".klist[data-list-id]:not(.dragging)")];
+  const after = snapToUnitStart(dragAfterInX(others, x));
+  placeBlock(kanban, listDragBlock(), after || kanban.querySelector(".klist-add"));
+}
+
 kanban.addEventListener("dragover", (e) => {
   if (listDragId == null || !e.dataTransfer?.types.includes("text/xy-list")) return;
   e.preventDefault();
-  const block = listDragBlock();
-  if (!block.length) return;
-  const others = [...kanban.querySelectorAll(".klist[data-list-id]:not(.dragging)")];
-  const after = snapToUnitStart(dragAfterInX(others, e.clientX));
-  placeBlock(kanban, block, after || kanban.querySelector(".klist-add"));
+  placeDraggedLists(e.clientX);
 });
 
 kanban.addEventListener("drop", (e) => {
   if (listDragId == null || !e.dataTransfer?.types.includes("text/xy-list")) return;
   e.preventDefault();
   listDragCommitted = true;
+  placeDraggedLists(e.clientX);
   // Fold the DOM column order into units and persist it via the same rank
   // writer the lists-management modal uses.
   const order = [...kanban.querySelectorAll<HTMLElement>(".klist[data-list-id]")]
