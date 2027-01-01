@@ -92,7 +92,7 @@ func (s *server) handleJuryPage(w http.ResponseWriter, r *http.Request, sc route
 	}
 	form = append(form, autosaveRow())
 	v.body = []ui.Item{
-		ui.Section(append([]ui.Item{hint(str.Final.Jury.Lead(dayText(c.FinalEnd))), progressHint(marked, len(qs))}, noticeOf(r)...)...),
+		ui.Section(append([]ui.Item{hint(str.Final.Jury.Lead(dayText(c.FinalEnd))), progressHint(marked, len(qs)), answersToggle()}, noticeOf(r)...)...),
 		ui.Section(ui.Form(form...)),
 	}
 	return s.ok(w, r, v)

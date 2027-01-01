@@ -470,7 +470,7 @@ func (s *server) tiebreakBody(ctx context.Context, c contest.Contest, j juror) (
 	}
 	return []ui.Item{
 		ui.Section(subhead(str.Vote.Tiebreak.Title()), hint(str.Vote.Tiebreak.Lead(dayText(c.FactcheckEnd))),
-			progressHint(marked, len(qs))),
+			progressHint(marked, len(qs)), answersToggle()),
 		ui.Section(ui.Form(append(form, autosaveRow())...)),
 	}, nil
 }
