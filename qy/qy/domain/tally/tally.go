@@ -5,6 +5,7 @@ package tally
 
 import (
 	"cmp"
+	"math"
 	"slices"
 )
 
@@ -12,23 +13,38 @@ import (
 // first stage; any other question they liked gets one point.
 const FavouritePoints = 3
 
-// Count is one question's first-stage points from one jury.
+// Count is one question's first-stage points from one jury. Rank is its place
+// in that jury's closed tie-break round, 0 if it was not in the round.
 type Count struct {
-	ID int64
-	QY int
-	N  int
+	ID   int64
+	QY   int
+	N    int
+	Rank int
 }
+
+// before orders counts best first: by points, then by the round's place, ranked
+// questions ahead of the rest.
+func before(a, b Count) int {
+	return cmp.Or(cmp.Compare(b.N, a.N), cmp.Compare(rankKey(a.Rank), rankKey(b.Rank)), cmp.Compare(a.QY, b.QY))
+}
+
+func rankKey(r int) int {
+	if r == 0 {
+		return math.MaxInt
+	}
+	return r
+}
+
+func same(a, b Count) bool { return a.N == b.N && a.Rank == b.Rank }
 
 // Cut takes the n questions with the most points, best first. Questions in
 // skip are passed over, and a question nobody liked is never taken. When the
-// nth question and the next one have the same points, Cut takes only the
-// questions above them and returns every question with those points as tied:
+// nth question and the next one have the same points and rank, Cut takes only
+// the questions above them and returns every question level with them as tied:
 // a tie-break round decides which of them fill the places left.
 func Cut(counts []Count, n int, skip map[int64]bool) (in, tied []Count) {
 	sorted := slices.Clone(counts)
-	slices.SortStableFunc(sorted, func(a, b Count) int {
-		return cmp.Or(cmp.Compare(b.N, a.N), cmp.Compare(a.QY, b.QY))
-	})
+	slices.SortStableFunc(sorted, before)
 	var open []Count
 	for _, c := range sorted {
 		if !skip[c.ID] && c.N > 0 {
@@ -38,15 +54,14 @@ func Cut(counts []Count, n int, skip map[int64]bool) (in, tied []Count) {
 	if len(open) <= n {
 		return open, nil
 	}
-	if n == 0 || open[n-1].N != open[n].N {
+	if n == 0 || !same(open[n-1], open[n]) {
 		return open[:n], nil
 	}
-	edge := open[n-1].N
 	for _, c := range open {
-		if c.N > edge {
-			in = append(in, c)
-		} else if c.N == edge {
+		if same(c, open[n-1]) {
 			tied = append(tied, c)
+		} else if len(tied) == 0 {
+			in = append(in, c)
 		}
 	}
 	return in, tied
@@ -63,6 +78,9 @@ type Candidate struct {
 	Excluded bool
 	// Pinned questions join the shortlist whatever their likes.
 	Pinned bool
+	// ExpertRank and PeopleRank are the question's places in the closed
+	// tie-break round at each cut, 0 where it was not in it.
+	ExpertRank, PeopleRank int
 }
 
 // Why a question is on the shortlist.
@@ -96,6 +114,9 @@ type Tie struct {
 	Ballots int
 	// Settled is set once the count puts exactly Places questions above the rest.
 	Settled bool
+	// Undefined is a cut the closed round cannot make: questions level on
+	// points and rank across the border, or fewer questions than places.
+	Undefined bool
 }
 
 // settle counts the tie-break marks for t.
@@ -164,16 +185,22 @@ func (o Outcome) Contenders() []int64 {
 // Shortlist is the rule of the first stage: the expert jury's top expertN,
 // then the people's jury's top peopleN among the rest, then the pinned
 // questions. A tie at either cut goes to a tie-break round, whose marks are
-// the expert jurors' ballots in marks.
-func Shortlist(cands []Candidate, expertN, peopleN int, marks []Ballot) Outcome {
+// the expert jurors' ballots in marks. Once the round is closed, the
+// candidates' ranks from it break ties instead, and what they cannot break is
+// undefined.
+func Shortlist(cands []Candidate, expertN, peopleN int, marks []Ballot, closed bool) Outcome {
 	skip := map[int64]bool{}
 	var expert, people []Count
 	for _, c := range cands {
 		if c.Excluded {
 			skip[c.ID] = true
 		}
-		expert = append(expert, Count{c.ID, c.QY, c.Expert})
-		people = append(people, Count{c.ID, c.QY, c.People})
+		e, p := Count{c.ID, c.QY, c.Expert, 0}, Count{c.ID, c.QY, c.People, 0}
+		if closed {
+			e.Rank, p.Rank = c.ExpertRank, c.PeopleRank
+		}
+		expert = append(expert, e)
+		people = append(people, p)
 	}
 	var o Outcome
 	take := func(id int64, qy int, why string, tiebreak bool) {
@@ -187,16 +214,22 @@ func Shortlist(cands []Candidate, expertN, peopleN int, marks []Ballot) Outcome 
 	cut := func(cs []Count, n int, why string) {
 		in, tied := Cut(cs, n, skip)
 		for _, c := range in {
-			take(c.ID, c.QY, why, false)
+			take(c.ID, c.QY, why, c.Rank > 0)
+		}
+		if closed && len(tied) == 0 && len(in) < n {
+			o.Ties = append(o.Ties, Tie{Why: why, Places: n - len(in), Undefined: true})
+			return
 		}
 		if len(tied) == 0 {
 			return
 		}
-		t := Tie{Why: why, Points: tied[0].N, Places: n - len(in)}
+		t := Tie{Why: why, Points: tied[0].N, Places: n - len(in), Undefined: closed}
 		for _, c := range tied {
 			t.IDs = append(t.IDs, c.ID)
 		}
-		t.settle(marks)
+		if !closed {
+			t.settle(marks)
+		}
 		o.Ties = append(o.Ties, t)
 		if !t.Settled {
 			for _, id := range t.IDs {

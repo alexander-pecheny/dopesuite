@@ -49,6 +49,15 @@ CREATE TABLE contests(
   results_published_at text
 , factcheck_published_at text);
 
+-- table factcheck_set
+CREATE TABLE factcheck_set(
+  year integer not null references contests(year) on delete cascade,
+  question_id integer not null references questions(id) on delete cascade,
+  expert_rank integer not null default 0,
+  people_rank integer not null default 0,
+  primary key(year, question_id)
+);
+
 -- table jurors
 CREATE TABLE jurors(
   year integer not null references contests(year) on delete cascade,

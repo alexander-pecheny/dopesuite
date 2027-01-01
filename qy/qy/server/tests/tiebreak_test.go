@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	qyserver "qy/qy/server"
 )
 
 // The shortlist has exactly as many places as the rules give each jury. When
@@ -13,8 +15,10 @@ import (
 // tie-break round during the factcheck, and the shortlist cannot be frozen
 // until the round settles the tie.
 
-func TestATieAtTheCutGoesToATieBreakRound(t *testing.T) {
-	w := newWorld(t)
+// tiedWorld is a contest in its factcheck where альфа is through by the expert
+// jury and бета and гамма tie for the last place.
+func tiedWorld(t *testing.T) (w *world, ex1, ex2 *qyserver.Client, id map[string]string) {
+	w = newWorld(t)
 	w.ts.SetNow(day(t, "2026-11-10", 12))
 	answers := []string{"альфа", "бета", "гамма"}
 	texts := map[int]string{}
@@ -30,16 +34,20 @@ func TestATieAtTheCutGoesToATieBreakRound(t *testing.T) {
 	for _, h := range []string{"ex1", "ex2"} {
 		w.post(w.admin, "/admin/contest/2026/jurors", url.Values{"name": {h}, "telegram": {h}, "kind": {"expert"}}, http.StatusSeeOther)
 	}
-	ex1, ex2 := w.user("ex1"), w.user("ex2")
-	id := map[string]string{}
+	ex1, ex2 = w.user("ex1"), w.user("ex2")
+	id = map[string]string{}
 	for _, a := range answers {
 		id[a] = strconv.FormatInt(w.questionID(a), 10)
 	}
 	// альфа is through; бета and гамма tie for the last place.
 	w.post(ex1, "/2026/vote", url.Values{"portion": {"1"}, "like": {id["альфа"], id["бета"]}}, http.StatusSeeOther)
 	w.post(ex2, "/2026/vote", url.Values{"portion": {"1"}, "like": {id["альфа"], id["гамма"]}}, http.StatusSeeOther)
-
 	w.ts.SetNow(day(t, "2027-01-02", 12))
+	return w, ex1, ex2, id
+}
+
+func TestATieAtTheCutGoesToATieBreakRound(t *testing.T) {
+	w, ex1, ex2, id := tiedWorld(t)
 	report := w.get(w.admin, "/admin/contest/2026/stage1", http.StatusOK)
 	if strings.Count(report, "Ничья, дополнительный тур") != 2 || !strings.Contains(report, "Ничья пока не разрешена") {
 		t.Error("the report should show the tie and that it is open")
@@ -79,4 +87,36 @@ func TestATieAtTheCutGoesToATieBreakRound(t *testing.T) {
 		t.Error("a frozen shortlist has no tie-break round")
 	}
 	w.post(w.user("pe"), "/2026/vote/tiebreak", nil, http.StatusForbidden)
+}
+
+// Publishing the factcheck closes the round: the marks stand, a withdrawn like
+// moves the next question of the preliminary shortlist up, and a cut the round
+// cannot make is undefined.
+func TestPublishingTheFactcheckClosesTheRound(t *testing.T) {
+	w, ex1, ex2, id := tiedWorld(t)
+	w.post(w.admin, "/admin/contest/2026/factcheck/publish", nil, http.StatusBadRequest)
+	w.post(ex1, "/2026/vote/tiebreak", url.Values{"mark" + id["бета"]: {"4"}, "mark" + id["гамма"]: {"9"}}, http.StatusSeeOther)
+	w.post(w.admin, "/admin/contest/2026/factcheck/publish", nil, http.StatusSeeOther)
+	if n := w.count(`select count(*) from factcheck_set`); n != 3 {
+		t.Errorf("factcheck set: %d questions, want 3", n)
+	}
+	if page := w.get(ex1, "/2026/vote", http.StatusOK); strings.Contains(page, `name="mark`) {
+		t.Error("the round is still open after the factcheck is published")
+	}
+	w.post(ex2, "/2026/vote/tiebreak", url.Values{"mark" + id["бета"]: {"9"}, "mark" + id["гамма"]: {"1"}}, http.StatusBadRequest)
+
+	// гамма won the round and loses its only like; бета moves up.
+	w.post(ex2, "/2026/vote", url.Values{"like": {id["альфа"]}}, http.StatusSeeOther)
+	w.post(w.admin, "/admin/contest/2026/freeze", nil, http.StatusSeeOther)
+	if n := w.count(`select count(*) from shortlist where question_id in (?, ?)`, id["альфа"], id["бета"]); n != 2 {
+		t.Error("бета should have moved up to the place гамма left")
+	}
+	w.post(w.admin, "/admin/contest/2026/unfreeze", nil, http.StatusSeeOther)
+
+	// With бета's like gone too, nothing in the set can fill the place.
+	w.post(ex1, "/2026/vote", url.Values{"like": {id["альфа"]}}, http.StatusSeeOther)
+	if report := w.get(w.admin, "/admin/contest/2026/stage1", http.StatusOK); !strings.Contains(report, "Не определено") {
+		t.Error("the report should call the missing place undefined")
+	}
+	w.post(w.admin, "/admin/contest/2026/freeze", nil, http.StatusBadRequest)
 }

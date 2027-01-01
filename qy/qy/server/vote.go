@@ -410,7 +410,7 @@ func (s *server) factcheckBody(ctx context.Context, c contest.Contest, j juror) 
 // tied at a cut of the shortlist, settled or not, since a mark still to come
 // may change the count. A frozen shortlist has no round.
 func tiedQuestions(ctx context.Context, q store.Querier, c contest.Contest) ([]store.Question, error) {
-	if c.ShortlistFrozenAt != "" {
+	if c.ShortlistFrozenAt != "" || c.FactcheckPublishedAt != "" {
 		return nil, nil
 	}
 	_, o, err := shortlistNow(ctx, q, c)
@@ -484,6 +484,9 @@ func (s *server) handleTiebreak(w http.ResponseWriter, r *http.Request, sc route
 	}
 	if c.StageAt(s.now()) != contest.Factcheck {
 		return userError(str.Vote.Page.Closed(dayText(c.PrelimStart), dayText(c.FactcheckEnd)))
+	}
+	if c.FactcheckPublishedAt != "" {
+		return userError(str.Vote.Tiebreak.Closed())
 	}
 	err = s.withWriteTx(ctx, "tiebreak", func(ctx context.Context, tx *sql.Tx) error {
 		qs, err := tiedQuestions(ctx, tx, c)

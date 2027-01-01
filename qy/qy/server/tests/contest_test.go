@@ -280,6 +280,8 @@ func TestAContestEndToEnd(t *testing.T) {
 	if !strings.Contains(report, "По экспертному жюри") {
 		t.Error("the report does not say why a question is on the shortlist")
 	}
+	// One question is left for the places, so a cut of 12 would be undefined.
+	w.ts.Exec(`update contests set expert_cutoff = 1, people_cutoff = 0`)
 	w.post(w.admin, "/admin/contest/2026/freeze", nil, http.StatusSeeOther)
 	if n := w.count(`select count(*) from shortlist`); n != 1 {
 		t.Fatalf("shortlist: %d", n)

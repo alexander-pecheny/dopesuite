@@ -16,7 +16,7 @@ func ids[T any](xs []T, id func(T) int64) []int64 {
 func countIDs(cs []Count) []int64 { return ids(cs, func(c Count) int64 { return c.ID }) }
 
 func TestCutLeavesATieAtTheCutToTheTieBreak(t *testing.T) {
-	counts := []Count{{1, 1, 5}, {2, 2, 4}, {3, 3, 3}, {4, 4, 3}, {5, 5, 3}, {6, 6, 2}}
+	counts := []Count{{1, 1, 5, 0}, {2, 2, 4, 0}, {3, 3, 3, 0}, {4, 4, 3, 0}, {5, 5, 3, 0}, {6, 6, 2, 0}}
 	in, tied := Cut(counts, 3, nil)
 	if got, want := countIDs(in), []int64{1, 2}; !reflect.DeepEqual(got, want) {
 		t.Errorf("in: got %v, want %v", got, want)
@@ -27,7 +27,7 @@ func TestCutLeavesATieAtTheCutToTheTieBreak(t *testing.T) {
 }
 
 func TestCutTakesATieAboveTheCut(t *testing.T) {
-	counts := []Count{{1, 1, 5}, {2, 2, 5}, {3, 3, 3}, {4, 4, 2}}
+	counts := []Count{{1, 1, 5, 0}, {2, 2, 5, 0}, {3, 3, 3, 0}, {4, 4, 2, 0}}
 	in, tied := Cut(counts, 3, nil)
 	if got, want := countIDs(in), []int64{1, 2, 3}; !reflect.DeepEqual(got, want) || tied != nil {
 		t.Errorf("got %v and %v, want %v and no tie", got, countIDs(tied), want)
@@ -35,14 +35,14 @@ func TestCutTakesATieAboveTheCut(t *testing.T) {
 }
 
 func TestCutNeverTakesAnUnlikedQuestion(t *testing.T) {
-	counts := []Count{{1, 1, 1}, {2, 2, 0}, {3, 3, 0}}
+	counts := []Count{{1, 1, 1, 0}, {2, 2, 0, 0}, {3, 3, 0, 0}}
 	if in, tied := Cut(counts, 3, nil); len(in) != 1 || tied != nil {
 		t.Errorf("got %v, %v", in, tied)
 	}
 }
 
 func TestCutBreaksOrderByNumber(t *testing.T) {
-	counts := []Count{{10, 9, 3}, {11, 3, 3}, {12, 4, 1}}
+	counts := []Count{{10, 9, 3, 0}, {11, 3, 3, 0}, {12, 4, 1, 0}}
 	in, _ := Cut(counts, 2, nil)
 	if got, want := countIDs(in), []int64{11, 10}; !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v, want %v", got, want)
@@ -58,7 +58,7 @@ func TestShortlistFollowsTheRules(t *testing.T) {
 		{ID: 5, QY: 5, People: 1},
 		{ID: 6, QY: 6, Pinned: true},
 	}
-	o := Shortlist(cands, 1, 1, nil)
+	o := Shortlist(cands, 1, 1, nil, false)
 	want := []Pick{{1, 1, ByExpert, false}, {4, 4, ByPeople, false}, {6, 6, ByPin, false}}
 	if !reflect.DeepEqual(o.Picks, want) || len(o.Ties) != 0 {
 		t.Errorf("got %v and ties %v\nwant %v", o.Picks, o.Ties, want)
@@ -79,7 +79,7 @@ func tiedCandidates() []Candidate {
 }
 
 func TestATieWaitsForItsRound(t *testing.T) {
-	o := Shortlist(tiedCandidates(), 3, 1, nil)
+	o := Shortlist(tiedCandidates(), 3, 1, nil, false)
 	if o.Settled() || len(o.Ties) != 1 {
 		t.Fatalf("got %+v", o)
 	}
@@ -104,7 +104,7 @@ func TestTheRoundFillsThePlacesLeft(t *testing.T) {
 		// A ballot that leaves a tied question unmarked is not counted.
 		{2: 10, 3: 1},
 	}
-	o := Shortlist(tiedCandidates(), 3, 1, marks)
+	o := Shortlist(tiedCandidates(), 3, 1, marks, false)
 	if !o.Settled() || o.Ties[0].Ballots != 2 {
 		t.Fatalf("got %+v", o)
 	}
@@ -120,7 +120,7 @@ func TestARoundThatTiesAtTheCutIsNotSettled(t *testing.T) {
 		{2: 1, 3: 9, 4: 8, 5: 2},
 		{2: 1, 3: 9, 4: 2, 5: 8},
 	}
-	o := Shortlist(tiedCandidates(), 3, 1, marks)
+	o := Shortlist(tiedCandidates(), 3, 1, marks, false)
 	if o.Settled() {
 		t.Errorf("4 and 5 tie for the last place: %+v", o.Ties)
 	}
@@ -132,7 +132,7 @@ func TestATieAtThePeoplesCut(t *testing.T) {
 		{ID: 2, QY: 2, People: 4},
 		{ID: 3, QY: 3, People: 4},
 	}
-	o := Shortlist(cands, 1, 1, []Ballot{{2: 4, 3: 6}})
+	o := Shortlist(cands, 1, 1, []Ballot{{2: 4, 3: 6}}, false)
 	if !o.Settled() || o.Ties[0].Why != ByPeople {
 		t.Fatalf("got %+v", o)
 	}
@@ -186,5 +186,52 @@ func TestResultsOrderByTheBetterPlace(t *testing.T) {
 	// the tie between them.
 	if want := []int64{1, 3, 2}; !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+// ranked is tiedCandidates after a round that put 3, 5, 2 and 4 in that order.
+func ranked() []Candidate {
+	cands := tiedCandidates()
+	for i, r := range map[int]int{1: 3, 2: 1, 3: 4, 4: 2} {
+		cands[i].ExpertRank = r
+	}
+	return cands
+}
+
+func TestAClosedRoundMovesTheNextQuestionUp(t *testing.T) {
+	cands := ranked()
+	cands[2].Expert = 4 // 3 won the round, then lost a like
+	o := Shortlist(cands, 3, 1, nil, true)
+	if !o.Settled() {
+		t.Fatalf("got %+v", o.Ties)
+	}
+	want := []Pick{{1, 1, ByExpert, false}, {5, 5, ByExpert, true}, {2, 2, ByExpert, true}}
+	if !reflect.DeepEqual(o.Picks[:3], want) {
+		t.Errorf("got %v, want %v", o.Picks, want)
+	}
+}
+
+func TestAQuestionThatFallsIntoTheRoundGoesBehindIt(t *testing.T) {
+	cands := ranked()
+	cands[0].Expert = 5 // 1 was through, then lost likes down to the round's level
+	o := Shortlist(cands, 3, 1, nil, true)
+	var got []int64
+	for _, p := range o.Picks[:3] {
+		got = append(got, p.ID)
+	}
+	if !o.Settled() || !reflect.DeepEqual(got, []int64{3, 5, 2}) {
+		t.Errorf("got %v, ties %+v", got, o.Ties)
+	}
+}
+
+func TestWhatAClosedRoundCannotDecideIsUndefined(t *testing.T) {
+	o := Shortlist(tiedCandidates(), 3, 1, nil, true)
+	if o.Settled() || len(o.Ties) != 1 || !o.Ties[0].Undefined || len(o.Ties[0].IDs) != 4 {
+		t.Errorf("a round with no marks leaves the cut undefined: %+v", o.Ties)
+	}
+	few := []Candidate{{ID: 1, QY: 1, Expert: 2}, {ID: 2, QY: 2, People: 1}}
+	o = Shortlist(few, 3, 1, nil, true)
+	if o.Settled() || !o.Ties[0].Undefined || o.Ties[0].Places != 2 {
+		t.Errorf("too few questions for the places is undefined: %+v", o.Ties)
 	}
 }

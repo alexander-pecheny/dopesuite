@@ -89,16 +89,71 @@ func candidates(ctx context.Context, q store.Querier, c contest.Contest) ([]cand
 	return out, nil
 }
 
-func computeShortlist(c contest.Contest, cands []candidate, marks []tally.Ballot) tally.Outcome {
+// checked is a question of the factcheck set, with its ranks from the closed
+// tie-break round.
+type checked struct{ expert, people int }
+
+func computeShortlist(c contest.Contest, cands []candidate, marks []tally.Ballot, set map[int64]checked) tally.Outcome {
+	closed := c.FactcheckPublishedAt != ""
 	in := make([]tally.Candidate, len(cands))
 	for i, cd := range cands {
+		r, ok := set[cd.ID]
 		in[i] = tally.Candidate{
 			ID: cd.ID, QY: cd.QY, Expert: cd.expert.points(), People: cd.people.points(),
-			Excluded: cd.AuthorDeclined || cd.Pin == "remove",
-			Pinned:   cd.Pin == "add",
+			Excluded:   cd.AuthorDeclined || cd.Pin == "remove" || closed && !ok,
+			Pinned:     cd.Pin == "add",
+			ExpertRank: r.expert, PeopleRank: r.people,
 		}
 	}
-	return tally.Shortlist(in, c.ExpertCutoff, c.PeopleCutoff, marks)
+	return tally.Shortlist(in, c.ExpertCutoff, c.PeopleCutoff, marks, closed)
+}
+
+func factcheckSet(ctx context.Context, q store.Querier, year int) (map[int64]checked, error) {
+	out := map[int64]checked{}
+	err := scanRows(ctx, q, `select question_id, expert_rank, people_rank from factcheck_set where year = ?`, []any{year}, func(rows *sql.Rows) error {
+		var id int64
+		var r checked
+		if err := rows.Scan(&id, &r.expert, &r.people); err != nil {
+			return err
+		}
+		out[id] = r
+		return nil
+	})
+	return out, err
+}
+
+// closeRound writes the factcheck set: the preliminary shortlist as it stands,
+// each tied question with its place in the round.
+func closeRound(ctx context.Context, tx *sql.Tx, c contest.Contest) error {
+	_, o, err := shortlistNow(ctx, tx, c)
+	if err != nil {
+		return err
+	}
+	if !o.Settled() {
+		return userError(str.Admin.Stage1.FactcheckUnsettled())
+	}
+	set := map[int64]checked{}
+	for _, id := range o.Contenders() {
+		set[id] = checked{}
+	}
+	for _, t := range o.Ties {
+		for _, row := range t.Rows {
+			r := set[row.ID]
+			if t.Why == tally.ByPeople {
+				r.people = row.Place.From
+			} else {
+				r.expert = row.Place.From
+			}
+			set[row.ID] = r
+		}
+	}
+	for id, r := range set {
+		if _, err := tx.ExecContext(ctx, `insert into factcheck_set(year, question_id, expert_rank, people_rank) values(?, ?, ?, ?)`,
+			c.Year, id, r.expert, r.people); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // expertUserIDs are the users on the year's expert jury.
@@ -140,15 +195,22 @@ func shortlistNow(ctx context.Context, q store.Querier, c contest.Contest) ([]ca
 	if err != nil {
 		return nil, tally.Outcome{}, err
 	}
-	return cands, computeShortlist(c, cands, marks), nil
+	set, err := factcheckSet(ctx, q, c.Year)
+	if err != nil {
+		return nil, tally.Outcome{}, err
+	}
+	return cands, computeShortlist(c, cands, marks, set), nil
 }
 
 // shortlistIDs is the shortlist as it stands: the frozen one when there is
 // one. Before that it is the preliminary shortlist, with every question still
-// in a tie-break round.
+// in a tie-break round, and once the factcheck is published, the factcheck set.
 func shortlistIDs(ctx context.Context, q store.Querier, c contest.Contest) ([]int64, error) {
 	if c.ShortlistFrozenAt != "" {
 		return store.Collect(ctx, q, store.Scalar[int64], `select question_id from shortlist where year = ?`, c.Year)
+	}
+	if c.FactcheckPublishedAt != "" {
+		return store.Collect(ctx, q, store.Scalar[int64], `select question_id from factcheck_set where year = ?`, c.Year)
 	}
 	_, o, err := shortlistNow(ctx, q, c)
 	return o.Contenders(), err

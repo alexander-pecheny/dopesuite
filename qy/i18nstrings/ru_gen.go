@@ -318,7 +318,7 @@ var RU = Strings{
 			ByPin:  func() string { return "Вручную" },
 			Expert: func() string { return "Экспертное" },
 			FactcheckConfirm: func() string {
-				return "Опубликовать фактчек? Жюри увидит его и сможет снимать отметки."
+				return "Опубликовать фактчек? Жюри увидит его и сможет снимать отметки. Дополнительный тур закроется: в шорт-лист смогут попасть только вопросы предварительного шорт-листа, в порядке отметок и мест в туре."
 			},
 			FactcheckHint: func() string {
 				return "Жюри не видит фактчек и не может снимать отметки, пока он не опубликован. Экспертное жюри тем временем проходит дополнительный тур."
@@ -328,7 +328,10 @@ var RU = Strings{
 			FactcheckTitle:     func() string { return "Фактчек" },
 			FactcheckUnpublish: func() string { return "Скрыть фактчек" },
 			FactcheckUnpublishConfirm: func() string {
-				return "Скрыть фактчек от жюри? Снимать отметки снова будет нельзя."
+				return "Скрыть фактчек от жюри? Снимать отметки снова будет нельзя, а дополнительный тур откроется заново по текущим отметкам."
+			},
+			FactcheckUnsettled: func() string {
+				return "Опубликовать фактчек можно, когда дополнительный тур разрешит все ничьи."
 			},
 			Freeze: func() string { return "Утвердить" },
 			FreezeConfirm: func() string {
@@ -372,7 +375,15 @@ var RU = Strings{
 			TiedPeople:        func() string { return "Ничья, дополнительный тур у народного жюри" },
 			Total:             func() string { return "Всего" },
 			TournamentMissing: func(id string) string { return fmt.Sprintf("Турнира %s нет в buff.", id) },
-			Unfreeze:          func() string { return "Вернуть к подсчёту по отметкам" },
+			Undefined:         func() string { return "Не определено" },
+			UndefinedHint: func() string {
+				return "Дополнительный тур закрыт, а после снятия отметок у этих вопросов поровну очков и одно место в туре, или они в туре не участвовали. Решите вручную, как быть."
+			},
+			UndefinedShort: func(places int) string {
+				return fmt.Sprintf("После снятия отметок в этой части шорт-листа не хватает вопросов на %d %s.", places, core.Plural("ru", places, "место", "места", "мест"))
+			},
+			UndefinedTitle: func() string { return "Не определено" },
+			Unfreeze:       func() string { return "Вернуть к подсчёту по отметкам" },
 			UnfreezeConfirm: func() string {
 				return "Шорт-лист снова будет считаться по отметкам. Вернуть?"
 			},
@@ -887,6 +898,9 @@ var RU = Strings{
 			Title:     func(n string, date string) string { return fmt.Sprintf("Порция %s, открыта %s.", n, date) },
 		},
 		Tiebreak: VoteTiebreakStrings{
+			Closed: func() string {
+				return "Дополнительный тур закончился, когда опубликовали фактчек. Оценки больше не меняются."
+			},
 			Lead: func(date string) string {
 				return fmt.Sprintf("У этих вопросов поровну очков на границе прохода в шорт-лист. Оцените каждый по десятибалльной шкале до %s включительно. Оценки сохраняются сразу. Бюллетень засчитывается, только когда оценены все вопросы.", date)
 			},

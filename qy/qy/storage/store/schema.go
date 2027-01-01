@@ -333,6 +333,18 @@ create table portion_passes(
 	// Until the admins publish the factcheck, the jury cannot see it or take a
 	// like back, so the likes hold still for the tie-break round.
 	{Version: 12, Name: "the moment the factcheck is published", Up: schema.Exec(`alter table contests add column factcheck_published_at text;`)},
+	{Version: 13, Name: "the questions the factcheck is about", Up: schema.Exec(`
+-- The preliminary shortlist when the factcheck was published: only these can
+-- make the shortlist. A rank is the place a question had in the tie-break
+-- round at that cut, which closed then; 0 if it was not in it.
+create table factcheck_set(
+  year integer not null references contests(year) on delete cascade,
+  question_id integer not null references questions(id) on delete cascade,
+  expert_rank integer not null default 0,
+  people_rank integer not null default 0,
+  primary key(year, question_id)
+);
+`)},
 }
 
 func Migrate(db *sql.DB) error { return schema.Apply(db, Migrations) }

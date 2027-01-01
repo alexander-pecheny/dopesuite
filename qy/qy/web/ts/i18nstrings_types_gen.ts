@@ -235,6 +235,7 @@ export type Strings = {
       factcheckTitle: () => string;
       factcheckUnpublish: () => string;
       factcheckUnpublishConfirm: () => string;
+      factcheckUnsettled: () => string;
       freeze: () => string;
       freezeConfirm: () => string;
       freezeHint: (n: number) => string;
@@ -259,6 +260,10 @@ export type Strings = {
       tiedPeople: () => string;
       total: () => string;
       tournamentMissing: (id: string) => string;
+      undefined: () => string;
+      undefinedHint: () => string;
+      undefinedShort: (places: number) => string;
+      undefinedTitle: () => string;
       unfreeze: () => string;
       unfreezeConfirm: () => string;
       unfreezePublished: () => string;
@@ -624,6 +629,7 @@ export type Strings = {
       title: (n: string, date: string) => string;
     };
     tiebreak: {
+      closed: () => string;
       lead: (date: string) => string;
       title: () => string;
     };

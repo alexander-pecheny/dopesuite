@@ -66,6 +66,9 @@ func (s *server) handleStage1Report(w http.ResponseWriter, r *http.Request, _ ro
 			if t.Why == tally.ByPeople {
 				why[id], group[id] = str.Admin.Stage1.TiedPeople(), groupPeopleTie
 			}
+			if t.Undefined {
+				why[id] = str.Admin.Stage1.Undefined()
+			}
 		}
 	}
 	for _, p := range o.Picks {
@@ -98,11 +101,14 @@ func (s *server) handleStage1Report(w http.ResponseWriter, r *http.Request, _ ro
 	}
 	base := contestHref(c.Year)
 	factcheck := []ui.Item{subhead(str.Admin.Stage1.FactcheckTitle())}
-	if c.FactcheckPublishedAt == "" {
+	switch {
+	case c.FactcheckPublishedAt == "" && !o.Settled():
+		factcheck = append(factcheck, hint(str.Admin.Stage1.FactcheckHint()), hint(str.Admin.Stage1.FactcheckUnsettled()))
+	case c.FactcheckPublishedAt == "":
 		factcheck = append(factcheck, hint(str.Admin.Stage1.FactcheckHint()),
 			ui.Form(ui.Method("post"), ui.Action(base+"/factcheck/publish"), ui.Data("confirm", str.Admin.Stage1.FactcheckConfirm()),
 				ui.Button(ui.Submit(), ui.Primary, text(str.Admin.Stage1.FactcheckPublish()))))
-	} else {
+	default:
 		factcheck = append(factcheck, hint(str.Admin.Stage1.FactcheckPublished(sinceStamp(c.FactcheckPublishedAt))),
 			ui.Form(ui.Method("post"), ui.Action(base+"/factcheck/unpublish"), ui.Data("confirm", str.Admin.Stage1.FactcheckUnpublishConfirm()),
 				ui.Button(ui.Submit(), ui.Ghost, text(str.Admin.Stage1.FactcheckUnpublish()))))
@@ -227,6 +233,12 @@ func tieSection(t tally.Tie, cands []candidate, experts int) ui.Item {
 	}
 	items := []ui.Item{subhead(str.Vote.Tiebreak.Title()), hint(lead),
 		hint(str.Admin.Final.Ballots(strconv.Itoa(t.Ballots), experts)), hint(status)}
+	if t.Undefined {
+		items = []ui.Item{subhead(str.Admin.Stage1.UndefinedTitle()), hint(lead), hint(str.Admin.Stage1.UndefinedHint())}
+		if len(t.IDs) == 0 {
+			items[1] = hint(str.Admin.Stage1.UndefinedShort(t.Places))
+		}
+	}
 	if len(t.Rows) == 0 {
 		return ui.Section(items...)
 	}
@@ -256,6 +268,14 @@ func (s *server) setFactcheckPublished(w http.ResponseWriter, r *http.Request, o
 		at = s.stamp()
 	}
 	err = s.withWriteTx(r.Context(), "factcheck", func(ctx context.Context, tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `delete from factcheck_set where year = ?`, c.Year); err != nil {
+			return err
+		}
+		if on {
+			if err := closeRound(ctx, tx, c); err != nil {
+				return err
+			}
+		}
 		_, err := tx.ExecContext(ctx, `update contests set factcheck_published_at = ? where year = ?`, at, c.Year)
 		return err
 	})
