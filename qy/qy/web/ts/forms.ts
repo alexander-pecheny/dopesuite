@@ -18,7 +18,7 @@
 //   - [data-fold]: a long block cut short under a fade until clicked
 //     (fold.ts); after the cards, which it measures.
 import S from "./i18nstrings.js";
-import { formBody, statusText } from "./forms-model.js";
+import { formBody, progressText, statusText } from "./forms-model.js";
 
 document.addEventListener("submit", (event) => {
   const form = event.target;
@@ -71,7 +71,13 @@ function syncNoneLiked(form: HTMLFormElement): void {
   if (anyLiked && box) box.checked = false;
 }
 
+// The last save each form sent: an earlier one that answers after it must
+// not overwrite what the page says.
+const latest = new WeakMap<HTMLFormElement, number>();
+
 async function save(form: HTMLFormElement): Promise<void> {
+  const seq = (latest.get(form) ?? 0) + 1;
+  latest.set(form, seq);
   const status = form.querySelector("[data-autosave-status]");
   if (status) status.textContent = S.forms.saving();
   let text: string;
@@ -84,7 +90,12 @@ async function save(form: HTMLFormElement): Promise<void> {
       body: formBody(new FormData(form).entries()),
     });
     ok = res.ok;
-    text = statusText(res.ok, await res.text(), S.forms.failed());
+    const body = await res.text();
+    if (latest.get(form) !== seq) return;
+    text = statusText(res.ok, body, S.forms.failed());
+    const progress = ok ? progressText(body) : undefined;
+    const counter = document.querySelector("[data-progress]");
+    if (progress && counter) counter.textContent = progress;
   } catch {
     text = S.forms.failed();
   }

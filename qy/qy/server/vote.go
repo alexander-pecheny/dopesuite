@@ -406,16 +406,21 @@ func (s *server) factcheckBody(ctx context.Context, c contest.Contest, j juror) 
 	return append(tiebreak, head, ui.Section(likesForm(c, form))), nil
 }
 
-// tiedQuestions are the questions in the year's tie-break round: every one
-// tied at a cut of the shortlist, settled or not, since a mark still to come
-// may change the count. A frozen shortlist has no round.
+// tiedQuestions are the questions in the year's tie-break round, counted from
+// the likes alone so that the marks never change the round: every question
+// tied at a cut, and the people's picks, which a question that loses the
+// experts' tie may still tie with. A frozen shortlist has no round.
 func tiedQuestions(ctx context.Context, q store.Querier, c contest.Contest) ([]store.Question, error) {
 	if c.ShortlistFrozenAt != "" || c.FactcheckPublishedAt != "" {
 		return nil, nil
 	}
-	_, o, err := shortlistNow(ctx, q, c)
+	cands, err := candidates(ctx, q, c)
 	if err != nil {
 		return nil, err
+	}
+	o := computeShortlist(c, cands, nil, nil)
+	if len(o.Ties) == 0 {
+		return nil, nil
 	}
 	tied := map[int64]bool{}
 	for _, t := range o.Ties {
@@ -423,8 +428,10 @@ func tiedQuestions(ctx context.Context, q store.Querier, c contest.Contest) ([]s
 			tied[id] = true
 		}
 	}
-	if len(tied) == 0 {
-		return nil, nil
+	for _, p := range o.Picks {
+		if p.Why == tally.ByPeople {
+			tied[p.ID] = true
+		}
 	}
 	all, err := store.Questions(ctx, q, c.Year, "qy is not null")
 	var out []store.Question
@@ -463,7 +470,7 @@ func (s *server) tiebreakBody(ctx context.Context, c contest.Contest, j juror) (
 	}
 	return []ui.Item{
 		ui.Section(subhead(str.Vote.Tiebreak.Title()), hint(str.Vote.Tiebreak.Lead(dayText(c.FactcheckEnd))),
-			hint(str.Final.Jury.Progress(strconv.Itoa(marked), len(qs)))),
+			progressHint(marked, len(qs))),
 		ui.Section(ui.Form(append(form, autosaveRow())...)),
 	}, nil
 }
@@ -488,24 +495,20 @@ func (s *server) handleTiebreak(w http.ResponseWriter, r *http.Request, sc route
 	if c.FactcheckPublishedAt != "" {
 		return userError(str.Vote.Tiebreak.Closed())
 	}
+	var marked, total int
 	err = s.withWriteTx(ctx, "tiebreak", func(ctx context.Context, tx *sql.Tx) error {
 		qs, err := tiedQuestions(ctx, tx, c)
 		if err != nil {
 			return err
 		}
-		for _, q := range qs {
-			n, _ := strconv.Atoi(r.FormValue("mark" + idstr.Format(q.ID)))
-			if err := s.setMark(ctx, tx, tiebreakMarks, j.userID, q.ID, n); err != nil {
-				return err
-			}
-		}
-		return nil
+		marked, total, err = s.setMarks(ctx, tx, r, tiebreakMarks, "mark", j.userID, qs)
+		return err
 	})
 	if err != nil {
 		return err
 	}
 	if wantsJSON(r) {
-		return writeJSON(w, map[string]string{"status": str.Common.Saved()})
+		return writeSaved(w, marked, total)
 	}
 	return seeOther(w, r, yearPath(c.Year, votePage)+"?done="+doneSaved)
 }

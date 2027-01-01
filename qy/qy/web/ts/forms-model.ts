@@ -14,10 +14,20 @@ export function formBody(entries: Iterable<[string, FormDataEntryValue]>): strin
 // person who caused it.
 export function statusText(ok: boolean, body: string, failed: string): string {
   if (!ok) return body.trim() || failed;
+  return field(body, "status") ?? failed;
+}
+
+// progressText is the count of marked questions a saved form of marks
+// answers with, if it does.
+export function progressText(body: string): string | undefined {
+  return field(body, "progress");
+}
+
+function field(body: string, name: string): string | undefined {
   try {
-    const parsed = JSON.parse(body) as { status?: unknown };
-    return typeof parsed.status === "string" ? parsed.status : failed;
+    const value = (JSON.parse(body) as Record<string, unknown>)[name];
+    return typeof value === "string" ? value : undefined;
   } catch {
-    return failed;
+    return undefined;
   }
 }

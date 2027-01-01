@@ -16,11 +16,12 @@ import (
 // until the round settles the tie.
 
 // tiedWorld is a contest in its factcheck where альфа is through by the expert
-// jury and бета and гамма tie for the last place.
-func tiedWorld(t *testing.T) (w *world, ex1, ex2 *qyserver.Client, id map[string]string) {
+// jury and бета and гамма tie for the last place. Nobody likes дельта and
+// эпсилон; more votes, cast before the factcheck, come from more.
+func tiedWorld(t *testing.T, more ...func(w *world, id map[string]string)) (w *world, ex1, ex2 *qyserver.Client, id map[string]string) {
 	w = newWorld(t)
 	w.ts.SetNow(day(t, "2026-11-10", 12))
-	answers := []string{"альфа", "бета", "гамма"}
+	answers := []string{"альфа", "бета", "гамма", "дельта", "эпсилон"}
 	texts := map[int]string{}
 	for i, a := range answers {
 		texts[i+1] = pasted("Вопрос про "+a+".", a, "Алиса")
@@ -42,6 +43,9 @@ func tiedWorld(t *testing.T) (w *world, ex1, ex2 *qyserver.Client, id map[string
 	// альфа is through; бета and гамма tie for the last place.
 	w.post(ex1, "/2026/vote", url.Values{"portion": {"1"}, "like": {id["альфа"], id["бета"]}}, http.StatusSeeOther)
 	w.post(ex2, "/2026/vote", url.Values{"portion": {"1"}, "like": {id["альфа"], id["гамма"]}}, http.StatusSeeOther)
+	for _, f := range more {
+		f(w, id)
+	}
 	w.ts.SetNow(day(t, "2027-01-02", 12))
 	return w, ex1, ex2, id
 }
@@ -87,6 +91,31 @@ func TestATieAtTheCutGoesToATieBreakRound(t *testing.T) {
 		t.Error("a frozen shortlist has no tie-break round")
 	}
 	w.post(w.user("pe"), "/2026/vote/tiebreak", nil, http.StatusForbidden)
+}
+
+// The likes alone make the round, so a mark never takes a question out of it.
+// Here the people's place is tied while the experts' tie is open, and once
+// гамма loses the experts' tie its people's likes win that place outright.
+func TestTheMarksDoNotChangeTheRound(t *testing.T) {
+	w, ex1, _, id := tiedWorld(t, func(w *world, id map[string]string) {
+		w.ts.Exec(`update contests set people_cutoff = 1`)
+		w.ts.Exec(`update questions set published = 1`)
+		for i, other := range []string{"дельта", "эпсилон"} {
+			h := "pe" + strconv.Itoa(i+1)
+			w.post(w.admin, "/admin/contest/2026/jurors", url.Values{"name": {h}, "telegram": {h}, "kind": {"people"}}, http.StatusSeeOther)
+			w.post(w.user(h), "/2026/vote", url.Values{"portion": {"1"}, "like": {id["гамма"], id[other]}}, http.StatusSeeOther)
+		}
+	})
+	round := []string{"бета", "гамма", "дельта", "эпсилон"}
+	for _, when := range []string{"before the marks", "after the marks"} {
+		page := w.get(ex1, "/2026/vote", http.StatusOK)
+		for _, a := range round {
+			if !strings.Contains(page, `name="mark`+id[a]+`"`) {
+				t.Errorf("%s: %s is not in the round", when, a)
+			}
+		}
+		w.post(ex1, "/2026/vote/tiebreak", url.Values{"mark" + id["бета"]: {"9"}, "mark" + id["гамма"]: {"4"}}, http.StatusSeeOther)
+	}
 }
 
 // Publishing the factcheck closes the round: the marks stand, a withdrawn like

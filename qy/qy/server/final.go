@@ -92,7 +92,7 @@ func (s *server) handleJuryPage(w http.ResponseWriter, r *http.Request, sc route
 	}
 	form = append(form, autosaveRow())
 	v.body = []ui.Item{
-		ui.Section(append([]ui.Item{hint(str.Final.Jury.Lead(dayText(c.FinalEnd))), hint(str.Final.Jury.Progress(strconv.Itoa(marked), len(qs)))}, noticeOf(r)...)...),
+		ui.Section(append([]ui.Item{hint(str.Final.Jury.Lead(dayText(c.FinalEnd))), progressHint(marked, len(qs))}, noticeOf(r)...)...),
 		ui.Section(ui.Form(form...)),
 	}
 	return s.ok(w, r, v)
@@ -131,20 +131,16 @@ func (s *server) handleJuryScores(w http.ResponseWriter, r *http.Request, sc rou
 	if err != nil {
 		return err
 	}
+	var marked, total int
 	err = s.withWriteTx(ctx, "jury-scores", func(ctx context.Context, tx *sql.Tx) error {
-		for _, q := range qs {
-			n, _ := strconv.Atoi(r.FormValue("score" + idstr.Format(q.ID)))
-			if err := s.setMark(ctx, tx, finalMarks, j.userID, q.ID, n); err != nil {
-				return err
-			}
-		}
-		return nil
+		marked, total, err = s.setMarks(ctx, tx, r, finalMarks, "score", j.userID, qs)
+		return err
 	})
 	if err != nil {
 		return err
 	}
 	if wantsJSON(r) {
-		return writeJSON(w, map[string]string{"status": str.Common.Saved()})
+		return writeSaved(w, marked, total)
 	}
 	return seeOther(w, r, yearPath(c.Year, finalPage)+"?done="+doneSaved)
 }
@@ -155,6 +151,30 @@ const (
 	finalMarks    = "scores"
 	tiebreakMarks = "tiebreak_scores"
 )
+
+// setMarks writes the posted marks on qs to table and counts the marked ones.
+func (s *server) setMarks(ctx context.Context, tx *sql.Tx, r *http.Request, table, prefix string, userID int64, qs []store.Question) (marked, total int, err error) {
+	for _, q := range qs {
+		n, _ := strconv.Atoi(r.FormValue(prefix + idstr.Format(q.ID)))
+		if err := s.setMark(ctx, tx, table, userID, q.ID, n); err != nil {
+			return 0, 0, err
+		}
+		if n >= 1 && n <= maxScore {
+			marked++
+		}
+	}
+	return marked, len(qs), nil
+}
+
+// progressHint says how many of the questions are marked; the page updates it
+// after each save from writeSaved's answer.
+func progressHint(marked, total int) ui.Item {
+	return ui.Hint(ui.Data("progress", ""), ui.Text(str.Final.Jury.Progress(strconv.Itoa(marked), total)))
+}
+
+func writeSaved(w http.ResponseWriter, marked, total int) error {
+	return writeJSON(w, map[string]string{"status": str.Common.Saved(), "progress": str.Final.Jury.Progress(strconv.Itoa(marked), total)})
+}
 
 // setMark writes one mark to table; anything off the scale clears it.
 func (s *server) setMark(ctx context.Context, tx *sql.Tx, table string, userID, questionID int64, n int) error {
