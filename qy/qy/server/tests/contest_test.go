@@ -264,8 +264,14 @@ func TestAContestEndToEnd(t *testing.T) {
 		t.Errorf("likes: %d; the people's juror's like of an unpublished question should be ignored", n)
 	}
 
-	// ---- the factcheck: a like can be taken back, not given ----
+	// ---- the factcheck: hidden until published, then a like can be taken back, not given ----
 	w.ts.SetNow(day(t, "2027-01-02", 12))
+	withdraw := url.Values{"like": {strconv.FormatInt(w.questionID("икс"), 10)}}
+	if page := w.get(ex, "/2026/vote", http.StatusOK); strings.Contains(page, `name="like"`) {
+		t.Error("the jury sees its likes before the factcheck is published")
+	}
+	w.post(ex, "/2026/vote", withdraw, http.StatusBadRequest)
+	w.post(w.admin, "/admin/contest/2026/factcheck/publish", nil, http.StatusSeeOther)
 	w.post(ex, "/2026/vote", url.Values{"like": {strconv.FormatInt(w.questionID("икс"), 10), strconv.FormatInt(w.questionID("запас боба"), 10)}}, http.StatusSeeOther)
 	if n := w.count(`select count(*) from likes`); n != 1 {
 		t.Errorf("likes after the factcheck: %d", n)

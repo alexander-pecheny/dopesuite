@@ -317,6 +317,19 @@ var RU = Strings{
 			},
 			ByPin:  func() string { return "Вручную" },
 			Expert: func() string { return "Экспертное" },
+			FactcheckConfirm: func() string {
+				return "Опубликовать фактчек? Жюри увидит его и сможет снимать отметки."
+			},
+			FactcheckHint: func() string {
+				return "Жюри не видит фактчек и не может снимать отметки, пока он не опубликован. Экспертное жюри тем временем проходит дополнительный тур."
+			},
+			FactcheckPublish:   func() string { return "Опубликовать фактчек" },
+			FactcheckPublished: func(date string) string { return fmt.Sprintf("Фактчек опубликован %s.", date) },
+			FactcheckTitle:     func() string { return "Фактчек" },
+			FactcheckUnpublish: func() string { return "Скрыть фактчек" },
+			FactcheckUnpublishConfirm: func() string {
+				return "Скрыть фактчек от жюри? Снимать отметки снова будет нельзя."
+			},
 			Freeze: func() string { return "Утвердить" },
 			FreezeConfirm: func() string {
 				return "Утвердить шорт-лист? После этого отметки жюри на него не влияют."
@@ -823,6 +836,9 @@ var RU = Strings{
 			},
 			Nothing: func() string {
 				return "Вы не отмечали вопросов, которые попали в предварительный шорт-лист."
+			},
+			Pending: func() string {
+				return "Фактчек вопросов предварительного шорт-листа ещё готовится. Когда он будет готов, здесь появятся отмеченные вами вопросы, и отметку можно будет снять. До тех пор отметки менять нельзя."
 			},
 		},
 		Like: func() string { return "Нравится" },

@@ -53,8 +53,9 @@ them every `portion_days` days.
 **Juror.** A person on the expert or the people's jury of one year, named by
 telegram handle. The people's jury reads only published Questions.
 
-**Like.** A juror's mark on a Question in the first stage. During the factcheck
-a juror may withdraw a like but not add one.
+**Like.** A juror's mark on a Question in the first stage. During the factcheck,
+once an admin has published it, a juror may withdraw a like but not add one.
+Until then the likes are locked, so the tie-break round is about a fixed Tie.
 
 **Shortlist.** Exactly the expert jury's top `expert_cutoff` by likes (12 by
 the rules), then the people's jury's top `people_cutoff` from the rest (3),

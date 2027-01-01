@@ -383,11 +383,14 @@ func (s *server) factcheckBody(ctx context.Context, c contest.Contest, j juror) 
 	if err != nil {
 		return nil, err
 	}
-	head := ui.Section(hint(str.Vote.Factcheck.Lead(dayText(c.FactcheckEnd))))
 	tiebreak, err := s.tiebreakBody(ctx, c, j)
 	if err != nil {
 		return nil, err
 	}
+	if c.FactcheckPublishedAt == "" {
+		return append(tiebreak, ui.Section(hint(str.Vote.Factcheck.Pending()))), nil
+	}
+	head := ui.Section(hint(str.Vote.Factcheck.Lead(dayText(c.FactcheckEnd))))
 	var form []ui.Item
 	shown := 0
 	for _, q := range inReaderOrder(qs, fmt.Sprintf("%d/factcheck/%d", c.Year, j.userID)) {
@@ -452,6 +455,9 @@ func (s *server) tiebreakBody(ctx context.Context, c contest.Contest, j juror) (
 	for _, q := range inReaderOrder(qs, fmt.Sprintf("%d/tiebreak/%d", c.Year, j.userID)) {
 		if marks[q.ID] > 0 {
 			marked++
+		}
+		if c.FactcheckPublishedAt == "" {
+			q.Factcheck = ""
 		}
 		form = append(form, markCard(q, "mark", marks[q.ID]))
 	}
@@ -607,6 +613,9 @@ func (s *server) voteScope(ctx context.Context, tx *sql.Tx, c contest.Contest, j
 		}
 		return portionQuestions(ctx, tx, c, j, k)
 	case contest.Factcheck:
+		if c.FactcheckPublishedAt == "" {
+			return nil, userError(str.Vote.Factcheck.Pending())
+		}
 		return shortlistQuestions(ctx, tx, c)
 	}
 	return nil, userError(str.Vote.Page.Closed(dayText(c.PrelimStart), dayText(c.FactcheckEnd)))

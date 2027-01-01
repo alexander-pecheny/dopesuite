@@ -228,6 +228,13 @@ export type Strings = {
       byPeopleTiebreak: () => string;
       byPin: () => string;
       expert: () => string;
+      factcheckConfirm: () => string;
+      factcheckHint: () => string;
+      factcheckPublish: () => string;
+      factcheckPublished: (date: string) => string;
+      factcheckTitle: () => string;
+      factcheckUnpublish: () => string;
+      factcheckUnpublishConfirm: () => string;
       freeze: () => string;
       freezeConfirm: () => string;
       freezeHint: (n: number) => string;
@@ -585,6 +592,7 @@ export type Strings = {
     factcheck: {
       lead: (date: string) => string;
       nothing: () => string;
+      pending: () => string;
     };
     like: () => string;
     liked: {

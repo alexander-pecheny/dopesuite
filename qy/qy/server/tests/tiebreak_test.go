@@ -46,9 +46,13 @@ func TestATieAtTheCutGoesToATieBreakRound(t *testing.T) {
 	}
 	w.post(w.admin, "/admin/contest/2026/freeze", nil, http.StatusBadRequest)
 
+	w.ts.Exec(`update questions set factcheck = 'Проверено по словарю.'`)
 	page := w.get(ex1, "/2026/vote", http.StatusOK)
 	if strings.Count(page, `name="mark`+id["бета"]+`"`) != 10 || strings.Contains(page, `name="mark`+id["альфа"]+`"`) {
 		t.Error("the expert should mark the two tied questions, and only them")
+	}
+	if strings.Contains(page, "Проверено по словарю") {
+		t.Error("the tie-break round shows the factcheck before it is published")
 	}
 	mark := func(b, g int) url.Values {
 		return url.Values{"mark" + id["бета"]: {strconv.Itoa(b)}, "mark" + id["гамма"]: {strconv.Itoa(g)}, "mark" + id["альфа"]: {"10"}}

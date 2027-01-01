@@ -97,6 +97,16 @@ func (s *server) handleStage1Report(w http.ResponseWriter, r *http.Request, _ ro
 			ui.Cell(text(note)), authorCell(cd.Question, people), nominatedBy))
 	}
 	base := contestHref(c.Year)
+	factcheck := []ui.Item{subhead(str.Admin.Stage1.FactcheckTitle())}
+	if c.FactcheckPublishedAt == "" {
+		factcheck = append(factcheck, hint(str.Admin.Stage1.FactcheckHint()),
+			ui.Form(ui.Method("post"), ui.Action(base+"/factcheck/publish"), ui.Data("confirm", str.Admin.Stage1.FactcheckConfirm()),
+				ui.Button(ui.Submit(), ui.Primary, text(str.Admin.Stage1.FactcheckPublish()))))
+	} else {
+		factcheck = append(factcheck, hint(str.Admin.Stage1.FactcheckPublished(sinceStamp(c.FactcheckPublishedAt))),
+			ui.Form(ui.Method("post"), ui.Action(base+"/factcheck/unpublish"), ui.Data("confirm", str.Admin.Stage1.FactcheckUnpublishConfirm()),
+				ui.Button(ui.Submit(), ui.Ghost, text(str.Admin.Stage1.FactcheckUnpublish()))))
+	}
 	step := []ui.Item{subhead(str.Admin.Stage1.FreezeTitle())}
 	switch {
 	case c.ShortlistFrozenAt == "" && !o.Settled():
@@ -120,7 +130,7 @@ func (s *server) handleStage1Report(w http.ResponseWriter, r *http.Request, _ ro
 	return s.ok(w, r, view{
 		title: str.Admin.Contest.Stage1(),
 		trail: adminTrail(crumb{base, str.Admin.Contests.Row(y)}, crumb{"", str.Admin.Contest.Stage1()}),
-		body:  append(body, ui.Section(step...), ui.Section(ui.Data("wide", ""), ui.Table(rows...))),
+		body:  append(body, ui.Section(factcheck...), ui.Section(step...), ui.Section(ui.Data("wide", ""), ui.Table(rows...))),
 	})
 }
 
@@ -234,6 +244,33 @@ func tieSection(t tally.Tie, cands []candidate, experts int) ui.Item {
 			ui.Cell(text(placesText(row.Place))), ui.Cell(text(rankSumText(row.RankSum))), ui.Cell(text(strconv.Itoa(row.Points)))))
 	}
 	return ui.Section(append(append([]ui.Item{ui.Data("wide", "")}, items...), ui.Table(rows...))...)
+}
+
+func (s *server) setFactcheckPublished(w http.ResponseWriter, r *http.Request, on bool) error {
+	c, err := s.pathContest(r)
+	if err != nil {
+		return err
+	}
+	var at any
+	if on {
+		at = s.stamp()
+	}
+	err = s.withWriteTx(r.Context(), "factcheck", func(ctx context.Context, tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `update contests set factcheck_published_at = ? where year = ?`, at, c.Year)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	return seeOther(w, r, contestHref(c.Year)+"/stage1")
+}
+
+func (s *server) handleFactcheckPublish(w http.ResponseWriter, r *http.Request, _ route.Scope) error {
+	return s.setFactcheckPublished(w, r, true)
+}
+
+func (s *server) handleFactcheckUnpublish(w http.ResponseWriter, r *http.Request, _ route.Scope) error {
+	return s.setFactcheckPublished(w, r, false)
 }
 
 func (s *server) handleFreeze(w http.ResponseWriter, r *http.Request, _ route.Scope) error {

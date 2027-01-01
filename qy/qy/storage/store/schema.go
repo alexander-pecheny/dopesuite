@@ -330,6 +330,9 @@ create table portion_passes(
   primary key(user_id, year, portion)
 );
 `)},
+	// Until the admins publish the factcheck, the jury cannot see it or take a
+	// like back, so the likes hold still for the tie-break round.
+	{Version: 12, Name: "the moment the factcheck is published", Up: schema.Exec(`alter table contests add column factcheck_published_at text;`)},
 }
 
 func Migrate(db *sql.DB) error { return schema.Apply(db, Migrations) }
