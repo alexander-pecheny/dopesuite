@@ -112,7 +112,7 @@ func markCard(q store.Question, prefix string, mark int) ui.Item {
 	}
 	return ui.Card(ui.DirCol, ui.SpaceSM,
 		ui.Richtext(ui.Raw(questionHTML(juryCard(q)))),
-		ui.Row(append([]ui.Item{ui.SpaceSM, ui.Wrap(), ui.Aria("label", str.Final.Jury.Scale())}, radios...)...))
+		ui.Row(append([]ui.Item{ui.SpaceXL, ui.Wrap(), ui.Aria("label", str.Final.Jury.Scale())}, radios...)...))
 }
 
 func (s *server) handleJuryScores(w http.ResponseWriter, r *http.Request, sc route.Scope) error {
