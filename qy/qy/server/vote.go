@@ -406,32 +406,32 @@ func (s *server) factcheckBody(ctx context.Context, c contest.Contest, j juror) 
 	return append(tiebreak, head, ui.Section(likesForm(c, form))), nil
 }
 
-// tiedQuestions are the questions in the year's tie-break round, counted from
-// the likes alone so that the marks never change the round: every question
-// tied at a cut, and the people's picks, which a question that loses the
-// experts' tie may still tie with. A frozen shortlist has no round.
-func tiedQuestions(ctx context.Context, q store.Querier, c contest.Contest) ([]store.Question, error) {
+// tiedQuestions are the questions a jury marks in the tie-break round now:
+// the expert jury's tie until an admin closes its round, then the people's
+// jury's tie as the experts' marks left it. With no tie at the experts' cut
+// the people's round is open at once. Once the factcheck is published or the
+// shortlist frozen, there is no round.
+func tiedQuestions(ctx context.Context, q store.Querier, c contest.Contest, kind string) ([]store.Question, error) {
 	if c.ShortlistFrozenAt != "" || c.FactcheckPublishedAt != "" {
 		return nil, nil
 	}
-	cands, err := candidates(ctx, q, c)
+	_, o, err := shortlistNow(ctx, q, c)
 	if err != nil {
 		return nil, err
 	}
-	o := computeShortlist(c, cands, nil, nil)
-	if len(o.Ties) == 0 {
+	var t *tally.Tie
+	switch open := expertRoundOpen(c, o); {
+	case kind == store.Expert && open:
+		t = tieAt(o, tally.ByExpert)
+	case kind == store.People && !open:
+		t = tieAt(o, tally.ByPeople)
+	}
+	if t == nil {
 		return nil, nil
 	}
 	tied := map[int64]bool{}
-	for _, t := range o.Ties {
-		for _, id := range t.IDs {
-			tied[id] = true
-		}
-	}
-	for _, p := range o.Picks {
-		if p.Why == tally.ByPeople {
-			tied[p.ID] = true
-		}
+	for _, id := range t.IDs {
+		tied[id] = true
 	}
 	all, err := store.Questions(ctx, q, c.Year, "qy is not null")
 	var out []store.Question
@@ -443,13 +443,25 @@ func tiedQuestions(ctx context.Context, q store.Querier, c contest.Contest) ([]s
 	return out, err
 }
 
-// tiebreakBody is the tie-break round for an expert juror, at the top of the
-// factcheck page: each tied question with the 1–10 scale.
-func (s *server) tiebreakBody(ctx context.Context, c contest.Contest, j juror) ([]ui.Item, error) {
-	if j.kind != store.Expert {
-		return nil, nil
+// tieAt is the tie at one jury's cut, if there is one.
+func tieAt(o tally.Outcome, why string) *tally.Tie {
+	for i := range o.Ties {
+		if o.Ties[i].Why == why {
+			return &o.Ties[i]
+		}
 	}
-	qs, err := tiedQuestions(ctx, s.db, c)
+	return nil
+}
+
+// expertRoundOpen reports whether the expert jury is still marking its tie.
+func expertRoundOpen(c contest.Contest, o tally.Outcome) bool {
+	return c.ExpertRoundClosedAt == "" && tieAt(o, tally.ByExpert) != nil
+}
+
+// tiebreakBody is the juror's tie-break round, at the top of the factcheck
+// page: each tied question with the 1–10 scale.
+func (s *server) tiebreakBody(ctx context.Context, c contest.Contest, j juror) ([]ui.Item, error) {
+	qs, err := tiedQuestions(ctx, s.db, c, j.kind)
 	if err != nil || len(qs) == 0 {
 		return nil, err
 	}
@@ -486,8 +498,8 @@ func (s *server) handleTiebreak(w http.ResponseWriter, r *http.Request, sc route
 	if err != nil {
 		return err
 	}
-	if j.kind != store.Expert {
-		return route.Forbidden(str.Final.Jury.NotExpert())
+	if j.kind == "" {
+		return route.Forbidden(str.Vote.Page.NotJuror())
 	}
 	if c.StageAt(s.now()) != contest.Factcheck {
 		return userError(str.Vote.Page.Closed(dayText(c.PrelimStart), dayText(c.FactcheckEnd)))
@@ -497,9 +509,12 @@ func (s *server) handleTiebreak(w http.ResponseWriter, r *http.Request, sc route
 	}
 	var marked, total int
 	err = s.withWriteTx(ctx, "tiebreak", func(ctx context.Context, tx *sql.Tx) error {
-		qs, err := tiedQuestions(ctx, tx, c)
+		qs, err := tiedQuestions(ctx, tx, c, j.kind)
 		if err != nil {
 			return err
+		}
+		if len(qs) == 0 {
+			return userError(str.Vote.Tiebreak.Nothing())
 		}
 		marked, total, err = s.setMarks(ctx, tx, r, tiebreakMarks, "mark", j.userID, qs)
 		return err

@@ -53,7 +53,7 @@ type Contest struct {
 	PortionSize, PortionDays   int
 	ExpertCutoff, PeopleCutoff int
 	// Each moment below is empty until an admin takes that step.
-	NumberedAt, FactcheckPublishedAt, ShortlistFrozenAt, ResultsPublishedAt string
+	NumberedAt, ExpertRoundClosedAt, FactcheckPublishedAt, ShortlistFrozenAt, ResultsPublishedAt string
 }
 
 // Last2025 is the last contest run with the old scripts and Google Sheets, as
@@ -159,7 +159,7 @@ func (c Contest) PortionOpens(k int) time.Time {
 func (c Contest) Next() Contest {
 	n := c
 	n.Year++
-	n.NumberedAt, n.FactcheckPublishedAt, n.ShortlistFrozenAt, n.ResultsPublishedAt = "", "", "", ""
+	n.NumberedAt, n.ExpertRoundClosedAt, n.FactcheckPublishedAt, n.ShortlistFrozenAt, n.ResultsPublishedAt = "", "", "", "", ""
 	ptrs := n.Dates.Ptrs()
 	for i, p := range ptrs {
 		t, ok := Day(*p)

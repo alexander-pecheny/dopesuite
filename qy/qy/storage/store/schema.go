@@ -345,6 +345,10 @@ create table factcheck_set(
   primary key(year, question_id)
 );
 `)},
+	// The expert jury's tie-break round closes before the people's jury's
+	// opens, because the people's cut depends on which questions the experts
+	// take.
+	{Version: 14, Name: "the moment the expert jury's round closes", Up: schema.Exec(`alter table contests add column expert_round_closed_at text;`)},
 }
 
 func Migrate(db *sql.DB) error { return schema.Apply(db, Migrations) }

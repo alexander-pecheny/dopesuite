@@ -64,11 +64,13 @@ takes a Question out before the count. An admin freezes the Shortlist, which
 opens the final, and cannot while a Tie is open.
 
 **Tie.** Questions with equal points at a cut of the Shortlist, more of them
-than the places left. During the factcheck the expert jury marks them from 1 to
-10 in a tie-break round, counted like a Ballot. Only a juror who marked every
-tied Question counts, and the Tie is settled once the count has no tie at the
-border. While the expert jury's Tie is open, the people's cut is made as if
-every Question in it were through.
+than the places left. During the factcheck the jury at that cut marks them from
+1 to 10 in a tie-break round, counted like a Ballot. Only a juror who marked
+every tied Question counts, and the Tie is settled once the count has no tie at
+the border. The people's cut depends on which Questions the experts take, so
+the people's jury marks its Tie only after an admin closes the expert jury's
+round. The factcheck cannot be published until every Tie is settled, and the
+marks stop changing then.
 
 **Ballot.** An expert juror's 1–10 marks for the frozen Shortlist. It counts
 only when every Question is marked. The jury's order is the sum of ranks (Borda

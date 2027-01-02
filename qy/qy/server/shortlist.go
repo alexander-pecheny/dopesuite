@@ -93,7 +93,7 @@ func candidates(ctx context.Context, q store.Querier, c contest.Contest) ([]cand
 // tie-break round.
 type checked struct{ expert, people int }
 
-func computeShortlist(c contest.Contest, cands []candidate, marks []tally.Ballot, set map[int64]checked) tally.Outcome {
+func computeShortlist(c contest.Contest, cands []candidate, marks tally.Marks, set map[int64]checked) tally.Outcome {
 	closed := c.FactcheckPublishedAt != ""
 	in := make([]tally.Candidate, len(cands))
 	for i, cd := range cands {
@@ -158,20 +158,34 @@ func closeRound(ctx context.Context, tx *sql.Tx, c contest.Contest) error {
 
 // expertUserIDs are the users on the year's expert jury.
 func expertUserIDs(ctx context.Context, q store.Querier, year int) ([]int64, error) {
-	return store.Collect(ctx, q, store.Scalar[int64], `
-select u.id from jurors j join users u on `+store.JurorIsUser+`
-where j.year = ? and j.kind = ?`, year, store.Expert)
+	return jurorUserIDs(ctx, q, year, store.Expert)
 }
 
-// tiebreakBallots are the expert jurors' marks in the year's tie-break round,
-// one ballot per juror, however few questions it marks.
-func tiebreakBallots(ctx context.Context, q store.Querier, year int) ([]tally.Ballot, error) {
-	experts, err := expertUserIDs(ctx, q, year)
+func jurorUserIDs(ctx context.Context, q store.Querier, year int, kind string) ([]int64, error) {
+	return store.Collect(ctx, q, store.Scalar[int64], `
+select u.id from jurors j join users u on `+store.JurorIsUser+`
+where j.year = ? and j.kind = ?`, year, kind)
+}
+
+// tiebreakBallots are each jury's marks in the year's tie-break round.
+func tiebreakBallots(ctx context.Context, q store.Querier, year int) (tally.Marks, error) {
+	expert, err := juryBallots(ctx, q, year, store.Expert)
+	if err != nil {
+		return tally.Marks{}, err
+	}
+	people, err := juryBallots(ctx, q, year, store.People)
+	return tally.Marks{Expert: expert, People: people}, err
+}
+
+// juryBallots are one jury's marks in the round, one ballot per juror, however
+// few questions it marks.
+func juryBallots(ctx context.Context, q store.Querier, year int, kind string) ([]tally.Ballot, error) {
+	jurors, err := jurorUserIDs(ctx, q, year, kind)
 	if err != nil {
 		return nil, err
 	}
 	var out []tally.Ballot
-	for _, id := range experts {
+	for _, id := range jurors {
 		marks, err := store.Counts(ctx, q, `
 select t.question_id, t.score from `+tiebreakMarks+` t
 join questions qq on qq.id = t.question_id and qq.year = ?

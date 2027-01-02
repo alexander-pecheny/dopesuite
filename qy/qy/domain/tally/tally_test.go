@@ -58,7 +58,7 @@ func TestShortlistFollowsTheRules(t *testing.T) {
 		{ID: 5, QY: 5, People: 1},
 		{ID: 6, QY: 6, Pinned: true},
 	}
-	o := Shortlist(cands, 1, 1, nil, false)
+	o := Shortlist(cands, 1, 1, Marks{}, false)
 	want := []Pick{{1, 1, ByExpert, false}, {4, 4, ByPeople, false}, {6, 6, ByPin, false}}
 	if !reflect.DeepEqual(o.Picks, want) || len(o.Ties) != 0 {
 		t.Errorf("got %v and ties %v\nwant %v", o.Picks, o.Ties, want)
@@ -79,7 +79,7 @@ func tiedCandidates() []Candidate {
 }
 
 func TestATieWaitsForItsRound(t *testing.T) {
-	o := Shortlist(tiedCandidates(), 3, 1, nil, false)
+	o := Shortlist(tiedCandidates(), 3, 1, Marks{}, false)
 	if o.Settled() || len(o.Ties) != 1 {
 		t.Fatalf("got %+v", o)
 	}
@@ -104,7 +104,7 @@ func TestTheRoundFillsThePlacesLeft(t *testing.T) {
 		// A ballot that leaves a tied question unmarked is not counted.
 		{2: 10, 3: 1},
 	}
-	o := Shortlist(tiedCandidates(), 3, 1, marks, false)
+	o := Shortlist(tiedCandidates(), 3, 1, Marks{Expert: marks}, false)
 	if !o.Settled() || o.Ties[0].Ballots != 2 {
 		t.Fatalf("got %+v", o)
 	}
@@ -120,7 +120,7 @@ func TestARoundThatTiesAtTheCutIsNotSettled(t *testing.T) {
 		{2: 1, 3: 9, 4: 8, 5: 2},
 		{2: 1, 3: 9, 4: 2, 5: 8},
 	}
-	o := Shortlist(tiedCandidates(), 3, 1, marks, false)
+	o := Shortlist(tiedCandidates(), 3, 1, Marks{Expert: marks}, false)
 	if o.Settled() {
 		t.Errorf("4 and 5 tie for the last place: %+v", o.Ties)
 	}
@@ -132,7 +132,10 @@ func TestATieAtThePeoplesCut(t *testing.T) {
 		{ID: 2, QY: 2, People: 4},
 		{ID: 3, QY: 3, People: 4},
 	}
-	o := Shortlist(cands, 1, 1, []Ballot{{2: 4, 3: 6}}, false)
+	if o := Shortlist(cands, 1, 1, Marks{Expert: []Ballot{{2: 4, 3: 6}}}, false); o.Settled() {
+		t.Error("the expert jury's marks settled the people's tie")
+	}
+	o := Shortlist(cands, 1, 1, Marks{People: []Ballot{{2: 4, 3: 6}}}, false)
 	if !o.Settled() || o.Ties[0].Why != ByPeople {
 		t.Fatalf("got %+v", o)
 	}
@@ -201,7 +204,7 @@ func ranked() []Candidate {
 func TestAClosedRoundMovesTheNextQuestionUp(t *testing.T) {
 	cands := ranked()
 	cands[2].Expert = 4 // 3 won the round, then lost a like
-	o := Shortlist(cands, 3, 1, nil, true)
+	o := Shortlist(cands, 3, 1, Marks{}, true)
 	if !o.Settled() {
 		t.Fatalf("got %+v", o.Ties)
 	}
@@ -214,7 +217,7 @@ func TestAClosedRoundMovesTheNextQuestionUp(t *testing.T) {
 func TestAQuestionThatFallsIntoTheRoundGoesBehindIt(t *testing.T) {
 	cands := ranked()
 	cands[0].Expert = 5 // 1 was through, then lost likes down to the round's level
-	o := Shortlist(cands, 3, 1, nil, true)
+	o := Shortlist(cands, 3, 1, Marks{}, true)
 	var got []int64
 	for _, p := range o.Picks[:3] {
 		got = append(got, p.ID)
@@ -225,12 +228,12 @@ func TestAQuestionThatFallsIntoTheRoundGoesBehindIt(t *testing.T) {
 }
 
 func TestWhatAClosedRoundCannotDecideIsUndefined(t *testing.T) {
-	o := Shortlist(tiedCandidates(), 3, 1, nil, true)
+	o := Shortlist(tiedCandidates(), 3, 1, Marks{}, true)
 	if o.Settled() || len(o.Ties) != 1 || !o.Ties[0].Undefined || len(o.Ties[0].IDs) != 4 {
 		t.Errorf("a round with no marks leaves the cut undefined: %+v", o.Ties)
 	}
 	few := []Candidate{{ID: 1, QY: 1, Expert: 2}, {ID: 2, QY: 2, People: 1}}
-	o = Shortlist(few, 3, 1, nil, true)
+	o = Shortlist(few, 3, 1, Marks{}, true)
 	if o.Settled() || !o.Ties[0].Undefined || o.Ties[0].Places != 2 {
 		t.Errorf("too few questions for the places is undefined: %+v", o.Ties)
 	}

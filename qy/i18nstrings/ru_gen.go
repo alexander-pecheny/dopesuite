@@ -315,13 +315,27 @@ var RU = Strings{
 			ByPeopleTiebreak: func() string {
 				return "По народному жюри, после дополнительного тура"
 			},
-			ByPin:  func() string { return "Вручную" },
-			Expert: func() string { return "Экспертное" },
+			ByPin:            func() string { return "Вручную" },
+			Expert:           func() string { return "Экспертное" },
+			ExpertRoundClose: func() string { return "Закрыть тур экспертного жюри" },
+			ExpertRoundCloseConfirm: func() string {
+				return "Закрыть тур экспертного жюри? Оценки экспертов больше не будут меняться, и народное жюри начнёт оценивать вопросы, у которых ничья на его границе прохода."
+			},
+			ExpertRoundClosed: func(date string) string {
+				return fmt.Sprintf("Тур экспертного жюри закрыт %s.", date)
+			},
+			ExpertRoundReopen: func() string { return "Открыть тур экспертного жюри снова" },
+			ExpertRoundReopenConfirm: func() string {
+				return "Открыть тур экспертного жюри снова? Эксперты смогут менять оценки, а народное жюри не увидит свой тур, пока тур экспертов не закроют заново. Оценки народного жюри сохранятся."
+			},
+			ExpertRoundUnsettled: func() string {
+				return "Закрыть тур экспертного жюри можно, когда его бюллетени разрешат ничью."
+			},
 			FactcheckConfirm: func() string {
-				return "Опубликовать фактчек? Жюри увидит его и сможет снимать отметки. Дополнительный тур закроется: в шорт-лист смогут попасть только вопросы предварительного шорт-листа, в порядке отметок и мест в туре."
+				return "Опубликовать фактчек? Жюри увидит его и сможет снимать отметки. Оценки дополнительного тура больше не будут меняться: в шорт-лист смогут попасть только вопросы предварительного шорт-листа, в порядке отметок и мест в туре."
 			},
 			FactcheckHint: func() string {
-				return "Жюри не видит фактчек и не может снимать отметки, пока он не опубликован. Экспертное жюри тем временем проходит дополнительный тур."
+				return "Жюри не видит фактчек и не может снимать отметки, пока он не опубликован. До этого проходит дополнительный тур: сначала у экспертного жюри, потом у народного."
 			},
 			FactcheckPublish:   func() string { return "Опубликовать фактчек" },
 			FactcheckPublished: func(date string) string { return fmt.Sprintf("Фактчек опубликован %s.", date) },
@@ -343,22 +357,29 @@ var RU = Strings{
 			FreezeTitle: func() string { return "Утвердить шорт-лист" },
 			Frozen:      func(date string) string { return fmt.Sprintf("Шорт-лист утверждён %s.", date) },
 			Lead: func(favourite int, expert int, people int) string {
-				return fmt.Sprintf("Каждая отметка жюри даёт вопросу очко, а любимый вопрос члена жюри получает от него %d %s. В шорт-лист попадают %d %s с наибольшим числом очков экспертного жюри, затем %d %s народного жюри из остальных. Если на границе прохода у нескольких вопросов поровну очков, их проход решает дополнительный тур: экспертное жюри оценивает их по десятибалльной шкале, итоги подводятся по сумме рангов. Если очков больше, чем проголосовавших, число проголосовавших указано в скобках.", favourite, core.Plural("ru", favourite, "очко", "очка", "очков"), expert, core.Plural("ru", expert, "вопрос", "вопроса", "вопросов"), people, core.Plural("ru", people, "лучший вопрос", "лучших вопроса", "лучших вопросов"))
+				return fmt.Sprintf("Каждая отметка жюри даёт вопросу очко, а любимый вопрос члена жюри получает от него %d %s. В шорт-лист попадают %d %s с наибольшим числом очков экспертного жюри, затем %d %s народного жюри из остальных. Если на границе прохода у нескольких вопросов поровну очков, их проход решает дополнительный тур: жюри, на чьей границе ничья, оценивает их по десятибалльной шкале, итоги подводятся по сумме рангов. Сначала проходит тур экспертного жюри, потом народного. Если очков больше, чем проголосовавших, число проголосовавших указано в скобках.", favourite, core.Plural("ru", favourite, "очко", "очка", "очков"), expert, core.Plural("ru", expert, "вопрос", "вопроса", "вопросов"), people, core.Plural("ru", people, "лучший вопрос", "лучших вопроса", "лучших вопросов"))
 			},
 			MoreNominators: func(n string) string { return fmt.Sprintf("и ещё %s", n) },
 			NoTournament:   func() string { return "У вопроса не указан турнир." },
 			NominatedBy:    func() string { return "Номинировал" },
 			People:         func() string { return "Народное" },
-			RoleAuthor:     func() string { return "Автор вопроса" },
-			RoleEditor:     func() string { return "Редактор тура" },
-			RoleOrganiser:  func() string { return "Оргкомитет турнира" },
+			PeopleBallots: func(complete string, jurors int) string {
+				return fmt.Sprintf("Полных бюллетеней народного жюри: %s из %d %s.", complete, jurors, core.Plural("ru", jurors, "члена жюри", "членов жюри", "членов жюри"))
+			},
+			PeopleWaiting: func() string {
+				return "Народное жюри оценит эти вопросы, когда закроется тур экспертного жюри. Пока он открыт, в этой ничьей могут оказаться другие вопросы."
+			},
+			RoleAuthor:    func() string { return "Автор вопроса" },
+			RoleEditor:    func() string { return "Редактор тура" },
+			RoleOrganiser: func() string { return "Оргкомитет турнира" },
 			RoleOther: func() string {
 				return "Не автор и не организатор. Нужно спросить автора"
 			},
 			RoleUnchecked: func() string {
 				return "Не автор. Редакторов и оргкомитет турнира проверить не удалось"
 			},
-			Shortlist: func() string { return "Шорт-лист" },
+			Shortlist:  func() string { return "Шорт-лист" },
+			TieDecided: func() string { return "Ничья разрешена." },
 			TieExpert: func(places int, n int, points int) string {
 				return fmt.Sprintf("На %d %s от экспертного жюри претендуют %d %s с %d %s.", places, core.Plural("ru", places, "место", "места", "мест"), n, core.Plural("ru", n, "вопрос", "вопроса", "вопросов"), points, core.Plural("ru", points, "очком", "очками", "очками"))
 			},
@@ -369,7 +390,7 @@ var RU = Strings{
 				return fmt.Sprintf("На %d %s от народного жюри претендуют %d %s с %d %s.", places, core.Plural("ru", places, "место", "места", "мест"), n, core.Plural("ru", n, "вопрос", "вопроса", "вопросов"), points, core.Plural("ru", points, "очком", "очками", "очками"))
 			},
 			TieSettled: func() string {
-				return "По бюллетеням, которые уже есть, ничья разрешена. Новые оценки ещё могут изменить итог. Тур закроется, когда опубликуют фактчек."
+				return "По бюллетеням, которые уже есть, ничья разрешена. Новые оценки ещё могут изменить итог."
 			},
 			TiedExpert: func() string {
 				return "Ничья, дополнительный тур у экспертного жюри"
@@ -901,10 +922,13 @@ var RU = Strings{
 		},
 		Tiebreak: VoteTiebreakStrings{
 			Closed: func() string {
-				return "Дополнительный тур закончился, когда опубликовали фактчек. Оценки больше не меняются."
+				return "Дополнительный тур закончился. Оценки больше не меняются."
 			},
 			Lead: func(date string) string {
 				return fmt.Sprintf("У этих вопросов поровну очков на границе прохода в шорт-лист. Оцените каждый по десятибалльной шкале до %s включительно. Оценки сохраняются сразу. Бюллетень засчитывается, только когда оценены все вопросы.", date)
+			},
+			Nothing: func() string {
+				return "Сейчас вам не нужно ничего оценивать в дополнительном туре."
 			},
 			Title: func() string { return "Дополнительный тур" },
 		},

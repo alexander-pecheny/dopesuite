@@ -3,6 +3,7 @@ package tests
 import (
 	"net/http"
 	"net/url"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -93,28 +94,53 @@ func TestATieAtTheCutGoesToATieBreakRound(t *testing.T) {
 	w.post(w.user("pe"), "/2026/vote/tiebreak", nil, http.StatusForbidden)
 }
 
-// The likes alone make the round, so a mark never takes a question out of it.
-// Here the people's place is tied while the experts' tie is open, and once
-// гамма loses the experts' tie its people's likes win that place outright.
-func TestTheMarksDoNotChangeTheRound(t *testing.T) {
+// Each jury breaks the tie at its own cut. The people's tie depends on which
+// questions the experts take, so the people's jury marks it only once an
+// admin has closed the experts' round.
+func TestThePeoplesJuryBreaksItsOwnTie(t *testing.T) {
+	var pe1 *qyserver.Client
 	w, ex1, _, id := tiedWorld(t, func(w *world, id map[string]string) {
 		w.ts.Exec(`update contests set people_cutoff = 1`)
 		w.ts.Exec(`update questions set published = 1`)
 		for i, other := range []string{"дельта", "эпсилон"} {
 			h := "pe" + strconv.Itoa(i+1)
 			w.post(w.admin, "/admin/contest/2026/jurors", url.Values{"name": {h}, "telegram": {h}, "kind": {"people"}}, http.StatusSeeOther)
-			w.post(w.user(h), "/2026/vote", url.Values{"portion": {"1"}, "like": {id["гамма"], id[other]}}, http.StatusSeeOther)
-		}
-	})
-	round := []string{"бета", "гамма", "дельта", "эпсилон"}
-	for _, when := range []string{"before the marks", "after the marks"} {
-		page := w.get(ex1, "/2026/vote", http.StatusOK)
-		for _, a := range round {
-			if !strings.Contains(page, `name="mark`+id[a]+`"`) {
-				t.Errorf("%s: %s is not in the round", when, a)
+			pe := w.user(h)
+			w.post(pe, "/2026/vote", url.Values{"portion": {"1"}, "like": {id["гамма"], id[other]}}, http.StatusSeeOther)
+			if pe1 == nil {
+				pe1 = pe
 			}
 		}
-		w.post(ex1, "/2026/vote/tiebreak", url.Values{"mark" + id["бета"]: {"9"}, "mark" + id["гамма"]: {"4"}}, http.StatusSeeOther)
+	})
+	marks := func(page string) (out []string) {
+		for _, a := range []string{"альфа", "бета", "гамма", "дельта", "эпсилон"} {
+			if strings.Contains(page, `name="mark`+id[a]+`"`) {
+				out = append(out, a)
+			}
+		}
+		return out
+	}
+	if got := marks(w.get(ex1, "/2026/vote", http.StatusOK)); !reflect.DeepEqual(got, []string{"бета", "гамма"}) {
+		t.Errorf("the experts mark %v, want only their own tie", got)
+	}
+	if got := marks(w.get(pe1, "/2026/vote", http.StatusOK)); got != nil {
+		t.Errorf("the people's round is open before the experts' closes: %v", got)
+	}
+	w.post(pe1, "/2026/vote/tiebreak", url.Values{"mark" + id["дельта"]: {"9"}}, http.StatusBadRequest)
+	w.post(w.admin, "/admin/contest/2026/expert-round/close", nil, http.StatusBadRequest)
+
+	// гамма wins the experts' tie, so дельта and эпсилон stay tied at the people's cut.
+	w.post(ex1, "/2026/vote/tiebreak", url.Values{"mark" + id["бета"]: {"4"}, "mark" + id["гамма"]: {"9"}}, http.StatusSeeOther)
+	w.post(w.admin, "/admin/contest/2026/factcheck/publish", nil, http.StatusBadRequest)
+	w.post(w.admin, "/admin/contest/2026/expert-round/close", nil, http.StatusSeeOther)
+	w.post(ex1, "/2026/vote/tiebreak", url.Values{"mark" + id["бета"]: {"9"}, "mark" + id["гамма"]: {"1"}}, http.StatusBadRequest)
+	if got := marks(w.get(pe1, "/2026/vote", http.StatusOK)); !reflect.DeepEqual(got, []string{"дельта", "эпсилон"}) {
+		t.Errorf("the people mark %v, want their tie", got)
+	}
+	w.post(pe1, "/2026/vote/tiebreak", url.Values{"mark" + id["дельта"]: {"9"}, "mark" + id["эпсилон"]: {"3"}}, http.StatusSeeOther)
+	w.post(w.admin, "/admin/contest/2026/factcheck/publish", nil, http.StatusSeeOther)
+	if n := w.count(`select people_rank from factcheck_set where question_id = ?`, id["дельта"]); n != 1 {
+		t.Errorf("дельта has place %d in the people's round, want 1", n)
 	}
 }
 

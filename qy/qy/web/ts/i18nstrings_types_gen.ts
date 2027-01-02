@@ -228,6 +228,12 @@ export type Strings = {
       byPeopleTiebreak: () => string;
       byPin: () => string;
       expert: () => string;
+      expertRoundClose: () => string;
+      expertRoundCloseConfirm: () => string;
+      expertRoundClosed: (date: string) => string;
+      expertRoundReopen: () => string;
+      expertRoundReopenConfirm: () => string;
+      expertRoundUnsettled: () => string;
       factcheckConfirm: () => string;
       factcheckHint: () => string;
       factcheckPublish: () => string;
@@ -246,12 +252,15 @@ export type Strings = {
       noTournament: () => string;
       nominatedBy: () => string;
       people: () => string;
+      peopleBallots: (complete: string, jurors: number) => string;
+      peopleWaiting: () => string;
       roleAuthor: () => string;
       roleEditor: () => string;
       roleOrganiser: () => string;
       roleOther: () => string;
       roleUnchecked: () => string;
       shortlist: () => string;
+      tieDecided: () => string;
       tieExpert: (places: number, n: number, points: number) => string;
       tieOpen: () => string;
       tiePeople: (places: number, n: number, points: number) => string;
@@ -631,6 +640,7 @@ export type Strings = {
     tiebreak: {
       closed: () => string;
       lead: (date: string) => string;
+      nothing: () => string;
       title: () => string;
     };
   };

@@ -20,7 +20,7 @@ type Querier interface {
 const contestColumns = `year, questions_from, questions_to, nomination_start, nomination_end,
   prelim_start, prelim_end, factcheck_start, factcheck_end, final_start, final_end, results_date,
   main_slots, reserve_slots, portion_size, portion_days, expert_cutoff, people_cutoff,
-  coalesce(numbered_at, ''), coalesce(factcheck_published_at, ''), coalesce(shortlist_frozen_at, ''), coalesce(results_published_at, '')`
+  coalesce(numbered_at, ''), coalesce(expert_round_closed_at, ''), coalesce(factcheck_published_at, ''), coalesce(shortlist_frozen_at, ''), coalesce(results_published_at, '')`
 
 func scanContest(row interface{ Scan(...any) error }) (contest.Contest, error) {
 	var c contest.Contest
@@ -28,7 +28,7 @@ func scanContest(row interface{ Scan(...any) error }) (contest.Contest, error) {
 	err := row.Scan(&c.Year, &d.QuestionsFrom, &d.QuestionsTo, &d.NominationStart, &d.NominationEnd,
 		&d.PrelimStart, &d.PrelimEnd, &d.FactcheckStart, &d.FactcheckEnd, &d.FinalStart, &d.FinalEnd, &d.ResultsDate,
 		&c.MainSlots, &c.ReserveSlots, &c.PortionSize, &c.PortionDays, &c.ExpertCutoff, &c.PeopleCutoff,
-		&c.NumberedAt, &c.FactcheckPublishedAt, &c.ShortlistFrozenAt, &c.ResultsPublishedAt)
+		&c.NumberedAt, &c.ExpertRoundClosedAt, &c.FactcheckPublishedAt, &c.ShortlistFrozenAt, &c.ResultsPublishedAt)
 	return c, err
 }
 

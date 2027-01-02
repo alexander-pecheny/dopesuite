@@ -47,7 +47,7 @@ CREATE TABLE contests(
   numbered_at text,
   shortlist_frozen_at text,
   results_published_at text
-, factcheck_published_at text);
+, factcheck_published_at text, expert_round_closed_at text);
 
 -- table factcheck_set
 CREATE TABLE factcheck_set(

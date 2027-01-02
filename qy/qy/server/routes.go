@@ -61,6 +61,8 @@ func routes(s *server) *http.ServeMux {
 	pages.Handle("POST /admin/contest/{year}/portions/{k}/uncheck", route.Admin, s.handleUncheckPortion)
 	pages.Handle("GET /admin/contest/{year}/stage1", route.Admin, s.handleStage1Report)
 	pages.Handle("GET /admin/contest/{year}/votes", route.Admin, s.handleVotesReport)
+	pages.Handle("POST /admin/contest/{year}/expert-round/close", route.Admin, s.handleExpertRoundClose)
+	pages.Handle("POST /admin/contest/{year}/expert-round/reopen", route.Admin, s.handleExpertRoundReopen)
 	pages.Handle("POST /admin/contest/{year}/factcheck/publish", route.Admin, s.handleFactcheckPublish)
 	pages.Handle("POST /admin/contest/{year}/factcheck/unpublish", route.Admin, s.handleFactcheckUnpublish)
 	pages.Handle("POST /admin/contest/{year}/freeze", route.Admin, s.handleFreeze)

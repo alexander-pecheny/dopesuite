@@ -99,9 +99,9 @@ type Pick struct {
 }
 
 // Tie is a run of questions with equal points at one jury's cut, more of them
-// than there are places left. The expert jury marks each of them from 1 to 10,
-// and the round is counted like the final: by the sum of ranks, then by the
-// sum of marks.
+// than there are places left. That jury marks each of them from 1 to 10, and
+// the round is counted like the final: by the sum of ranks, then by the sum of
+// marks.
 type Tie struct {
 	Why    string
 	Points int
@@ -182,13 +182,15 @@ func (o Outcome) Contenders() []int64 {
 	return out
 }
 
+// Marks are the ballots of the tie-break round, each jury's for its own cut.
+type Marks struct{ Expert, People []Ballot }
+
 // Shortlist is the rule of the first stage: the expert jury's top expertN,
 // then the people's jury's top peopleN among the rest, then the pinned
-// questions. A tie at either cut goes to a tie-break round, whose marks are
-// the expert jurors' ballots in marks. Once the round is closed, the
-// candidates' ranks from it break ties instead, and what they cannot break is
-// undefined.
-func Shortlist(cands []Candidate, expertN, peopleN int, marks []Ballot, closed bool) Outcome {
+// questions. A tie at either cut goes to that jury's tie-break round. Once the
+// round is closed, the candidates' ranks from it break ties instead, and what
+// they cannot break is undefined.
+func Shortlist(cands []Candidate, expertN, peopleN int, marks Marks, closed bool) Outcome {
 	skip := map[int64]bool{}
 	var expert, people []Count
 	for _, c := range cands {
@@ -211,7 +213,7 @@ func Shortlist(cands []Candidate, expertN, peopleN int, marks []Ballot, closed b
 	for _, c := range cands {
 		qyOf[c.ID] = c.QY
 	}
-	cut := func(cs []Count, n int, why string) {
+	cut := func(cs []Count, n int, why string, ballots []Ballot) {
 		in, tied := Cut(cs, n, skip)
 		for _, c := range in {
 			take(c.ID, c.QY, why, c.Rank > 0)
@@ -228,7 +230,7 @@ func Shortlist(cands []Candidate, expertN, peopleN int, marks []Ballot, closed b
 			t.IDs = append(t.IDs, c.ID)
 		}
 		if !closed {
-			t.settle(marks)
+			t.settle(ballots)
 		}
 		o.Ties = append(o.Ties, t)
 		if !t.Settled {
@@ -241,8 +243,8 @@ func Shortlist(cands []Candidate, expertN, peopleN int, marks []Ballot, closed b
 			take(r.ID, qyOf[r.ID], why, true)
 		}
 	}
-	cut(expert, expertN, ByExpert)
-	cut(people, peopleN, ByPeople)
+	cut(expert, expertN, ByExpert, marks.Expert)
+	cut(people, peopleN, ByPeople, marks.People)
 	for _, c := range cands {
 		if c.Pinned && !skip[c.ID] {
 			take(c.ID, c.QY, ByPin, false)

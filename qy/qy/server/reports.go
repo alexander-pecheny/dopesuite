@@ -51,6 +51,11 @@ func (s *server) handleStage1Report(w http.ResponseWriter, r *http.Request, _ ro
 	if err != nil {
 		return err
 	}
+	peopleJury, err := jurorUserIDs(ctx, s.db, c.Year, store.People)
+	if err != nil {
+		return err
+	}
+	juries := map[string]int{tally.ByExpert: len(experts), tally.ByPeople: len(peopleJury)}
 	people, err := s.people(ctx)
 	if err != nil {
 		return err
@@ -130,7 +135,7 @@ func (s *server) handleStage1Report(w http.ResponseWriter, r *http.Request, _ ro
 	body := []ui.Item{ui.Section(hint(str.Admin.Stage1.Lead(tally.FavouritePoints, c.ExpertCutoff, c.PeopleCutoff)))}
 	if c.ShortlistFrozenAt == "" {
 		for _, t := range o.Ties {
-			body = append(body, tieSection(t, cands, len(experts)))
+			body = append(body, tieSection(c, o, t, cands, juries[t.Why]))
 		}
 	}
 	return s.ok(w, r, view{
@@ -221,18 +226,29 @@ func sortHead(label, key, sortBy string) ui.Item {
 }
 
 // tieSection is one tie of the shortlist on the admins' report: what is tied,
-// how many ballots the round has, and its count so far.
-func tieSection(t tally.Tie, cands []candidate, experts int) ui.Item {
+// how many of its jury's ballots the round has, its count so far, and for the
+// expert jury's tie the switch that closes its round.
+func tieSection(c contest.Contest, o tally.Outcome, t tally.Tie, cands []candidate, jurors int) ui.Item {
 	lead := str.Admin.Stage1.TieExpert(t.Places, len(t.IDs), t.Points)
+	ballots := str.Admin.Final.Ballots(strconv.Itoa(t.Ballots), jurors)
 	if t.Why == tally.ByPeople {
 		lead = str.Admin.Stage1.TiePeople(t.Places, len(t.IDs), t.Points)
+		ballots = str.Admin.Stage1.PeopleBallots(strconv.Itoa(t.Ballots), jurors)
 	}
 	status := str.Admin.Stage1.TieOpen()
-	if t.Settled {
+	switch {
+	case t.Settled && t.Why == tally.ByExpert && c.ExpertRoundClosedAt != "":
+		status = str.Admin.Stage1.TieDecided()
+	case t.Settled:
 		status = str.Admin.Stage1.TieSettled()
 	}
-	items := []ui.Item{subhead(str.Vote.Tiebreak.Title()), hint(lead),
-		hint(str.Admin.Final.Ballots(strconv.Itoa(t.Ballots), experts)), hint(status)}
+	items := []ui.Item{subhead(str.Vote.Tiebreak.Title()), hint(lead), hint(ballots), hint(status)}
+	switch {
+	case t.Why == tally.ByPeople && expertRoundOpen(c, o):
+		items = []ui.Item{subhead(str.Vote.Tiebreak.Title()), hint(lead), hint(str.Admin.Stage1.PeopleWaiting())}
+	case t.Why == tally.ByExpert && c.FactcheckPublishedAt == "":
+		items = append(items, expertRoundSwitch(c, t))
+	}
 	if t.Undefined {
 		items = []ui.Item{subhead(str.Admin.Stage1.UndefinedTitle()), hint(lead), hint(str.Admin.Stage1.UndefinedHint())}
 		if len(t.IDs) == 0 {
@@ -283,6 +299,59 @@ func (s *server) setFactcheckPublished(w http.ResponseWriter, r *http.Request, o
 		return err
 	}
 	return seeOther(w, r, contestHref(c.Year)+"/stage1")
+}
+
+// expertRoundSwitch closes the expert jury's round once its tie is settled,
+// and opens it again.
+func expertRoundSwitch(c contest.Contest, t tally.Tie) ui.Item {
+	base := contestHref(c.Year) + "/expert-round"
+	switch {
+	case c.ExpertRoundClosedAt != "":
+		return ui.Col(ui.SpaceSM, hint(str.Admin.Stage1.ExpertRoundClosed(sinceStamp(c.ExpertRoundClosedAt))),
+			ui.Form(ui.Method("post"), ui.Action(base+"/reopen"), ui.Data("confirm", str.Admin.Stage1.ExpertRoundReopenConfirm()),
+				ui.Button(ui.Submit(), ui.Ghost, text(str.Admin.Stage1.ExpertRoundReopen()))))
+	case t.Settled:
+		return ui.Form(ui.Method("post"), ui.Action(base+"/close"), ui.Data("confirm", str.Admin.Stage1.ExpertRoundCloseConfirm()),
+			ui.Button(ui.Submit(), ui.Primary, text(str.Admin.Stage1.ExpertRoundClose())))
+	}
+	return hint(str.Admin.Stage1.ExpertRoundUnsettled())
+}
+
+func (s *server) setExpertRoundClosed(w http.ResponseWriter, r *http.Request, on bool) error {
+	c, err := s.pathContest(r)
+	if err != nil {
+		return err
+	}
+	var at any
+	if on {
+		at = s.stamp()
+	}
+	err = s.withWriteTx(r.Context(), "expert-round", func(ctx context.Context, tx *sql.Tx) error {
+		if c.FactcheckPublishedAt != "" {
+			return userError(str.Vote.Tiebreak.Closed())
+		}
+		_, o, err := shortlistNow(ctx, tx, c)
+		if err != nil {
+			return err
+		}
+		if t := tieAt(o, tally.ByExpert); on && (t == nil || !t.Settled) {
+			return userError(str.Admin.Stage1.ExpertRoundUnsettled())
+		}
+		_, err = tx.ExecContext(ctx, `update contests set expert_round_closed_at = ? where year = ?`, at, c.Year)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	return seeOther(w, r, contestHref(c.Year)+"/stage1")
+}
+
+func (s *server) handleExpertRoundClose(w http.ResponseWriter, r *http.Request, _ route.Scope) error {
+	return s.setExpertRoundClosed(w, r, true)
+}
+
+func (s *server) handleExpertRoundReopen(w http.ResponseWriter, r *http.Request, _ route.Scope) error {
+	return s.setExpertRoundClosed(w, r, false)
 }
 
 func (s *server) handleFactcheckPublish(w http.ResponseWriter, r *http.Request, _ route.Scope) error {
