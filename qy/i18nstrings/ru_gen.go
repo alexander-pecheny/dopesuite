@@ -55,6 +55,16 @@ var RU = Strings{
 			QuestionsTo:     func() string { return "Отыгрыш турнира начался не позже" },
 			Results:         func() string { return "Подведение итогов" },
 		},
+		Factchecks: AdminFactchecksStrings{
+			Edit: func() string { return "Править вопрос" },
+			Empty: func() string {
+				return "Фактчек пока не написан ни к одному вопросу."
+			},
+			Lead: func() string {
+				return "Все написанные фактчеки, в порядке номеров. Жюри увидит их, только когда фактчек опубликуют в отчёте первого этапа."
+			},
+			Title: func() string { return "Фактчек всех вопросов" },
+		},
 		Fields: AdminFieldsStrings{
 			Answer:   func() string { return "Ответ" },
 			Author:   func() string { return "Авторы" },

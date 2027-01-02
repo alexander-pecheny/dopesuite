@@ -42,6 +42,12 @@ export type Strings = {
       questionsTo: () => string;
       results: () => string;
     };
+    factchecks: {
+      edit: () => string;
+      empty: () => string;
+      lead: () => string;
+      title: () => string;
+    };
     fields: {
       answer: () => string;
       author: () => string;
