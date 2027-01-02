@@ -368,7 +368,9 @@ var RU = Strings{
 			TiePeople: func(places int, n int, points int) string {
 				return fmt.Sprintf("На %d %s от народного жюри претендуют %d %s с %d %s.", places, core.Plural("ru", places, "место", "места", "мест"), n, core.Plural("ru", n, "вопрос", "вопроса", "вопросов"), points, core.Plural("ru", points, "очком", "очками", "очками"))
 			},
-			TieSettled: func() string { return "Ничья разрешена." },
+			TieSettled: func() string {
+				return "По бюллетеням, которые уже есть, ничья разрешена. Новые оценки ещё могут изменить итог. Тур закроется, когда опубликуют фактчек."
+			},
 			TiedExpert: func() string {
 				return "Ничья, дополнительный тур у экспертного жюри"
 			},

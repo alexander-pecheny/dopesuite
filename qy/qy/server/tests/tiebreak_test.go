@@ -76,7 +76,7 @@ func TestATieAtTheCutGoesToATieBreakRound(t *testing.T) {
 	w.post(ex2, "/2026/vote/tiebreak", url.Values{"mark" + id["бета"]: {"5"}}, http.StatusSeeOther)
 	// ex2's ballot leaves гамма unmarked, so only ex1's counts, and гамма wins.
 	report = w.get(w.admin, "/admin/contest/2026/stage1", http.StatusOK)
-	if !strings.Contains(report, "1 из 2") || !strings.Contains(report, "Ничья разрешена") ||
+	if !strings.Contains(report, "1 из 2") || !strings.Contains(report, "ничья разрешена") ||
 		!strings.Contains(report, "По экспертному жюри, после дополнительного тура") {
 		t.Error("the report should count ex1's ballot and settle the tie")
 	}
