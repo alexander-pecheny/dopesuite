@@ -255,21 +255,30 @@ func tieSection(c contest.Contest, o tally.Outcome, t tally.Tie, cands []candida
 			items[1] = hint(str.Admin.Stage1.UndefinedShort(t.Places))
 		}
 	}
-	if len(t.Rows) == 0 {
+	if len(t.IDs) == 0 {
 		return ui.Section(items...)
 	}
 	byID := map[int64]candidate{}
 	for _, cd := range cands {
 		byID[cd.ID] = cd
 	}
-	rows := []ui.Item{ui.Scroll(), headRow(str.Admin.Questions.Number(), str.Admin.Questions.Answer(),
-		str.Admin.Final.JuryPlace(), str.Admin.Final.RankSum(), str.Admin.Final.Points())}
+	question := func(id int64) []ui.Item {
+		cd := byID[id]
+		return []ui.Item{ui.Cell(ui.Button(ui.Href(questionHref(cd.ID)), ui.Ghost, ui.Small(), text(qyLabel(cd.QY)))),
+			ui.Cell(text(clip(cd.Orig.Answer, answerPreview)))}
+	}
+	// Before the first full ballot there is no count, only the tied questions.
+	rows := []ui.Item{ui.Scroll(), headRow(str.Admin.Questions.Number(), str.Admin.Questions.Answer())}
+	for _, id := range t.IDs {
+		rows = append(rows, ui.Trow(question(id)...))
+	}
+	if len(t.Rows) > 0 {
+		rows = []ui.Item{ui.Scroll(), headRow(str.Admin.Questions.Number(), str.Admin.Questions.Answer(),
+			str.Admin.Final.JuryPlace(), str.Admin.Final.RankSum(), str.Admin.Final.Points())}
+	}
 	for _, row := range t.Rows {
-		cd := byID[row.ID]
-		rows = append(rows, ui.Trow(
-			ui.Cell(ui.Button(ui.Href(questionHref(cd.ID)), ui.Ghost, ui.Small(), text(qyLabel(cd.QY)))),
-			ui.Cell(text(clip(cd.Orig.Answer, answerPreview))),
-			ui.Cell(text(placesText(row.Place))), ui.Cell(text(rankSumText(row.RankSum))), ui.Cell(text(strconv.Itoa(row.Points)))))
+		rows = append(rows, ui.Trow(append(question(row.ID),
+			ui.Cell(text(placesText(row.Place))), ui.Cell(text(rankSumText(row.RankSum))), ui.Cell(text(strconv.Itoa(row.Points))))...))
 	}
 	return ui.Section(append(append([]ui.Item{ui.Data("wide", "")}, items...), ui.Table(rows...))...)
 }
