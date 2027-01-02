@@ -43,10 +43,23 @@ export type Strings = {
       results: () => string;
     };
     factchecks: {
+      all: (n: string) => string;
+      draft: () => string;
       edit: () => string;
       empty: () => string;
+      filter: () => string;
+      fine: () => string;
       lead: () => string;
+      minor: () => string;
+      noVerdict: () => string;
+      out: () => string;
+      save: () => string;
+      serious: () => string;
+      shortlist: () => string;
+      tieExpert: () => string;
+      tiePeople: () => string;
       title: () => string;
+      waiting: (expert: string, people: string) => string;
     };
     fields: {
       answer: () => string;

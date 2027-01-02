@@ -43,11 +43,17 @@ type Question struct {
 	TournamentStart string
 	TournamentEnd   string
 	Factcheck       string
-	ExtraContext    string
-	AuthorDeclined  bool
-	Pin             string
-	AIStatus        string
-	AIError         string
+	// FactcheckDraft is the model's research for the admins. FactcheckVerdict
+	// ("", VerdictOK, VerdictMinor or VerdictSerious) and FactcheckVerdictWhy
+	// are its one-line verdict.
+	FactcheckDraft      string
+	FactcheckVerdict    string
+	FactcheckVerdictWhy string
+	ExtraContext        string
+	AuthorDeclined      bool
+	Pin                 string
+	AIStatus            string
+	AIError             string
 	// Lang is "" until the background pass has detected it.
 	Lang string
 	// Translation is the clean copy in Russian, for a question in another
@@ -80,6 +86,7 @@ const questionColumns = `id, year, coalesce(qy, 0), status, coalesce(merged_into
   published, source_text, orig, clean, coalesce(tournament_id, 0), tournament_title, tournament_start,
   tournament_end, factcheck, extra_context, author_declined, coalesce(shortlist_pin, ''), ai_status, ai_error, tournament_link,
   coalesce(lang, ''), translation, translation_of, translation_edited, translation_error, translation_of != clean,
+  factcheck_draft, factcheck_verdict, factcheck_verdict_why,
   (select coalesce(group_concat(f.id || ' ' || f.content_type, char(10)), '') from (select id, content_type from question_files
     where question_id = questions.id order by id) f)`
 
@@ -89,7 +96,8 @@ func scanQuestion(row interface{ Scan(...any) error }) (Question, error) {
 	err := row.Scan(&q.ID, &q.Year, &q.QY, &q.Status, &q.MergedInto, &q.GQID, &q.Link,
 		&q.Published, &q.SourceText, &orig, &clean, &q.TournamentID, &q.TournamentTitle, &q.TournamentStart,
 		&q.TournamentEnd, &q.Factcheck, &q.ExtraContext, &q.AuthorDeclined, &q.Pin, &q.AIStatus, &q.AIError, &q.TournamentLink,
-		&q.Lang, &translation, &q.TranslationOf, &q.TranslationEdited, &q.TranslationError, &q.TranslationStale, &images)
+		&q.Lang, &translation, &q.TranslationOf, &q.TranslationEdited, &q.TranslationError, &q.TranslationStale,
+		&q.FactcheckDraft, &q.FactcheckVerdict, &q.FactcheckVerdictWhy, &images)
 	q.Orig, q.Clean = question.FromJSON(orig), question.FromJSON(clean)
 	for _, line := range strings.Split(images, "\n") {
 		id, ct, ok := strings.Cut(line, " ")
@@ -156,6 +164,19 @@ where id = ?`,
 		qq.Status, nullInt(qq.MergedInto), qq.Link, qq.Published, qq.Orig.JSON(), qq.Clean.JSON(),
 		nullInt(qq.TournamentID), qq.TournamentTitle, qq.TournamentStart, qq.TournamentEnd, qq.Factcheck,
 		qq.ExtraContext, qq.AuthorDeclined, nullStr(qq.Pin), qq.AIStatus, qq.AIError, now, qq.ID)
+	return err
+}
+
+// The verdicts of a draft factcheck.
+const (
+	VerdictOK      = "ok"
+	VerdictMinor   = "minor"
+	VerdictSerious = "serious"
+)
+
+// SetFactcheck writes the factcheck the jury reads, and nothing else.
+func SetFactcheck(ctx context.Context, q Querier, id int64, text, now string) error {
+	_, err := q.ExecContext(ctx, `update questions set factcheck = ?, updated_at = ? where id = ?`, text, now, id)
 	return err
 }
 

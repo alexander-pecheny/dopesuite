@@ -56,14 +56,27 @@ var RU = Strings{
 			Results:         func() string { return "Подведение итогов" },
 		},
 		Factchecks: AdminFactchecksStrings{
-			Edit: func() string { return "Править вопрос" },
-			Empty: func() string {
-				return "Фактчек пока не написан ни к одному вопросу."
-			},
+			All:    func(n string) string { return fmt.Sprintf("Все · %s", n) },
+			Draft:  func() string { return "Черновик фактчека (LLM)" },
+			Edit:   func() string { return "Править вопрос" },
+			Empty:  func() string { return "Таких вопросов нет." },
+			Filter: func() string { return "Вердикт" },
+			Fine:   func() string { return "Замечаний нет" },
 			Lead: func() string {
-				return "Все написанные фактчеки, в порядке номеров. Жюри увидит их, только когда фактчек опубликуют в отчёте первого этапа."
+				return "Вопросы с черновиком или фактчеком: сначала серьёзные замечания, внутри одного вердикта ближние к шорт-листу. Черновик видят только админы. Жюри увидит поле «Фактчек», когда его опубликуют в отчёте первого этапа."
 			},
-			Title: func() string { return "Фактчек всех вопросов" },
+			Minor:     func() string { return "Мелкие замечания" },
+			NoVerdict: func() string { return "Без вердикта" },
+			Out:       func() string { return "Вне конкурса" },
+			Save:      func() string { return "Сохранить фактчек" },
+			Serious:   func() string { return "Серьёзные замечания" },
+			Shortlist: func() string { return "В шорт-листе" },
+			TieExpert: func() string { return "Ничья у экспертного жюри" },
+			TiePeople: func() string { return "Ничья у народного жюри" },
+			Title:     func() string { return "Фактчек всех вопросов" },
+			Waiting: func(expert string, people string) string {
+				return fmt.Sprintf("Очередь: %s-й у экспертного жюри, %s-й у народного", expert, people)
+			},
 		},
 		Fields: AdminFieldsStrings{
 			Answer:   func() string { return "Ответ" },

@@ -349,6 +349,13 @@ create table factcheck_set(
 	// opens, because the people's cut depends on which questions the experts
 	// take.
 	{Version: 14, Name: "the moment the expert jury's round closes", Up: schema.Exec(`alter table contests add column expert_round_closed_at text;`)},
+	// The model's draft factcheck and its verdict, which only the admins read;
+	// factcheck is what they write for the jury from it.
+	{Version: 15, Name: "a draft factcheck and its verdict", Up: schema.Exec(`
+alter table questions add column factcheck_draft text not null default '';
+alter table questions add column factcheck_verdict text not null default '' check (factcheck_verdict in ('', 'ok', 'minor', 'serious'));
+alter table questions add column factcheck_verdict_why text not null default '';
+`)},
 }
 
 func Migrate(db *sql.DB) error { return schema.Apply(db, Migrations) }

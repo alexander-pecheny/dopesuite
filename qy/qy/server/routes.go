@@ -150,6 +150,7 @@ func (s *server) questionRoutes(pages *route.Table) {
 	pages.Handle("POST /admin/question/{id}/rerun", route.Admin, s.handleRerun)
 	pages.Handle("POST /admin/question/{id}/lang", route.Admin, s.handleSetLang)
 	pages.Handle("POST /admin/question/{id}/translation", route.Admin, s.handleSaveTranslation)
+	pages.Handle("POST /admin/question/{id}/factcheck", route.Admin, s.handleSaveFactcheck)
 	pages.Handle("POST /admin/question/{id}/retranslate", route.Admin, s.handleRetranslate)
 	pages.Handle("POST /admin/question/{id}/files", route.Admin, s.handleAddFile)
 	pages.Handle("POST /admin/question/{id}/files/{fid}/remove", route.Admin, s.handleRemoveFile)
